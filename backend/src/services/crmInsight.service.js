@@ -379,7 +379,8 @@ const buildCRMInsightSnapshot = async (analysisRunId) => {
 
       referenceDate: analysis.reference_date,
 
-      totalCustomers: analysis.total_customers,
+      totalCustomers: Number(analysis.total_customers),
+      analysisMode: analysis.analysis_mode,
     },
 
     previousAnalysis: previousAnalysis
@@ -387,16 +388,33 @@ const buildCRMInsightSnapshot = async (analysisRunId) => {
           id: previousAnalysis.id,
 
           name: previousAnalysis.analysis_name,
+          referenceDate: previousAnalysis.reference_date,
+          startDate: previousAnalysis.start_date,
+          endDate: previousAnalysis.end_date,
         }
       : null,
 
     segmentDistribution,
 
     segmentChanges,
+    comparison: {
+      available: Boolean(previousAnalysis),
+      unit: "percentage_points",
+      rule: "operational_same_artifact_model_earlier_reference_date",
+      atRiskThreshold: AT_RISK_THRESHOLD,
+      changeThreshold: SEGMENT_CHANGE_THRESHOLD,
+      note: "Perubahan proporsi, bukan perpindahan pelanggan individual atau bukti dampak promosi.",
+    },
 
     topService,
 
-    topServiceSource: "current_completed_transactions_in_analysis_period",
+    topServiceSource:
+      analysis.analysis_mode === "baseline" ||
+      (Number(analysis.id) === 4 &&
+        analysis.start_date === "2023-07-01" &&
+        analysis.end_date === "2026-06-30")
+        ? "historical_import_completed_in_analysis_period"
+        : "current_completed_transactions_in_analysis_period",
 
     insights,
   };
@@ -404,9 +422,12 @@ const buildCRMInsightSnapshot = async (analysisRunId) => {
 
 // CREATE UNIQ INSIGHT NOTIFICATIONS
 const { createNotificationForAllUsers } = require("./notification.service");
-const generateCRMInsightNotifications = async (analysisRunId) => {
+const generateCRMInsightNotifications = async (
+  analysisRunId,
+  existingTransaction = null,
+) => {
   const snapshot = await buildCRMInsightSnapshot(analysisRunId);
-  return sequelize.transaction(async (transaction) => {
+  const persist = async (transaction) => {
     let created = 0,
       skipped = 0;
     for (const insight of snapshot.insights) {
@@ -428,7 +449,10 @@ const generateCRMInsightNotifications = async (analysisRunId) => {
       generatedInsights: snapshot.insights.length,
       notifications: { created, skipped },
     };
-  });
+  };
+  return existingTransaction
+    ? persist(existingTransaction)
+    : sequelize.transaction(persist);
 };
 module.exports = {
   buildCRMInsightSnapshot,

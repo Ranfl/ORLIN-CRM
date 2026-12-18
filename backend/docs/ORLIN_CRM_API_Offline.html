@@ -1,0 +1,4399 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'"><title>ORLIN CRM API — Offline</title><style>body{margin:0;background:#f7f8fb;color:#182232;font:15px system-ui}main{max-width:1050px;margin:auto;padding:28px}h1{margin:5px 0}input{width:100%;box-sizing:border-box;padding:13px;border:1px solid #cdd4e0;border-radius:8px;margin:12px 0 20px}details{border:1px solid #dce1e8;background:white;margin:8px 0;border-radius:8px}summary{padding:15px;cursor:pointer}summary b{display:inline-block;min-width:64px;color:#2264ab}summary .post{color:#168150}summary .delete{color:#bb3144}summary span{display:block;padding-left:80px;color:#556176}div.body{padding:0 18px 18px}pre{overflow:auto;background:#182232;color:#f4f7fa;padding:14px;border-radius:8px;font-size:13px}code{word-break:break-word}p{line-height:1.55}.notice{color:#7e4017;background:#fff0db;padding:12px;border-radius:8px}</style><main><h1>ORLIN CRM API</h1><p>Dokumentasi offline • Step 10–12 • 81 operasi API</p><p class="notice">Read-only. Tidak terhubung ke backend atau database. Contoh JSON ilustratif, bukan data pelanggan aktual. WA/email belum aktif. Auth: cookie HttpOnly pada host backend.</p><input id="q" placeholder="Cari endpoint, metode, atau role" aria-label="Cari endpoint"><section><details class="endpoint" data-search="delete /api/ai-advisor/sessions/{id} Hapus chat session Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)"><summary><b class="delete">DELETE</b> <code>/api/ai-advisor/sessions/{id}</code> <span>Hapus chat session</span></summary><div class="body"><p>Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;id&quot;,
+    &quot;in&quot;: &quot;path&quot;,
+    &quot;required&quot;: true,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    },
+    &quot;example&quot;: 1
+  }
+]</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;Chat session berhasil dihapus.&quot;
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 409</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Status atau versi data tidak sesuai.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="get /api/ai-advisor/sessions/{id} Detail chat session Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)"><summary><b class="get">GET</b> <code>/api/ai-advisor/sessions/{id}</code> <span>Detail chat session</span></summary><div class="body"><p>Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;id&quot;,
+    &quot;in&quot;: &quot;path&quot;,
+    &quot;required&quot;: true,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    },
+    &quot;example&quot;: 1
+  }
+]</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;session&quot;: {
+      &quot;id&quot;: 1,
+      &quot;userId&quot;: 2,
+      &quot;title&quot;: &quot;Saran promosi&quot;,
+      &quot;createdAt&quot;: &quot;2026-06-30T10:00:00.000Z&quot;,
+      &quot;updatedAt&quot;: &quot;2026-06-30T10:00:00.000Z&quot;
+    }
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="patch /api/ai-advisor/sessions/{id} Ubah judul chat session Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)"><summary><b class="patch">PATCH</b> <code>/api/ai-advisor/sessions/{id}</code> <span>Ubah judul chat session</span></summary><div class="body"><p>Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;id&quot;,
+    &quot;in&quot;: &quot;path&quot;,
+    &quot;required&quot;: true,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    },
+    &quot;example&quot;: 1
+  }
+]</pre><h3>JSON request</h3><pre>{
+  &quot;title&quot;: &quot;Saran promosi baru&quot;
+}</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;session&quot;: {
+      &quot;id&quot;: 1,
+      &quot;userId&quot;: 2,
+      &quot;title&quot;: &quot;Saran promosi&quot;,
+      &quot;createdAt&quot;: &quot;2026-06-30T10:00:00.000Z&quot;,
+      &quot;updatedAt&quot;: &quot;2026-06-30T10:00:00.000Z&quot;
+    }
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 409</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Status atau versi data tidak sesuai.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="delete /api/customers/{id} Nonaktifkan customer Owner"><summary><b class="delete">DELETE</b> <code>/api/customers/{id}</code> <span>Nonaktifkan customer</span></summary><div class="body"><p>Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;id&quot;,
+    &quot;in&quot;: &quot;path&quot;,
+    &quot;required&quot;: true,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    },
+    &quot;example&quot;: 1
+  }
+]</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;customer&quot;: {
+      &quot;id&quot;: 1,
+      &quot;customerCode&quot;: &quot;CUS-DEMO&quot;,
+      &quot;name&quot;: &quot;Pelanggan Contoh&quot;,
+      &quot;whatsapp&quot;: null,
+      &quot;email&quot;: null,
+      &quot;isActive&quot;: false,
+      &quot;created_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;,
+      &quot;updated_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;
+    }
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 409</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Status atau versi data tidak sesuai.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="get /api/customers/{id} Detail customer Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)"><summary><b class="get">GET</b> <code>/api/customers/{id}</code> <span>Detail customer</span></summary><div class="body"><p>Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;id&quot;,
+    &quot;in&quot;: &quot;path&quot;,
+    &quot;required&quot;: true,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    },
+    &quot;example&quot;: 1
+  }
+]</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;customer&quot;: {
+      &quot;id&quot;: 1,
+      &quot;customerCode&quot;: &quot;CUS-DEMO&quot;,
+      &quot;name&quot;: &quot;Pelanggan Contoh&quot;,
+      &quot;whatsapp&quot;: null,
+      &quot;email&quot;: null,
+      &quot;isActive&quot;: true,
+      &quot;created_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;,
+      &quot;updated_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;
+    }
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="put /api/customers/{id} Update customer Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)"><summary><b class="put">PUT</b> <code>/api/customers/{id}</code> <span>Update customer</span></summary><div class="body"><p>Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;id&quot;,
+    &quot;in&quot;: &quot;path&quot;,
+    &quot;required&quot;: true,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    },
+    &quot;example&quot;: 1
+  }
+]</pre><h3>JSON request</h3><pre>{
+  &quot;name&quot;: &quot;Pelanggan Contoh&quot;,
+  &quot;whatsapp&quot;: null,
+  &quot;email&quot;: null
+}</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;customer&quot;: {
+      &quot;id&quot;: 1,
+      &quot;customerCode&quot;: &quot;CUS-DEMO&quot;,
+      &quot;name&quot;: &quot;Pelanggan Contoh&quot;,
+      &quot;whatsapp&quot;: null,
+      &quot;email&quot;: null,
+      &quot;isActive&quot;: true,
+      &quot;created_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;,
+      &quot;updated_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;
+    }
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 409</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Status atau versi data tidak sesuai.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="delete /api/services/{id} Nonaktifkan layanan Owner"><summary><b class="delete">DELETE</b> <code>/api/services/{id}</code> <span>Nonaktifkan layanan</span></summary><div class="body"><p>Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;id&quot;,
+    &quot;in&quot;: &quot;path&quot;,
+    &quot;required&quot;: true,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    },
+    &quot;example&quot;: 1
+  }
+]</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;service&quot;: {
+      &quot;id&quot;: 1,
+      &quot;serviceCode&quot;: &quot;SRV-DEMO&quot;,
+      &quot;serviceName&quot;: &quot;Hair Spa&quot;,
+      &quot;price&quot;: &quot;100000.00&quot;,
+      &quot;isActive&quot;: false,
+      &quot;created_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;,
+      &quot;updated_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;
+    }
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 409</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Status atau versi data tidak sesuai.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="get /api/services/{id} Detail layanan Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)"><summary><b class="get">GET</b> <code>/api/services/{id}</code> <span>Detail layanan</span></summary><div class="body"><p>Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;id&quot;,
+    &quot;in&quot;: &quot;path&quot;,
+    &quot;required&quot;: true,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    },
+    &quot;example&quot;: 1
+  }
+]</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;service&quot;: {
+      &quot;id&quot;: 1,
+      &quot;serviceCode&quot;: &quot;SRV-DEMO&quot;,
+      &quot;serviceName&quot;: &quot;Hair Spa&quot;,
+      &quot;price&quot;: &quot;100000.00&quot;,
+      &quot;isActive&quot;: true,
+      &quot;created_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;,
+      &quot;updated_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;
+    }
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="put /api/services/{id} Update layanan Owner"><summary><b class="put">PUT</b> <code>/api/services/{id}</code> <span>Update layanan</span></summary><div class="body"><p>Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;id&quot;,
+    &quot;in&quot;: &quot;path&quot;,
+    &quot;required&quot;: true,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    },
+    &quot;example&quot;: 1
+  }
+]</pre><h3>JSON request</h3><pre>{
+  &quot;serviceName&quot;: &quot;Hair Spa&quot;,
+  &quot;price&quot;: 100000
+}</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;service&quot;: {
+      &quot;id&quot;: 1,
+      &quot;serviceCode&quot;: &quot;SRV-DEMO&quot;,
+      &quot;serviceName&quot;: &quot;Hair Spa&quot;,
+      &quot;price&quot;: &quot;100000.00&quot;,
+      &quot;isActive&quot;: true,
+      &quot;created_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;,
+      &quot;updated_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;
+    }
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 409</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Status atau versi data tidak sesuai.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="delete /api/transactions/{id} Hapus transaksi Owner"><summary><b class="delete">DELETE</b> <code>/api/transactions/{id}</code> <span>Hapus transaksi</span></summary><div class="body"><p>Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Hanya transaksi manual completed, revision harus cocok. Historis tidak dapat diubah.</p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;id&quot;,
+    &quot;in&quot;: &quot;path&quot;,
+    &quot;required&quot;: true,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    },
+    &quot;example&quot;: 1
+  }
+]</pre><h3>JSON request</h3><pre>{
+  &quot;reason&quot;: &quot;Koreksi input&quot;,
+  &quot;revision&quot;: 0
+}</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;transaction&quot;: {
+      &quot;id&quot;: 2,
+      &quot;transactionCode&quot;: &quot;TRX-DEMO&quot;,
+      &quot;customerId&quot;: 1,
+      &quot;transactionDate&quot;: &quot;2026-06-30T10:00:00.000Z&quot;,
+      &quot;totalAmount&quot;: &quot;100000.00&quot;,
+      &quot;status&quot;: &quot;cancelled&quot;,
+      &quot;source&quot;: &quot;manual&quot;,
+      &quot;revision&quot;: 1,
+      &quot;customer&quot;: {
+        &quot;id&quot;: 1,
+        &quot;customerCode&quot;: &quot;CUS-DEMO&quot;,
+        &quot;name&quot;: &quot;Pelanggan Contoh&quot;,
+        &quot;whatsapp&quot;: null,
+        &quot;email&quot;: null,
+        &quot;isActive&quot;: true,
+        &quot;created_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;,
+        &quot;updated_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;
+      },
+      &quot;items&quot;: [
+        {
+          &quot;id&quot;: 1,
+          &quot;serviceId&quot;: 1,
+          &quot;quantity&quot;: 1,
+          &quot;unitPrice&quot;: &quot;100000.00&quot;,
+          &quot;subtotal&quot;: &quot;100000.00&quot;,
+          &quot;service&quot;: {
+            &quot;id&quot;: 1,
+            &quot;serviceCode&quot;: &quot;SRV-DEMO&quot;,
+            &quot;serviceName&quot;: &quot;Hair Spa&quot;,
+            &quot;price&quot;: &quot;100000.00&quot;,
+            &quot;isActive&quot;: true,
+            &quot;created_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;,
+            &quot;updated_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;
+          }
+        }
+      ]
+    }
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 409</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Status atau versi data tidak sesuai.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="get /api/transactions/{id} Detail transaksi Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)"><summary><b class="get">GET</b> <code>/api/transactions/{id}</code> <span>Detail transaksi</span></summary><div class="body"><p>Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;id&quot;,
+    &quot;in&quot;: &quot;path&quot;,
+    &quot;required&quot;: true,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    },
+    &quot;example&quot;: 1
+  }
+]</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;transaction&quot;: {
+      &quot;id&quot;: 2,
+      &quot;transactionCode&quot;: &quot;TRX-DEMO&quot;,
+      &quot;customerId&quot;: 1,
+      &quot;transactionDate&quot;: &quot;2026-06-30T10:00:00.000Z&quot;,
+      &quot;totalAmount&quot;: &quot;100000.00&quot;,
+      &quot;status&quot;: &quot;completed&quot;,
+      &quot;source&quot;: &quot;manual&quot;,
+      &quot;revision&quot;: 0,
+      &quot;customer&quot;: {
+        &quot;id&quot;: 1,
+        &quot;customerCode&quot;: &quot;CUS-DEMO&quot;,
+        &quot;name&quot;: &quot;Pelanggan Contoh&quot;,
+        &quot;whatsapp&quot;: null,
+        &quot;email&quot;: null,
+        &quot;isActive&quot;: true,
+        &quot;created_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;,
+        &quot;updated_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;
+      },
+      &quot;items&quot;: [
+        {
+          &quot;id&quot;: 1,
+          &quot;serviceId&quot;: 1,
+          &quot;quantity&quot;: 1,
+          &quot;unitPrice&quot;: &quot;100000.00&quot;,
+          &quot;subtotal&quot;: &quot;100000.00&quot;,
+          &quot;service&quot;: {
+            &quot;id&quot;: 1,
+            &quot;serviceCode&quot;: &quot;SRV-DEMO&quot;,
+            &quot;serviceName&quot;: &quot;Hair Spa&quot;,
+            &quot;price&quot;: &quot;100000.00&quot;,
+            &quot;isActive&quot;: true,
+            &quot;created_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;,
+            &quot;updated_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;
+          }
+        }
+      ]
+    }
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="put /api/transactions/{id} Update transaksi Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)"><summary><b class="put">PUT</b> <code>/api/transactions/{id}</code> <span>Update transaksi</span></summary><div class="body"><p>Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Hanya transaksi manual completed, revision harus cocok. Historis tidak dapat diubah.</p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;id&quot;,
+    &quot;in&quot;: &quot;path&quot;,
+    &quot;required&quot;: true,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    },
+    &quot;example&quot;: 1
+  }
+]</pre><h3>JSON request</h3><pre>{
+  &quot;customerId&quot;: 1,
+  &quot;transactionDate&quot;: &quot;2026-06-30&quot;,
+  &quot;items&quot;: [
+    {
+      &quot;serviceId&quot;: 1,
+      &quot;quantity&quot;: 1
+    }
+  ],
+  &quot;revision&quot;: 0
+}</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;transaction&quot;: {
+      &quot;id&quot;: 2,
+      &quot;transactionCode&quot;: &quot;TRX-DEMO&quot;,
+      &quot;customerId&quot;: 1,
+      &quot;transactionDate&quot;: &quot;2026-06-30T10:00:00.000Z&quot;,
+      &quot;totalAmount&quot;: &quot;100000.00&quot;,
+      &quot;status&quot;: &quot;completed&quot;,
+      &quot;source&quot;: &quot;manual&quot;,
+      &quot;revision&quot;: 0,
+      &quot;customer&quot;: {
+        &quot;id&quot;: 1,
+        &quot;customerCode&quot;: &quot;CUS-DEMO&quot;,
+        &quot;name&quot;: &quot;Pelanggan Contoh&quot;,
+        &quot;whatsapp&quot;: null,
+        &quot;email&quot;: null,
+        &quot;isActive&quot;: true,
+        &quot;created_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;,
+        &quot;updated_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;
+      },
+      &quot;items&quot;: [
+        {
+          &quot;id&quot;: 1,
+          &quot;serviceId&quot;: 1,
+          &quot;quantity&quot;: 1,
+          &quot;unitPrice&quot;: &quot;100000.00&quot;,
+          &quot;subtotal&quot;: &quot;100000.00&quot;,
+          &quot;service&quot;: {
+            &quot;id&quot;: 1,
+            &quot;serviceCode&quot;: &quot;SRV-DEMO&quot;,
+            &quot;serviceName&quot;: &quot;Hair Spa&quot;,
+            &quot;price&quot;: &quot;100000.00&quot;,
+            &quot;isActive&quot;: true,
+            &quot;created_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;,
+            &quot;updated_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;
+          }
+        }
+      ]
+    }
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 409</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Status atau versi data tidak sesuai.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="get /api/ai-advisor/sessions Daftar chat session milik user Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)"><summary><b class="get">GET</b> <code>/api/ai-advisor/sessions</code> <span>Daftar chat session milik user</span></summary><div class="body"><p>Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;page&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    }
+  },
+  {
+    &quot;name&quot;: &quot;limit&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    }
+  }
+]</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;sessions&quot;: [
+      {
+        &quot;id&quot;: 1,
+        &quot;title&quot;: &quot;Saran promosi&quot;,
+        &quot;lastMessage&quot;: &quot;Promo untuk pelanggan loyal?&quot;,
+        &quot;totalMessages&quot;: 2,
+        &quot;createdAt&quot;: &quot;2026-06-30T10:00:00.000Z&quot;,
+        &quot;updatedAt&quot;: &quot;2026-06-30T10:00:00.000Z&quot;
+      }
+    ],
+    &quot;pagination&quot;: {
+      &quot;page&quot;: 1,
+      &quot;limit&quot;: 20,
+      &quot;totalData&quot;: 1,
+      &quot;totalPages&quot;: 1
+    }
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="post /api/ai-advisor/sessions Buat chat session baru Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)"><summary><b class="post">POST</b> <code>/api/ai-advisor/sessions</code> <span>Buat chat session baru</span></summary><div class="body"><p>Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>JSON request</h3><pre>{
+  &quot;title&quot;: &quot;Saran promosi&quot;
+}</pre><h3>HTTP 201</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;session&quot;: {
+      &quot;id&quot;: 1,
+      &quot;userId&quot;: 2,
+      &quot;title&quot;: &quot;Saran promosi&quot;,
+      &quot;createdAt&quot;: &quot;2026-06-30T10:00:00.000Z&quot;,
+      &quot;updatedAt&quot;: &quot;2026-06-30T10:00:00.000Z&quot;
+    }
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 409</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Status atau versi data tidak sesuai.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="get /api/ai-advisor/sessions/{id}/messages Riwayat pesan dalam chat session Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)"><summary><b class="get">GET</b> <code>/api/ai-advisor/sessions/{id}/messages</code> <span>Riwayat pesan dalam chat session</span></summary><div class="body"><p>Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;id&quot;,
+    &quot;in&quot;: &quot;path&quot;,
+    &quot;required&quot;: true,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    },
+    &quot;example&quot;: 1
+  },
+  {
+    &quot;name&quot;: &quot;page&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    }
+  },
+  {
+    &quot;name&quot;: &quot;limit&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    }
+  }
+]</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;messages&quot;: [
+      {
+        &quot;id&quot;: 1,
+        &quot;chatSessionId&quot;: 1,
+        &quot;role&quot;: &quot;user&quot;,
+        &quot;message&quot;: &quot;Promo untuk pelanggan loyal?&quot;,
+        &quot;createdAt&quot;: &quot;2026-06-30T10:00:00.000Z&quot;
+      }
+    ],
+    &quot;pagination&quot;: {
+      &quot;page&quot;: 1,
+      &quot;limit&quot;: 20,
+      &quot;totalData&quot;: 1,
+      &quot;totalPages&quot;: 1
+    }
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="get /api/analysis Riwayat analysis run Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)"><summary><b class="get">GET</b> <code>/api/analysis</code> <span>Riwayat analysis run</span></summary><div class="body"><p>Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;page&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    }
+  },
+  {
+    &quot;name&quot;: &quot;limit&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    }
+  },
+  {
+    &quot;name&quot;: &quot;status&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    }
+  },
+  {
+    &quot;name&quot;: &quot;mode&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    }
+  }
+]</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;analyses&quot;: [
+      {
+        &quot;id&quot;: 4,
+        &quot;name&quot;: &quot;Baseline RFM ORLIN 2023-2026&quot;,
+        &quot;startDate&quot;: &quot;2023-07-01&quot;,
+        &quot;endDate&quot;: &quot;2026-06-30&quot;,
+        &quot;referenceDate&quot;: &quot;2026-06-30&quot;,
+        &quot;totalCustomers&quot;: 200,
+        &quot;modelVersion&quot;: &quot;kmeans-v1&quot;,
+        &quot;preprocessing&quot;: &quot;StandardScaler&quot;,
+        &quot;kValue&quot;: 4,
+        &quot;status&quot;: &quot;completed&quot;,
+        &quot;analysisMode&quot;: &quot;baseline&quot;,
+        &quot;isBaseline&quot;: true,
+        &quot;inputTransactionCount&quot;: null,
+        &quot;inputSha256&quot;: null,
+        &quot;artifactSha256&quot;: null,
+        &quot;comparabilityNote&quot;: &quot;Baseline periode tetap, hanya transaksi historical_import.&quot;
+      }
+    ],
+    &quot;pagination&quot;: {
+      &quot;page&quot;: 1,
+      &quot;limit&quot;: 20,
+      &quot;totalData&quot;: 1,
+      &quot;totalPages&quot;: 1
+    }
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="get /api/analysis/model-info GET /analysis/model-info Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)"><summary><b class="get">GET</b> <code>/api/analysis/model-info</code> <span>GET /analysis/model-info</span></summary><div class="body"><p>Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;model_version&quot;: &quot;kmeans-v1&quot;,
+    &quot;preprocessing&quot;: &quot;StandardScaler&quot;,
+    &quot;k&quot;: 4,
+    &quot;artifact_fingerprint&quot;: &quot;aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa&quot;,
+    &quot;sklearn_version&quot;: &quot;1.6.1&quot;,
+    &quot;features&quot;: [
+      &quot;Recency&quot;,
+      &quot;Frequency&quot;,
+      &quot;Monetary&quot;
+    ],
+    &quot;training_period&quot;: {
+      &quot;start_date&quot;: &quot;2023-07-01&quot;,
+      &quot;end_date&quot;: &quot;2026-06-30&quot;,
+      &quot;reference_date&quot;: &quot;2026-06-30&quot;
+    },
+    &quot;centroid_type&quot;: &quot;frozen_training_centers&quot;,
+    &quot;centroids&quot;: [
+      {
+        &quot;cluster&quot;: 0,
+        &quot;segment_code&quot;: &quot;VVIP&quot;,
+        &quot;scaled&quot;: {
+          &quot;Recency&quot;: -1.0,
+          &quot;Frequency&quot;: 2.0,
+          &quot;Monetary&quot;: 2.0
+        },
+        &quot;original_scale&quot;: {
+          &quot;Recency&quot;: 4.0,
+          &quot;Frequency&quot;: 150.0,
+          &quot;Monetary&quot;: 40000000.0
+        }
+      }
+    ]
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre><h3>HTTP 502</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Layanan eksternal gagal.&quot;
+}</pre><h3>HTTP 503</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Layanan belum tersedia.&quot;
+}</pre><h3>HTTP 504</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Layanan eksternal timeout.&quot;
+}</pre></div></details><details class="endpoint" data-search="get /api/analysis/{id} Detail analysis run Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)"><summary><b class="get">GET</b> <code>/api/analysis/{id}</code> <span>Detail analysis run</span></summary><div class="body"><p>Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;id&quot;,
+    &quot;in&quot;: &quot;path&quot;,
+    &quot;required&quot;: true,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    },
+    &quot;example&quot;: 4
+  }
+]</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;analysisRun&quot;: {
+      &quot;id&quot;: 4,
+      &quot;name&quot;: &quot;Baseline RFM ORLIN 2023-2026&quot;,
+      &quot;startDate&quot;: &quot;2023-07-01&quot;,
+      &quot;endDate&quot;: &quot;2026-06-30&quot;,
+      &quot;referenceDate&quot;: &quot;2026-06-30&quot;,
+      &quot;totalCustomers&quot;: 200,
+      &quot;modelVersion&quot;: &quot;kmeans-v1&quot;,
+      &quot;preprocessing&quot;: &quot;StandardScaler&quot;,
+      &quot;kValue&quot;: 4,
+      &quot;status&quot;: &quot;completed&quot;,
+      &quot;analysisMode&quot;: &quot;baseline&quot;,
+      &quot;isBaseline&quot;: true,
+      &quot;inputTransactionCount&quot;: null,
+      &quot;inputSha256&quot;: null,
+      &quot;artifactSha256&quot;: null,
+      &quot;comparabilityNote&quot;: &quot;Baseline periode tetap, hanya transaksi historical_import.&quot;,
+      &quot;clusterResults&quot;: [
+        {
+          &quot;clusterNumber&quot;: 3,
+          &quot;segment&quot;: {
+            &quot;id&quot;: 1,
+            &quot;code&quot;: &quot;LOYAL&quot;,
+            &quot;name&quot;: &quot;Loyal Customer&quot;
+          },
+          &quot;silhouetteValue&quot;: null,
+          &quot;customer&quot;: {
+            &quot;id&quot;: 1,
+            &quot;customerCode&quot;: &quot;CUS-DEMO&quot;,
+            &quot;name&quot;: &quot;Pelanggan Contoh&quot;,
+            &quot;whatsapp&quot;: null,
+            &quot;email&quot;: null,
+            &quot;isActive&quot;: true,
+            &quot;created_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;,
+            &quot;updated_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;
+          },
+          &quot;rfmResult&quot;: {
+            &quot;recency&quot;: 10,
+            &quot;frequency&quot;: 30,
+            &quot;monetary&quot;: &quot;5000000.00&quot;
+          }
+        }
+      ],
+      &quot;clusterResultsTruncated&quot;: false
+    }
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="get /api/analysis/{id}/charts GET /analysis/{id}/charts Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)"><summary><b class="get">GET</b> <code>/api/analysis/{id}/charts</code> <span>GET /analysis/{id}/charts</span></summary><div class="body"><p>Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;id&quot;,
+    &quot;in&quot;: &quot;path&quot;,
+    &quot;required&quot;: true,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    },
+    &quot;example&quot;: 4
+  },
+  {
+    &quot;name&quot;: &quot;page&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    }
+  },
+  {
+    &quot;name&quot;: &quot;limit&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    }
+  }
+]</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;analysisRunId&quot;: 4,
+    &quot;scatterPoints&quot;: [
+      {
+        &quot;clusterNumber&quot;: 3,
+        &quot;segmentCode&quot;: &quot;LOYAL&quot;,
+        &quot;recency&quot;: 10,
+        &quot;frequency&quot;: 30,
+        &quot;monetary&quot;: 5000000
+      }
+    ],
+    &quot;pagination&quot;: {
+      &quot;page&quot;: 1,
+      &quot;limit&quot;: 20,
+      &quot;totalData&quot;: 1,
+      &quot;totalPages&quot;: 1
+    }
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="get /api/analysis/{id}/customers Daftar customer hasil analysis Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)"><summary><b class="get">GET</b> <code>/api/analysis/{id}/customers</code> <span>Daftar customer hasil analysis</span></summary><div class="body"><p>Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;id&quot;,
+    &quot;in&quot;: &quot;path&quot;,
+    &quot;required&quot;: true,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    },
+    &quot;example&quot;: 4
+  },
+  {
+    &quot;name&quot;: &quot;page&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    }
+  },
+  {
+    &quot;name&quot;: &quot;limit&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    }
+  },
+  {
+    &quot;name&quot;: &quot;search&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    }
+  },
+  {
+    &quot;name&quot;: &quot;segment&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    }
+  }
+]</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;customers&quot;: [
+      {
+        &quot;clusterNumber&quot;: 3,
+        &quot;segment&quot;: {
+          &quot;id&quot;: 1,
+          &quot;code&quot;: &quot;LOYAL&quot;,
+          &quot;name&quot;: &quot;Loyal Customer&quot;
+        },
+        &quot;silhouetteValue&quot;: null,
+        &quot;customer&quot;: {
+          &quot;id&quot;: 1,
+          &quot;customerCode&quot;: &quot;CUS-DEMO&quot;,
+          &quot;name&quot;: &quot;Pelanggan Contoh&quot;,
+          &quot;whatsapp&quot;: null,
+          &quot;email&quot;: null,
+          &quot;isActive&quot;: true,
+          &quot;created_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;,
+          &quot;updated_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;
+        },
+        &quot;rfmResult&quot;: {
+          &quot;recency&quot;: 10,
+          &quot;frequency&quot;: 30,
+          &quot;monetary&quot;: &quot;5000000.00&quot;
+        }
+      }
+    ],
+    &quot;pagination&quot;: {
+      &quot;page&quot;: 1,
+      &quot;limit&quot;: 20,
+      &quot;totalData&quot;: 1,
+      &quot;totalPages&quot;: 1
+    }
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="get /api/analysis/{id}/customers/{customerId} Detail RFM dan segment satu customer Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)"><summary><b class="get">GET</b> <code>/api/analysis/{id}/customers/{customerId}</code> <span>Detail RFM dan segment satu customer</span></summary><div class="body"><p>Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;id&quot;,
+    &quot;in&quot;: &quot;path&quot;,
+    &quot;required&quot;: true,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    },
+    &quot;example&quot;: 4
+  },
+  {
+    &quot;name&quot;: &quot;customerId&quot;,
+    &quot;in&quot;: &quot;path&quot;,
+    &quot;required&quot;: true,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    },
+    &quot;example&quot;: 1
+  }
+]</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;customer&quot;: {
+      &quot;id&quot;: 1,
+      &quot;customerCode&quot;: &quot;CUS-DEMO&quot;,
+      &quot;name&quot;: &quot;Pelanggan Contoh&quot;,
+      &quot;whatsapp&quot;: null,
+      &quot;email&quot;: null,
+      &quot;isActive&quot;: true,
+      &quot;created_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;,
+      &quot;updated_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;
+    },
+    &quot;rfm&quot;: {
+      &quot;recency&quot;: 10,
+      &quot;frequency&quot;: 30,
+      &quot;monetary&quot;: &quot;5000000.00&quot;
+    },
+    &quot;clustering&quot;: {
+      &quot;clusterNumber&quot;: 3,
+      &quot;silhouetteValue&quot;: null,
+      &quot;segment&quot;: {
+        &quot;id&quot;: 1,
+        &quot;code&quot;: &quot;LOYAL&quot;,
+        &quot;name&quot;: &quot;Loyal Customer&quot;
+      }
+    }
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="get /api/analysis/{id}/profiles GET /analysis/{id}/profiles Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)"><summary><b class="get">GET</b> <code>/api/analysis/{id}/profiles</code> <span>GET /analysis/{id}/profiles</span></summary><div class="body"><p>Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;id&quot;,
+    &quot;in&quot;: &quot;path&quot;,
+    &quot;required&quot;: true,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    },
+    &quot;example&quot;: 4
+  }
+]</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;analysisRunId&quot;: 4,
+    &quot;profileType&quot;: &quot;observed_run_means&quot;,
+    &quot;context&quot;: {
+      &quot;analysisMode&quot;: &quot;baseline&quot;,
+      &quot;isBaseline&quot;: true,
+      &quot;inputTransactionCount&quot;: null,
+      &quot;inputSha256&quot;: null,
+      &quot;artifactSha256&quot;: null,
+      &quot;comparabilityNote&quot;: &quot;Baseline periode tetap, hanya transaksi historical_import.&quot;
+    },
+    &quot;profiles&quot;: [
+      {
+        &quot;code&quot;: &quot;VVIP&quot;,
+        &quot;name&quot;: &quot;VVIP Customer&quot;,
+        &quot;objective&quot;: &quot;Retention&quot;,
+        &quot;total&quot;: 9,
+        &quot;percentage&quot;: 4.5,
+        &quot;clusterNumber&quot;: 0,
+        &quot;eligibleActiveCustomers&quot;: 9,
+        &quot;averageRecency&quot;: 10,
+        &quot;averageFrequency&quot;: 30,
+        &quot;averageMonetary&quot;: 5000000,
+        &quot;totalMonetary&quot;: 45000000
+      },
+      {
+        &quot;code&quot;: &quot;AT_RISK&quot;,
+        &quot;name&quot;: &quot;At Risk Customer&quot;,
+        &quot;objective&quot;: &quot;Reactivation&quot;,
+        &quot;total&quot;: 82,
+        &quot;percentage&quot;: 41.0,
+        &quot;clusterNumber&quot;: 1,
+        &quot;eligibleActiveCustomers&quot;: 82,
+        &quot;averageRecency&quot;: 10,
+        &quot;averageFrequency&quot;: 30,
+        &quot;averageMonetary&quot;: 5000000,
+        &quot;totalMonetary&quot;: 410000000
+      },
+      {
+        &quot;code&quot;: &quot;INACTIVE&quot;,
+        &quot;name&quot;: &quot;Inactive Customer&quot;,
+        &quot;objective&quot;: &quot;Win-back / Re-engagement&quot;,
+        &quot;total&quot;: 8,
+        &quot;percentage&quot;: 4.0,
+        &quot;clusterNumber&quot;: 2,
+        &quot;eligibleActiveCustomers&quot;: 8,
+        &quot;averageRecency&quot;: 10,
+        &quot;averageFrequency&quot;: 30,
+        &quot;averageMonetary&quot;: 5000000,
+        &quot;totalMonetary&quot;: 40000000
+      },
+      {
+        &quot;code&quot;: &quot;LOYAL&quot;,
+        &quot;name&quot;: &quot;Loyal Customer&quot;,
+        &quot;objective&quot;: &quot;Retention&quot;,
+        &quot;total&quot;: 101,
+        &quot;percentage&quot;: 50.5,
+        &quot;clusterNumber&quot;: 3,
+        &quot;eligibleActiveCustomers&quot;: 101,
+        &quot;averageRecency&quot;: 10,
+        &quot;averageFrequency&quot;: 30,
+        &quot;averageMonetary&quot;: 5000000,
+        &quot;totalMonetary&quot;: 505000000
+      }
+    ]
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="get /api/analysis/{id}/summary Summary Customer Intelligence Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)"><summary><b class="get">GET</b> <code>/api/analysis/{id}/summary</code> <span>Summary Customer Intelligence</span></summary><div class="body"><p>Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;id&quot;,
+    &quot;in&quot;: &quot;path&quot;,
+    &quot;required&quot;: true,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    },
+    &quot;example&quot;: 4
+  }
+]</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;analysis&quot;: {
+      &quot;id&quot;: 4,
+      &quot;name&quot;: &quot;Baseline RFM ORLIN 2023-2026&quot;,
+      &quot;startDate&quot;: &quot;2023-07-01&quot;,
+      &quot;endDate&quot;: &quot;2026-06-30&quot;,
+      &quot;referenceDate&quot;: &quot;2026-06-30&quot;,
+      &quot;totalCustomers&quot;: 200,
+      &quot;modelVersion&quot;: &quot;kmeans-v1&quot;,
+      &quot;preprocessing&quot;: &quot;StandardScaler&quot;,
+      &quot;kValue&quot;: 4,
+      &quot;status&quot;: &quot;completed&quot;,
+      &quot;analysisMode&quot;: &quot;baseline&quot;,
+      &quot;isBaseline&quot;: true,
+      &quot;inputTransactionCount&quot;: null,
+      &quot;inputSha256&quot;: null,
+      &quot;artifactSha256&quot;: null,
+      &quot;comparabilityNote&quot;: &quot;Baseline periode tetap, hanya transaksi historical_import.&quot;
+    },
+    &quot;metrics&quot;: {
+      &quot;silhouetteScore&quot;: 0.482529,
+      &quot;daviesBouldinIndex&quot;: 0.572103,
+      &quot;calinskiHarabaszScore&quot;: 430.407199
+    },
+    &quot;segmentDistribution&quot;: [
+      {
+        &quot;code&quot;: &quot;LOYAL&quot;,
+        &quot;name&quot;: &quot;Loyal Customer&quot;,
+        &quot;objective&quot;: &quot;Retention&quot;,
+        &quot;total&quot;: 101,
+        &quot;percentage&quot;: 50.5
+      },
+      {
+        &quot;code&quot;: &quot;AT_RISK&quot;,
+        &quot;name&quot;: &quot;At Risk Customer&quot;,
+        &quot;objective&quot;: &quot;Reactivation&quot;,
+        &quot;total&quot;: 82,
+        &quot;percentage&quot;: 41.0
+      },
+      {
+        &quot;code&quot;: &quot;VVIP&quot;,
+        &quot;name&quot;: &quot;VVIP Customer&quot;,
+        &quot;objective&quot;: &quot;Retention&quot;,
+        &quot;total&quot;: 9,
+        &quot;percentage&quot;: 4.5
+      },
+      {
+        &quot;code&quot;: &quot;INACTIVE&quot;,
+        &quot;name&quot;: &quot;Inactive Customer&quot;,
+        &quot;objective&quot;: &quot;Win-back / Re-engagement&quot;,
+        &quot;total&quot;: 8,
+        &quot;percentage&quot;: 4.0
+      }
+    ],
+    &quot;rfmStatistics&quot;: {
+      &quot;recency&quot;: {
+        &quot;min&quot;: 0,
+        &quot;max&quot;: 181,
+        &quot;average&quot;: 37.53
+      },
+      &quot;frequency&quot;: {
+        &quot;min&quot;: 7,
+        &quot;max&quot;: 158,
+        &quot;average&quot;: 25.03,
+        &quot;totalVisits&quot;: 5006
+      },
+      &quot;monetary&quot;: {
+        &quot;min&quot;: 465000,
+        &quot;max&quot;: 59215000,
+        &quot;average&quot;: 6768425,
+        &quot;total&quot;: 1353685000
+      }
+    }
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="get /api/auth/me Mendapatkan user yang sedang login Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)"><summary><b class="get">GET</b> <code>/api/auth/me</code> <span>Mendapatkan user yang sedang login</span></summary><div class="body"><p>Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;user&quot;: {
+      &quot;id&quot;: 2,
+      &quot;name&quot;: &quot;Staff Contoh&quot;,
+      &quot;username&quot;: &quot;staff_demo&quot;,
+      &quot;email&quot;: null,
+      &quot;role&quot;: &quot;staff&quot;,
+      &quot;isActive&quot;: true,
+      &quot;mustChangePassword&quot;: false,
+      &quot;created_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;,
+      &quot;updated_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;
+    }
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="get /api/campaigns Daftar campaign Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)"><summary><b class="get">GET</b> <code>/api/campaigns</code> <span>Daftar campaign</span></summary><div class="body"><p>Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Gunakan tanggal campaign masa depan. simulation/test/live dapat disiapkan; hanya simulation dapat menjalani lifecycle saat ini.</p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;page&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    }
+  },
+  {
+    &quot;name&quot;: &quot;limit&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    }
+  },
+  {
+    &quot;name&quot;: &quot;status&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    }
+  },
+  {
+    &quot;name&quot;: &quot;deliveryMode&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    }
+  },
+  {
+    &quot;name&quot;: &quot;search&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    }
+  },
+  {
+    &quot;name&quot;: &quot;startDate&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;format&quot;: &quot;date&quot;
+    }
+  },
+  {
+    &quot;name&quot;: &quot;endDate&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;format&quot;: &quot;date&quot;
+    }
+  }
+]</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;campaigns&quot;: [
+      {
+        &quot;id&quot;: 1,
+        &quot;campaignCode&quot;: &quot;CMP-DEMO&quot;,
+        &quot;campaignName&quot;: &quot;Campaign Contoh&quot;,
+        &quot;analysisRunId&quot;: 4,
+        &quot;promotionStrategyId&quot;: null,
+        &quot;promotionType&quot;: &quot;discount&quot;,
+        &quot;promotionValue&quot;: 15,
+        &quot;promotionUnit&quot;: &quot;percent&quot;,
+        &quot;offerDescription&quot;: &quot;Diskon 15%&quot;,
+        &quot;startDatetime&quot;: &quot;2027-01-01T09:00:00+07:00&quot;,
+        &quot;endDatetime&quot;: &quot;2027-01-07T23:59:59+07:00&quot;,
+        &quot;whatsappEnabled&quot;: false,
+        &quot;emailEnabled&quot;: true,
+        &quot;whatsappMessage&quot;: null,
+        &quot;emailSubject&quot;: &quot;Promo contoh&quot;,
+        &quot;emailBody&quot;: &quot;Contoh pesan promosi.&quot;,
+        &quot;deliveryMode&quot;: &quot;simulation&quot;,
+        &quot;segmentId&quot;: 1,
+        &quot;status&quot;: &quot;draft&quot;,
+        &quot;targetsFrozenAt&quot;: null,
+        &quot;scheduledAt&quot;: null,
+        &quot;startedAt&quot;: null,
+        &quot;completedAt&quot;: null,
+        &quot;cancelledAt&quot;: null
+      }
+    ],
+    &quot;pagination&quot;: {
+      &quot;page&quot;: 1,
+      &quot;limit&quot;: 20,
+      &quot;totalData&quot;: 1,
+      &quot;totalPages&quot;: 1
+    }
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="post /api/campaigns Buat campaign Owner"><summary><b class="post">POST</b> <code>/api/campaigns</code> <span>Buat campaign</span></summary><div class="body"><p>Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Gunakan tanggal campaign masa depan. simulation/test/live dapat disiapkan; hanya simulation dapat menjalani lifecycle saat ini.</p><h3>JSON request</h3><pre>{
+  &quot;campaignName&quot;: &quot;Campaign Contoh&quot;,
+  &quot;analysisRunId&quot;: 4,
+  &quot;segmentCode&quot;: &quot;LOYAL&quot;,
+  &quot;promotionStrategyId&quot;: null,
+  &quot;promotionType&quot;: &quot;discount&quot;,
+  &quot;promotionValue&quot;: 15,
+  &quot;promotionUnit&quot;: &quot;percent&quot;,
+  &quot;offerDescription&quot;: &quot;Diskon 15%&quot;,
+  &quot;startDatetime&quot;: &quot;2027-01-01T09:00:00+07:00&quot;,
+  &quot;endDatetime&quot;: &quot;2027-01-07T23:59:59+07:00&quot;,
+  &quot;whatsappEnabled&quot;: false,
+  &quot;emailEnabled&quot;: true,
+  &quot;whatsappMessage&quot;: null,
+  &quot;emailSubject&quot;: &quot;Promo contoh&quot;,
+  &quot;emailBody&quot;: &quot;Contoh pesan promosi.&quot;,
+  &quot;deliveryMode&quot;: &quot;simulation&quot;
+}</pre><h3>HTTP 201</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;campaign&quot;: {
+      &quot;id&quot;: 1,
+      &quot;campaignCode&quot;: &quot;CMP-DEMO&quot;,
+      &quot;campaignName&quot;: &quot;Campaign Contoh&quot;,
+      &quot;analysisRunId&quot;: 4,
+      &quot;promotionStrategyId&quot;: null,
+      &quot;promotionType&quot;: &quot;discount&quot;,
+      &quot;promotionValue&quot;: 15,
+      &quot;promotionUnit&quot;: &quot;percent&quot;,
+      &quot;offerDescription&quot;: &quot;Diskon 15%&quot;,
+      &quot;startDatetime&quot;: &quot;2027-01-01T09:00:00+07:00&quot;,
+      &quot;endDatetime&quot;: &quot;2027-01-07T23:59:59+07:00&quot;,
+      &quot;whatsappEnabled&quot;: false,
+      &quot;emailEnabled&quot;: true,
+      &quot;whatsappMessage&quot;: null,
+      &quot;emailSubject&quot;: &quot;Promo contoh&quot;,
+      &quot;emailBody&quot;: &quot;Contoh pesan promosi.&quot;,
+      &quot;deliveryMode&quot;: &quot;simulation&quot;,
+      &quot;segmentId&quot;: 1,
+      &quot;status&quot;: &quot;draft&quot;,
+      &quot;targetsFrozenAt&quot;: null,
+      &quot;scheduledAt&quot;: null,
+      &quot;startedAt&quot;: null,
+      &quot;completedAt&quot;: null,
+      &quot;cancelledAt&quot;: null
+    }
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 409</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Status atau versi data tidak sesuai.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="get /api/campaigns/{id} Detail campaign Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)"><summary><b class="get">GET</b> <code>/api/campaigns/{id}</code> <span>Detail campaign</span></summary><div class="body"><p>Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Gunakan tanggal campaign masa depan. simulation/test/live dapat disiapkan; hanya simulation dapat menjalani lifecycle saat ini.</p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;id&quot;,
+    &quot;in&quot;: &quot;path&quot;,
+    &quot;required&quot;: true,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    },
+    &quot;example&quot;: 1
+  }
+]</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;campaign&quot;: {
+      &quot;id&quot;: 1,
+      &quot;campaignCode&quot;: &quot;CMP-DEMO&quot;,
+      &quot;campaignName&quot;: &quot;Campaign Contoh&quot;,
+      &quot;analysisRunId&quot;: 4,
+      &quot;promotionStrategyId&quot;: null,
+      &quot;promotionType&quot;: &quot;discount&quot;,
+      &quot;promotionValue&quot;: 15,
+      &quot;promotionUnit&quot;: &quot;percent&quot;,
+      &quot;offerDescription&quot;: &quot;Diskon 15%&quot;,
+      &quot;startDatetime&quot;: &quot;2027-01-01T09:00:00+07:00&quot;,
+      &quot;endDatetime&quot;: &quot;2027-01-07T23:59:59+07:00&quot;,
+      &quot;whatsappEnabled&quot;: false,
+      &quot;emailEnabled&quot;: true,
+      &quot;whatsappMessage&quot;: null,
+      &quot;emailSubject&quot;: &quot;Promo contoh&quot;,
+      &quot;emailBody&quot;: &quot;Contoh pesan promosi.&quot;,
+      &quot;deliveryMode&quot;: &quot;simulation&quot;,
+      &quot;segmentId&quot;: 1,
+      &quot;status&quot;: &quot;draft&quot;,
+      &quot;targetsFrozenAt&quot;: null,
+      &quot;scheduledAt&quot;: null,
+      &quot;startedAt&quot;: null,
+      &quot;completedAt&quot;: null,
+      &quot;cancelledAt&quot;: null
+    },
+    &quot;targetCount&quot;: 0,
+    &quot;targetFrozen&quot;: false,
+    &quot;deliveryReadiness&quot;: {
+      &quot;mode&quot;: &quot;simulation&quot;,
+      &quot;canPrepare&quot;: true,
+      &quot;testReady&quot;: false,
+      &quot;liveReady&quot;: false,
+      &quot;actualDeliveryEnabled&quot;: false,
+      &quot;channels&quot;: {
+        &quot;email&quot;: {
+          &quot;testReady&quot;: false,
+          &quot;liveReady&quot;: false,
+          &quot;reason&quot;: &quot;Email provider integration deferred&quot;
+        }
+      },
+      &quot;note&quot;: &quot;Pengiriman aktual belum aktif.&quot;
+    }
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="put /api/campaigns/{id} PUT /campaigns/{id} Owner"><summary><b class="put">PUT</b> <code>/api/campaigns/{id}</code> <span>PUT /campaigns/{id}</span></summary><div class="body"><p>Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Gunakan tanggal campaign masa depan. simulation/test/live dapat disiapkan; hanya simulation dapat menjalani lifecycle saat ini.</p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;id&quot;,
+    &quot;in&quot;: &quot;path&quot;,
+    &quot;required&quot;: true,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    },
+    &quot;example&quot;: 1
+  }
+]</pre><h3>JSON request</h3><pre>{
+  &quot;campaignName&quot;: &quot;Campaign Contoh&quot;,
+  &quot;analysisRunId&quot;: 4,
+  &quot;segmentCode&quot;: &quot;LOYAL&quot;,
+  &quot;promotionStrategyId&quot;: null,
+  &quot;promotionType&quot;: &quot;discount&quot;,
+  &quot;promotionValue&quot;: 15,
+  &quot;promotionUnit&quot;: &quot;percent&quot;,
+  &quot;offerDescription&quot;: &quot;Diskon 15%&quot;,
+  &quot;startDatetime&quot;: &quot;2027-01-01T09:00:00+07:00&quot;,
+  &quot;endDatetime&quot;: &quot;2027-01-07T23:59:59+07:00&quot;,
+  &quot;whatsappEnabled&quot;: false,
+  &quot;emailEnabled&quot;: true,
+  &quot;whatsappMessage&quot;: null,
+  &quot;emailSubject&quot;: &quot;Promo contoh&quot;,
+  &quot;emailBody&quot;: &quot;Contoh pesan promosi.&quot;,
+  &quot;deliveryMode&quot;: &quot;simulation&quot;
+}</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;campaign&quot;: {
+      &quot;id&quot;: 1,
+      &quot;campaignCode&quot;: &quot;CMP-DEMO&quot;,
+      &quot;campaignName&quot;: &quot;Campaign Contoh&quot;,
+      &quot;analysisRunId&quot;: 4,
+      &quot;promotionStrategyId&quot;: null,
+      &quot;promotionType&quot;: &quot;discount&quot;,
+      &quot;promotionValue&quot;: 15,
+      &quot;promotionUnit&quot;: &quot;percent&quot;,
+      &quot;offerDescription&quot;: &quot;Diskon 15%&quot;,
+      &quot;startDatetime&quot;: &quot;2027-01-01T09:00:00+07:00&quot;,
+      &quot;endDatetime&quot;: &quot;2027-01-07T23:59:59+07:00&quot;,
+      &quot;whatsappEnabled&quot;: false,
+      &quot;emailEnabled&quot;: true,
+      &quot;whatsappMessage&quot;: null,
+      &quot;emailSubject&quot;: &quot;Promo contoh&quot;,
+      &quot;emailBody&quot;: &quot;Contoh pesan promosi.&quot;,
+      &quot;deliveryMode&quot;: &quot;simulation&quot;,
+      &quot;segmentId&quot;: 1,
+      &quot;status&quot;: &quot;draft&quot;,
+      &quot;targetsFrozenAt&quot;: null,
+      &quot;scheduledAt&quot;: null,
+      &quot;startedAt&quot;: null,
+      &quot;completedAt&quot;: null,
+      &quot;cancelledAt&quot;: null
+    }
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 409</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Status atau versi data tidak sesuai.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="get /api/campaigns/{id}/delivery-logs Daftar delivery log campaign Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)"><summary><b class="get">GET</b> <code>/api/campaigns/{id}/delivery-logs</code> <span>Daftar delivery log campaign</span></summary><div class="body"><p>Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Gunakan tanggal campaign masa depan. simulation/test/live dapat disiapkan; hanya simulation dapat menjalani lifecycle saat ini.</p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;id&quot;,
+    &quot;in&quot;: &quot;path&quot;,
+    &quot;required&quot;: true,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    },
+    &quot;example&quot;: 1
+  },
+  {
+    &quot;name&quot;: &quot;page&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    }
+  },
+  {
+    &quot;name&quot;: &quot;limit&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    }
+  },
+  {
+    &quot;name&quot;: &quot;channel&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    }
+  },
+  {
+    &quot;name&quot;: &quot;status&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    }
+  }
+]</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;logs&quot;: [
+      {
+        &quot;id&quot;: 1,
+        &quot;campaignId&quot;: 1,
+        &quot;customerId&quot;: 1,
+        &quot;channel&quot;: &quot;email&quot;,
+        &quot;recipient&quot;: &quot;contoh@example.invalid&quot;,
+        &quot;status&quot;: &quot;simulated&quot;,
+        &quot;attemptNumber&quot;: 1,
+        &quot;providerMessageId&quot;: null,
+        &quot;errorMessage&quot;: null,
+        &quot;sentAt&quot;: null,
+        &quot;created_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;,
+        &quot;customer&quot;: {
+          &quot;id&quot;: 1,
+          &quot;customerCode&quot;: &quot;CUS-DEMO&quot;,
+          &quot;name&quot;: &quot;Pelanggan Contoh&quot;
+        }
+      }
+    ],
+    &quot;pagination&quot;: {
+      &quot;page&quot;: 1,
+      &quot;limit&quot;: 20,
+      &quot;totalData&quot;: 1,
+      &quot;totalPages&quot;: 1
+    }
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="get /api/campaigns/{id}/delivery-readiness GET /campaigns/{id}/delivery-readiness Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)"><summary><b class="get">GET</b> <code>/api/campaigns/{id}/delivery-readiness</code> <span>GET /campaigns/{id}/delivery-readiness</span></summary><div class="body"><p>Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Gunakan tanggal campaign masa depan. simulation/test/live dapat disiapkan; hanya simulation dapat menjalani lifecycle saat ini.</p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;id&quot;,
+    &quot;in&quot;: &quot;path&quot;,
+    &quot;required&quot;: true,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    },
+    &quot;example&quot;: 1
+  }
+]</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;mode&quot;: &quot;simulation&quot;,
+    &quot;canPrepare&quot;: true,
+    &quot;testReady&quot;: false,
+    &quot;liveReady&quot;: false,
+    &quot;actualDeliveryEnabled&quot;: false,
+    &quot;channels&quot;: {
+      &quot;email&quot;: {
+        &quot;testReady&quot;: false,
+        &quot;liveReady&quot;: false,
+        &quot;reason&quot;: &quot;Email provider integration deferred&quot;
+      }
+    },
+    &quot;note&quot;: &quot;Pengiriman aktual belum aktif.&quot;
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="get /api/campaigns/{id}/delivery-summary Summary delivery campaign Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)"><summary><b class="get">GET</b> <code>/api/campaigns/{id}/delivery-summary</code> <span>Summary delivery campaign</span></summary><div class="body"><p>Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Gunakan tanggal campaign masa depan. simulation/test/live dapat disiapkan; hanya simulation dapat menjalani lifecycle saat ini.</p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;id&quot;,
+    &quot;in&quot;: &quot;path&quot;,
+    &quot;required&quot;: true,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    },
+    &quot;example&quot;: 1
+  }
+]</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;campaign&quot;: {
+      &quot;id&quot;: 1,
+      &quot;campaignCode&quot;: &quot;CMP-DEMO&quot;,
+      &quot;campaignName&quot;: &quot;Campaign Contoh&quot;,
+      &quot;deliveryMode&quot;: &quot;simulation&quot;,
+      &quot;status&quot;: &quot;draft&quot;
+    },
+    &quot;summary&quot;: {
+      &quot;total&quot;: 2,
+      &quot;whatsapp&quot;: {
+        &quot;total&quot;: 0,
+        &quot;pending&quot;: 0,
+        &quot;simulated&quot;: 0,
+        &quot;sent&quot;: 0,
+        &quot;failed&quot;: 0
+      },
+      &quot;email&quot;: {
+        &quot;total&quot;: 2,
+        &quot;pending&quot;: 0,
+        &quot;simulated&quot;: 2,
+        &quot;sent&quot;: 0,
+        &quot;failed&quot;: 0
+      }
+    },
+    &quot;uniqueSimulatedTargets&quot;: 2,
+    &quot;countUnit&quot;: &quot;channel_attempt&quot;
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="get /api/campaigns/{id}/target-preview GET /campaigns/{id}/target-preview Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)"><summary><b class="get">GET</b> <code>/api/campaigns/{id}/target-preview</code> <span>GET /campaigns/{id}/target-preview</span></summary><div class="body"><p>Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Gunakan tanggal campaign masa depan. simulation/test/live dapat disiapkan; hanya simulation dapat menjalani lifecycle saat ini.</p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;id&quot;,
+    &quot;in&quot;: &quot;path&quot;,
+    &quot;required&quot;: true,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    },
+    &quot;example&quot;: 1
+  }
+]</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;campaignId&quot;: 1,
+    &quot;totalSegment&quot;: 101,
+    &quot;inactive&quot;: 0,
+    &quot;missingContact&quot;: 0,
+    &quot;eligibleTargets&quot;: 101,
+    &quot;channelCounts&quot;: {
+      &quot;email&quot;: 101
+    },
+    &quot;frozenCount&quot;: 0,
+    &quot;targetFrozen&quot;: false,
+    &quot;deliveryMode&quot;: &quot;simulation&quot;,
+    &quot;deliveryEligibleVerified&quot;: false,
+    &quot;note&quot;: &quot;Preview bukan persetujuan marketing.&quot;
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="get /api/campaigns/{id}/targets GET /campaigns/{id}/targets Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)"><summary><b class="get">GET</b> <code>/api/campaigns/{id}/targets</code> <span>GET /campaigns/{id}/targets</span></summary><div class="body"><p>Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Gunakan tanggal campaign masa depan. simulation/test/live dapat disiapkan; hanya simulation dapat menjalani lifecycle saat ini.</p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;id&quot;,
+    &quot;in&quot;: &quot;path&quot;,
+    &quot;required&quot;: true,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    },
+    &quot;example&quot;: 1
+  },
+  {
+    &quot;name&quot;: &quot;page&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    }
+  },
+  {
+    &quot;name&quot;: &quot;limit&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    }
+  }
+]</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;targets&quot;: [
+      {
+        &quot;id&quot;: 1,
+        &quot;campaignId&quot;: 1,
+        &quot;customerId&quot;: 1,
+        &quot;segmentId&quot;: 1,
+        &quot;analysisRunId&quot;: 4,
+        &quot;customer&quot;: {
+          &quot;id&quot;: 1,
+          &quot;customerCode&quot;: &quot;CUS-DEMO&quot;,
+          &quot;name&quot;: &quot;Pelanggan Contoh&quot;,
+          &quot;isActive&quot;: true
+        }
+      }
+    ],
+    &quot;pagination&quot;: {
+      &quot;page&quot;: 1,
+      &quot;limit&quot;: 20,
+      &quot;totalData&quot;: 1,
+      &quot;totalPages&quot;: 1
+    }
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="get /api/crm-insights/{analysisRunId} Preview snapshot CRM insight berdasarkan analysis run Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)"><summary><b class="get">GET</b> <code>/api/crm-insights/{analysisRunId}</code> <span>Preview snapshot CRM insight berdasarkan analysis run</span></summary><div class="body"><p>Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;analysisRunId&quot;,
+    &quot;in&quot;: &quot;path&quot;,
+    &quot;required&quot;: true,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    },
+    &quot;example&quot;: 4
+  }
+]</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;analysis&quot;: {
+      &quot;id&quot;: 4,
+      &quot;name&quot;: &quot;Baseline RFM ORLIN 2023-2026&quot;,
+      &quot;startDate&quot;: &quot;2023-07-01&quot;,
+      &quot;endDate&quot;: &quot;2026-06-30&quot;,
+      &quot;referenceDate&quot;: &quot;2026-06-30&quot;,
+      &quot;totalCustomers&quot;: 200,
+      &quot;analysisMode&quot;: &quot;baseline&quot;
+    },
+    &quot;previousAnalysis&quot;: null,
+    &quot;segmentDistribution&quot;: [
+      {
+        &quot;code&quot;: &quot;LOYAL&quot;,
+        &quot;name&quot;: &quot;Loyal Customer&quot;,
+        &quot;objective&quot;: &quot;Retention&quot;,
+        &quot;total&quot;: 101,
+        &quot;percentage&quot;: 50.5
+      },
+      {
+        &quot;code&quot;: &quot;AT_RISK&quot;,
+        &quot;name&quot;: &quot;At Risk Customer&quot;,
+        &quot;objective&quot;: &quot;Reactivation&quot;,
+        &quot;total&quot;: 82,
+        &quot;percentage&quot;: 41.0
+      },
+      {
+        &quot;code&quot;: &quot;VVIP&quot;,
+        &quot;name&quot;: &quot;VVIP Customer&quot;,
+        &quot;objective&quot;: &quot;Retention&quot;,
+        &quot;total&quot;: 9,
+        &quot;percentage&quot;: 4.5
+      },
+      {
+        &quot;code&quot;: &quot;INACTIVE&quot;,
+        &quot;name&quot;: &quot;Inactive Customer&quot;,
+        &quot;objective&quot;: &quot;Win-back / Re-engagement&quot;,
+        &quot;total&quot;: 8,
+        &quot;percentage&quot;: 4.0
+      }
+    ],
+    &quot;segmentChanges&quot;: [],
+    &quot;comparison&quot;: {
+      &quot;available&quot;: false,
+      &quot;unit&quot;: &quot;percentage_points&quot;,
+      &quot;rule&quot;: &quot;operational_same_artifact_model_earlier_reference_date&quot;,
+      &quot;atRiskThreshold&quot;: 30,
+      &quot;changeThreshold&quot;: 5,
+      &quot;note&quot;: &quot;Perubahan proporsi, bukan perpindahan pelanggan individual atau bukti dampak promosi.&quot;
+    },
+    &quot;topService&quot;: {
+      &quot;id&quot;: 1,
+      &quot;serviceCode&quot;: &quot;SRV-DEMO&quot;,
+      &quot;serviceName&quot;: &quot;Hair Spa&quot;,
+      &quot;totalQuantity&quot;: 12,
+      &quot;totalTransactions&quot;: 12,
+      &quot;revenue&quot;: 1200000
+    },
+    &quot;topServiceSource&quot;: &quot;historical_import_completed_in_analysis_period&quot;,
+    &quot;insights&quot;: [
+      {
+        &quot;type&quot;: &quot;crm_at_risk_attention&quot;,
+        &quot;severity&quot;: &quot;warning&quot;,
+        &quot;title&quot;: &quot;Customer At Risk Perlu Perhatian&quot;,
+        &quot;message&quot;: &quot;82 customer (41%) berada pada segmen At Risk.&quot;,
+        &quot;data&quot;: {
+          &quot;segment&quot;: {
+            &quot;code&quot;: &quot;AT_RISK&quot;,
+            &quot;name&quot;: &quot;At Risk Customer&quot;,
+            &quot;objective&quot;: &quot;Reactivation&quot;,
+            &quot;total&quot;: 82,
+            &quot;percentage&quot;: 41.0
+          },
+          &quot;threshold&quot;: 30
+        }
+      }
+    ]
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="get /api/customers Daftar customer Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)"><summary><b class="get">GET</b> <code>/api/customers</code> <span>Daftar customer</span></summary><div class="body"><p>Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;page&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    }
+  },
+  {
+    &quot;name&quot;: &quot;limit&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    }
+  },
+  {
+    &quot;name&quot;: &quot;search&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    }
+  },
+  {
+    &quot;name&quot;: &quot;status&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    }
+  }
+]</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;customers&quot;: [
+      {
+        &quot;id&quot;: 1,
+        &quot;customerCode&quot;: &quot;CUS-DEMO&quot;,
+        &quot;name&quot;: &quot;Pelanggan Contoh&quot;,
+        &quot;whatsapp&quot;: null,
+        &quot;email&quot;: null,
+        &quot;isActive&quot;: true,
+        &quot;created_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;,
+        &quot;updated_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;
+      }
+    ],
+    &quot;pagination&quot;: {
+      &quot;page&quot;: 1,
+      &quot;limit&quot;: 20,
+      &quot;totalData&quot;: 1,
+      &quot;totalPages&quot;: 1
+    }
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="post /api/customers Tambah customer Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)"><summary><b class="post">POST</b> <code>/api/customers</code> <span>Tambah customer</span></summary><div class="body"><p>Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>JSON request</h3><pre>{
+  &quot;name&quot;: &quot;Pelanggan Contoh&quot;,
+  &quot;whatsapp&quot;: null,
+  &quot;email&quot;: null
+}</pre><h3>HTTP 201</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;customer&quot;: {
+      &quot;id&quot;: 1,
+      &quot;customerCode&quot;: &quot;CUS-DEMO&quot;,
+      &quot;name&quot;: &quot;Pelanggan Contoh&quot;,
+      &quot;whatsapp&quot;: null,
+      &quot;email&quot;: null,
+      &quot;isActive&quot;: true,
+      &quot;created_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;,
+      &quot;updated_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;
+    }
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 409</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Status atau versi data tidak sesuai.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="get /api/dashboard/summary Ringkasan dashboard CRM Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)"><summary><b class="get">GET</b> <code>/api/dashboard/summary</code> <span>Ringkasan dashboard CRM</span></summary><div class="body"><p>Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;referenceDate&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;format&quot;: &quot;date&quot;
+    }
+  }
+]</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;referenceDate&quot;: &quot;2026-06-30&quot;,
+    &quot;kpiScope&quot;: {
+      &quot;transactions&quot;: &quot;completed_through_reference_date&quot;,
+      &quot;customers&quot;: &quot;current_master&quot;,
+      &quot;campaigns&quot;: &quot;current_status&quot;,
+      &quot;newCustomers&quot;: &quot;rolling_7_days&quot;
+    },
+    &quot;periods&quot;: {
+      &quot;newCustomer&quot;: {
+        &quot;startDate&quot;: &quot;2026-06-24&quot;,
+        &quot;endDate&quot;: &quot;2026-06-30&quot;
+      },
+      &quot;topService&quot;: {
+        &quot;startDate&quot;: &quot;2026-06-01&quot;,
+        &quot;endDate&quot;: &quot;2026-06-30&quot;
+      },
+      &quot;trend&quot;: {
+        &quot;startDate&quot;: &quot;2025-07-01&quot;,
+        &quot;endDate&quot;: &quot;2026-06-30&quot;
+      }
+    },
+    &quot;kpi&quot;: {
+      &quot;totalCustomers&quot;: 200,
+      &quot;activeCustomers&quot;: 200,
+      &quot;totalTransactions&quot;: 5006,
+      &quot;totalRevenue&quot;: 1353685000,
+      &quot;totalRevenueExact&quot;: &quot;1353685000.00&quot;,
+      &quot;averageTransactionValue&quot;: 270412.5,
+      &quot;newCustomersThisWeek&quot;: 0
+    },
+    &quot;analysis&quot;: {
+      &quot;id&quot;: 4,
+      &quot;startDate&quot;: &quot;2023-07-01&quot;,
+      &quot;endDate&quot;: &quot;2026-06-30&quot;,
+      &quot;referenceDate&quot;: &quot;2026-06-30&quot;,
+      &quot;totalCustomers&quot;: 200,
+      &quot;modelVersion&quot;: &quot;kmeans-v1&quot;,
+      &quot;preprocessing&quot;: &quot;StandardScaler&quot;,
+      &quot;kValue&quot;: 4,
+      &quot;status&quot;: &quot;completed&quot;,
+      &quot;analysisMode&quot;: &quot;baseline&quot;,
+      &quot;isBaseline&quot;: true,
+      &quot;inputTransactionCount&quot;: null,
+      &quot;inputSha256&quot;: null,
+      &quot;artifactSha256&quot;: null,
+      &quot;comparabilityNote&quot;: &quot;Baseline periode tetap, hanya transaksi historical_import.&quot;,
+      &quot;analysisName&quot;: &quot;Baseline RFM ORLIN 2023-2026&quot;,
+      &quot;silhouetteScore&quot;: 0.482529,
+      &quot;daviesBouldinIndex&quot;: 0.572103,
+      &quot;calinskiHarabaszScore&quot;: 430.407199
+    },
+    &quot;segmentDistribution&quot;: [
+      {
+        &quot;code&quot;: &quot;LOYAL&quot;,
+        &quot;name&quot;: &quot;Loyal Customer&quot;,
+        &quot;objective&quot;: &quot;Retention&quot;,
+        &quot;total&quot;: 101,
+        &quot;percentage&quot;: 50.5
+      },
+      {
+        &quot;code&quot;: &quot;AT_RISK&quot;,
+        &quot;name&quot;: &quot;At Risk Customer&quot;,
+        &quot;objective&quot;: &quot;Reactivation&quot;,
+        &quot;total&quot;: 82,
+        &quot;percentage&quot;: 41.0
+      },
+      {
+        &quot;code&quot;: &quot;VVIP&quot;,
+        &quot;name&quot;: &quot;VVIP Customer&quot;,
+        &quot;objective&quot;: &quot;Retention&quot;,
+        &quot;total&quot;: 9,
+        &quot;percentage&quot;: 4.5
+      },
+      {
+        &quot;code&quot;: &quot;INACTIVE&quot;,
+        &quot;name&quot;: &quot;Inactive Customer&quot;,
+        &quot;objective&quot;: &quot;Win-back / Re-engagement&quot;,
+        &quot;total&quot;: 8,
+        &quot;percentage&quot;: 4.0
+      }
+    ],
+    &quot;topService&quot;: {
+      &quot;id&quot;: 1,
+      &quot;serviceCode&quot;: &quot;SRV-DEMO&quot;,
+      &quot;serviceName&quot;: &quot;Hair Spa&quot;,
+      &quot;totalQuantity&quot;: 12,
+      &quot;totalTransactions&quot;: 12,
+      &quot;revenue&quot;: 1200000
+    },
+    &quot;transactionTrend&quot;: [
+      {
+        &quot;month&quot;: &quot;2026-06&quot;,
+        &quot;transactions&quot;: 10,
+        &quot;revenue&quot;: 1000000
+      }
+    ],
+    &quot;recentCampaigns&quot;: [],
+    &quot;campaignCounts&quot;: {
+      &quot;draft&quot;: 0,
+      &quot;scheduled&quot;: 0,
+      &quot;active&quot;: 0,
+      &quot;completed&quot;: 0,
+      &quot;cancelled&quot;: 0
+    },
+    &quot;notifications&quot;: {
+      &quot;unreadCount&quot;: 0,
+      &quot;recent&quot;: []
+    }
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="get /api/db-health Database connection health check Public"><summary><b class="get">GET</b> <code>/api/db-health</code> <span>Database connection health check</span></summary><div class="body"><p>Akses: Public. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;Database connection successful&quot;,
+  &quot;database&quot;: &quot;orlin_crm&quot;,
+  &quot;timestamp&quot;: &quot;2026-06-30T10:00:00.000Z&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Database connection failed&quot;
+}</pre></div></details><details class="endpoint" data-search="get /api/email-test/verify Verifikasi koneksi SMTP Owner"><summary><b class="get">GET</b> <code>/api/email-test/verify</code> <span>Verifikasi koneksi SMTP</span></summary><div class="body"><p>Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. Pengiriman aktual tidak aktif.</p><h3>HTTP 503</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Integrasi email belum diaktifkan.&quot;
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre></div></details><details class="endpoint" data-search="get /api/health Backend health check Public"><summary><b class="get">GET</b> <code>/api/health</code> <span>Backend health check</span></summary><div class="body"><p>Akses: Public. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;ORLIN CRM Backend is running&quot;,
+  &quot;environment&quot;: &quot;development&quot;,
+  &quot;timestamp&quot;: &quot;2026-06-30T10:00:00.000Z&quot;
+}</pre></div></details><details class="endpoint" data-search="get /api/notifications Daftar notifikasi user Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)"><summary><b class="get">GET</b> <code>/api/notifications</code> <span>Daftar notifikasi user</span></summary><div class="body"><p>Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;page&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    }
+  },
+  {
+    &quot;name&quot;: &quot;limit&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    }
+  },
+  {
+    &quot;name&quot;: &quot;status&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    }
+  },
+  {
+    &quot;name&quot;: &quot;type&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    }
+  }
+]</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;notifications&quot;: [
+      {
+        &quot;id&quot;: 1,
+        &quot;userId&quot;: 2,
+        &quot;notificationType&quot;: &quot;campaign_started&quot;,
+        &quot;title&quot;: &quot;Campaign dimulai&quot;,
+        &quot;message&quot;: &quot;Campaign contoh dimulai.&quot;,
+        &quot;referenceType&quot;: &quot;campaign&quot;,
+        &quot;referenceId&quot;: 1,
+        &quot;isRead&quot;: false,
+        &quot;createdAt&quot;: &quot;2026-06-30T10:00:00.000Z&quot;,
+        &quot;readAt&quot;: null
+      }
+    ],
+    &quot;pagination&quot;: {
+      &quot;page&quot;: 1,
+      &quot;limit&quot;: 20,
+      &quot;totalData&quot;: 1,
+      &quot;totalPages&quot;: 1
+    }
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="get /api/notifications/unread-count Jumlah notifikasi yang belum dibaca Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)"><summary><b class="get">GET</b> <code>/api/notifications/unread-count</code> <span>Jumlah notifikasi yang belum dibaca</span></summary><div class="body"><p>Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;unreadCount&quot;: 1
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="get /api/promotion-strategies Daftar strategi promosi Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)"><summary><b class="get">GET</b> <code>/api/promotion-strategies</code> <span>Daftar strategi promosi</span></summary><div class="body"><p>Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;segment&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    }
+  }
+]</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;strategies&quot;: [
+      {
+        &quot;id&quot;: 1,
+        &quot;segmentId&quot;: 1,
+        &quot;strategyName&quot;: &quot;Loyalty Promotion&quot;,
+        &quot;isActive&quot;: true,
+        &quot;segment&quot;: {
+          &quot;id&quot;: 1,
+          &quot;code&quot;: &quot;LOYAL&quot;,
+          &quot;name&quot;: &quot;Loyal Customer&quot;
+        }
+      }
+    ]
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="get /api/promotion-strategies/{id} Detail promotion strategy Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)"><summary><b class="get">GET</b> <code>/api/promotion-strategies/{id}</code> <span>Detail promotion strategy</span></summary><div class="body"><p>Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;id&quot;,
+    &quot;in&quot;: &quot;path&quot;,
+    &quot;required&quot;: true,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    },
+    &quot;example&quot;: 1
+  }
+]</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;strategy&quot;: {
+      &quot;id&quot;: 1,
+      &quot;segmentId&quot;: 1,
+      &quot;strategyName&quot;: &quot;Loyalty Promotion&quot;,
+      &quot;isActive&quot;: true,
+      &quot;segment&quot;: {
+        &quot;id&quot;: 1,
+        &quot;code&quot;: &quot;LOYAL&quot;,
+        &quot;name&quot;: &quot;Loyal Customer&quot;
+      }
+    }
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="get /api/reports/campaigns Campaign report Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)"><summary><b class="get">GET</b> <code>/api/reports/campaigns</code> <span>Campaign report</span></summary><div class="body"><p>Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;startDate&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;format&quot;: &quot;date&quot;
+    }
+  },
+  {
+    &quot;name&quot;: &quot;endDate&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;format&quot;: &quot;date&quot;
+    }
+  }
+]</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;period&quot;: null,
+    &quot;campaigns&quot;: [],
+    &quot;periodType&quot;: &quot;overlap&quot;,
+    &quot;countUnit&quot;: &quot;channel_attempt&quot;
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre><h3>HTTP 422</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak memenuhi syarat.&quot;
+}</pre></div></details><details class="endpoint" data-search="get /api/reports/overview Overview report Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)"><summary><b class="get">GET</b> <code>/api/reports/overview</code> <span>Overview report</span></summary><div class="body"><p>Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;startDate&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;format&quot;: &quot;date&quot;
+    }
+  },
+  {
+    &quot;name&quot;: &quot;endDate&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;format&quot;: &quot;date&quot;
+    }
+  }
+]</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;period&quot;: {
+      &quot;startDate&quot;: &quot;2023-07-01&quot;,
+      &quot;endDate&quot;: &quot;2026-06-30&quot;
+    },
+    &quot;overview&quot;: {
+      &quot;customerScope&quot;: &quot;current_master&quot;,
+      &quot;totalCustomers&quot;: 200,
+      &quot;activeCustomers&quot;: 200,
+      &quot;inactiveCustomers&quot;: 0,
+      &quot;uniqueCustomers&quot;: 200,
+      &quot;newCustomers&quot;: 200,
+      &quot;totalTransactions&quot;: 5006,
+      &quot;totalRevenue&quot;: 1353685000,
+      &quot;totalRevenueExact&quot;: &quot;1353685000.00&quot;,
+      &quot;averageTransactionValue&quot;: 270412.5,
+      &quot;minimumTransaction&quot;: 50000,
+      &quot;maximumTransaction&quot;: 1000000
+    }
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre><h3>HTTP 422</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak memenuhi syarat.&quot;
+}</pre></div></details><details class="endpoint" data-search="get /api/reports/segmentation RFM dan clustering report Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)"><summary><b class="get">GET</b> <code>/api/reports/segmentation</code> <span>RFM dan clustering report</span></summary><div class="body"><p>Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;analysisRunId&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    }
+  }
+]</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;analysis&quot;: {
+      &quot;id&quot;: 4,
+      &quot;analysisName&quot;: &quot;Baseline RFM ORLIN 2023-2026&quot;,
+      &quot;startDate&quot;: &quot;2023-07-01&quot;,
+      &quot;endDate&quot;: &quot;2026-06-30&quot;,
+      &quot;referenceDate&quot;: &quot;2026-06-30&quot;,
+      &quot;totalCustomers&quot;: 200,
+      &quot;modelVersion&quot;: &quot;kmeans-v1&quot;,
+      &quot;analysisMode&quot;: &quot;baseline&quot;,
+      &quot;artifactSha256&quot;: null,
+      &quot;kValue&quot;: 4,
+      &quot;metrics&quot;: {
+        &quot;silhouetteScore&quot;: 0.482529,
+        &quot;daviesBouldinIndex&quot;: 0.572103,
+        &quot;calinskiHarabaszScore&quot;: 430.407199
+      }
+    },
+    &quot;distribution&quot;: [
+      {
+        &quot;code&quot;: &quot;LOYAL&quot;,
+        &quot;name&quot;: &quot;Loyal Customer&quot;,
+        &quot;objective&quot;: &quot;Retention&quot;,
+        &quot;total&quot;: 101,
+        &quot;percentage&quot;: 50.5,
+        &quot;rfm&quot;: {
+          &quot;averageRecency&quot;: 10,
+          &quot;averageFrequency&quot;: 30,
+          &quot;averageMonetary&quot;: 5000000
+        }
+      },
+      {
+        &quot;code&quot;: &quot;AT_RISK&quot;,
+        &quot;name&quot;: &quot;At Risk Customer&quot;,
+        &quot;objective&quot;: &quot;Reactivation&quot;,
+        &quot;total&quot;: 82,
+        &quot;percentage&quot;: 41.0,
+        &quot;rfm&quot;: {
+          &quot;averageRecency&quot;: 10,
+          &quot;averageFrequency&quot;: 30,
+          &quot;averageMonetary&quot;: 5000000
+        }
+      },
+      {
+        &quot;code&quot;: &quot;VVIP&quot;,
+        &quot;name&quot;: &quot;VVIP Customer&quot;,
+        &quot;objective&quot;: &quot;Retention&quot;,
+        &quot;total&quot;: 9,
+        &quot;percentage&quot;: 4.5,
+        &quot;rfm&quot;: {
+          &quot;averageRecency&quot;: 10,
+          &quot;averageFrequency&quot;: 30,
+          &quot;averageMonetary&quot;: 5000000
+        }
+      },
+      {
+        &quot;code&quot;: &quot;INACTIVE&quot;,
+        &quot;name&quot;: &quot;Inactive Customer&quot;,
+        &quot;objective&quot;: &quot;Win-back / Re-engagement&quot;,
+        &quot;total&quot;: 8,
+        &quot;percentage&quot;: 4.0,
+        &quot;rfm&quot;: {
+          &quot;averageRecency&quot;: 10,
+          &quot;averageFrequency&quot;: 30,
+          &quot;averageMonetary&quot;: 5000000
+        }
+      }
+    ]
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre><h3>HTTP 422</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak memenuhi syarat.&quot;
+}</pre></div></details><details class="endpoint" data-search="get /api/reports/summary Ringkasan reporting CRM Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)"><summary><b class="get">GET</b> <code>/api/reports/summary</code> <span>Ringkasan reporting CRM</span></summary><div class="body"><p>Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;startDate&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;format&quot;: &quot;date&quot;
+    }
+  },
+  {
+    &quot;name&quot;: &quot;endDate&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;format&quot;: &quot;date&quot;
+    }
+  },
+  {
+    &quot;name&quot;: &quot;analysisRunId&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    }
+  }
+]</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;periods&quot;: {
+      &quot;transactions&quot;: {
+        &quot;startDate&quot;: &quot;2023-07-01&quot;,
+        &quot;endDate&quot;: &quot;2026-06-30&quot;
+      },
+      &quot;campaigns&quot;: null
+    },
+    &quot;overview&quot;: {
+      &quot;customerScope&quot;: &quot;current_master&quot;,
+      &quot;totalCustomers&quot;: 200,
+      &quot;activeCustomers&quot;: 200,
+      &quot;inactiveCustomers&quot;: 0,
+      &quot;uniqueCustomers&quot;: 200,
+      &quot;newCustomers&quot;: 200,
+      &quot;totalTransactions&quot;: 5006,
+      &quot;totalRevenue&quot;: 1353685000,
+      &quot;totalRevenueExact&quot;: &quot;1353685000.00&quot;,
+      &quot;averageTransactionValue&quot;: 270412.5,
+      &quot;minimumTransaction&quot;: 50000,
+      &quot;maximumTransaction&quot;: 1000000
+    },
+    &quot;transactions&quot;: {
+      &quot;monthlyTrend&quot;: [
+        {
+          &quot;month&quot;: &quot;2026-06&quot;,
+          &quot;totalTransactions&quot;: 10,
+          &quot;uniqueCustomers&quot;: 9,
+          &quot;revenue&quot;: 1000000,
+          &quot;averageTransactionValue&quot;: 100000
+        }
+      ],
+      &quot;topServices&quot;: [
+        {
+          &quot;id&quot;: 1,
+          &quot;serviceCode&quot;: &quot;SRV-DEMO&quot;,
+          &quot;serviceName&quot;: &quot;Hair Spa&quot;,
+          &quot;totalQuantity&quot;: 12,
+          &quot;totalTransactions&quot;: 12,
+          &quot;revenue&quot;: 1200000
+        }
+      ],
+      &quot;topCustomers&quot;: [
+        {
+          &quot;id&quot;: 1,
+          &quot;customerCode&quot;: &quot;CUS-DEMO&quot;,
+          &quot;name&quot;: &quot;Pelanggan Contoh&quot;,
+          &quot;totalTransactions&quot;: 1,
+          &quot;totalSpending&quot;: 100000
+        }
+      ]
+    },
+    &quot;segmentation&quot;: {
+      &quot;analysis&quot;: {
+        &quot;id&quot;: 4,
+        &quot;analysisName&quot;: &quot;Baseline RFM ORLIN 2023-2026&quot;,
+        &quot;startDate&quot;: &quot;2023-07-01&quot;,
+        &quot;endDate&quot;: &quot;2026-06-30&quot;,
+        &quot;referenceDate&quot;: &quot;2026-06-30&quot;,
+        &quot;totalCustomers&quot;: 200,
+        &quot;modelVersion&quot;: &quot;kmeans-v1&quot;,
+        &quot;analysisMode&quot;: &quot;baseline&quot;,
+        &quot;artifactSha256&quot;: null,
+        &quot;kValue&quot;: 4,
+        &quot;metrics&quot;: {
+          &quot;silhouetteScore&quot;: 0.482529,
+          &quot;daviesBouldinIndex&quot;: 0.572103,
+          &quot;calinskiHarabaszScore&quot;: 430.407199
+        }
+      },
+      &quot;distribution&quot;: [
+        {
+          &quot;code&quot;: &quot;LOYAL&quot;,
+          &quot;name&quot;: &quot;Loyal Customer&quot;,
+          &quot;objective&quot;: &quot;Retention&quot;,
+          &quot;total&quot;: 101,
+          &quot;percentage&quot;: 50.5,
+          &quot;rfm&quot;: {
+            &quot;averageRecency&quot;: 10,
+            &quot;averageFrequency&quot;: 30,
+            &quot;averageMonetary&quot;: 5000000
+          }
+        },
+        {
+          &quot;code&quot;: &quot;AT_RISK&quot;,
+          &quot;name&quot;: &quot;At Risk Customer&quot;,
+          &quot;objective&quot;: &quot;Reactivation&quot;,
+          &quot;total&quot;: 82,
+          &quot;percentage&quot;: 41.0,
+          &quot;rfm&quot;: {
+            &quot;averageRecency&quot;: 10,
+            &quot;averageFrequency&quot;: 30,
+            &quot;averageMonetary&quot;: 5000000
+          }
+        },
+        {
+          &quot;code&quot;: &quot;VVIP&quot;,
+          &quot;name&quot;: &quot;VVIP Customer&quot;,
+          &quot;objective&quot;: &quot;Retention&quot;,
+          &quot;total&quot;: 9,
+          &quot;percentage&quot;: 4.5,
+          &quot;rfm&quot;: {
+            &quot;averageRecency&quot;: 10,
+            &quot;averageFrequency&quot;: 30,
+            &quot;averageMonetary&quot;: 5000000
+          }
+        },
+        {
+          &quot;code&quot;: &quot;INACTIVE&quot;,
+          &quot;name&quot;: &quot;Inactive Customer&quot;,
+          &quot;objective&quot;: &quot;Win-back / Re-engagement&quot;,
+          &quot;total&quot;: 8,
+          &quot;percentage&quot;: 4.0,
+          &quot;rfm&quot;: {
+            &quot;averageRecency&quot;: 10,
+            &quot;averageFrequency&quot;: 30,
+            &quot;averageMonetary&quot;: 5000000
+          }
+        }
+      ]
+    },
+    &quot;campaigns&quot;: [],
+    &quot;scope&quot;: {
+      &quot;transactionStatus&quot;: &quot;completed&quot;,
+      &quot;campaignPeriod&quot;: &quot;overlap&quot;,
+      &quot;campaignCounts&quot;: &quot;channel_attempt&quot;,
+      &quot;segmentation&quot;: &quot;selected_analysis_run&quot;,
+      &quot;customerMaster&quot;: &quot;current&quot;
+    }
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre><h3>HTTP 422</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak memenuhi syarat.&quot;
+}</pre></div></details><details class="endpoint" data-search="get /api/reports/transactions Transaction report Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)"><summary><b class="get">GET</b> <code>/api/reports/transactions</code> <span>Transaction report</span></summary><div class="body"><p>Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;startDate&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;format&quot;: &quot;date&quot;
+    }
+  },
+  {
+    &quot;name&quot;: &quot;endDate&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;format&quot;: &quot;date&quot;
+    }
+  }
+]</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;period&quot;: {
+      &quot;startDate&quot;: &quot;2023-07-01&quot;,
+      &quot;endDate&quot;: &quot;2026-06-30&quot;
+    },
+    &quot;monthlyTrend&quot;: [
+      {
+        &quot;month&quot;: &quot;2026-06&quot;,
+        &quot;totalTransactions&quot;: 10,
+        &quot;uniqueCustomers&quot;: 9,
+        &quot;revenue&quot;: 1000000,
+        &quot;averageTransactionValue&quot;: 100000
+      }
+    ],
+    &quot;topServices&quot;: [
+      {
+        &quot;id&quot;: 1,
+        &quot;serviceCode&quot;: &quot;SRV-DEMO&quot;,
+        &quot;serviceName&quot;: &quot;Hair Spa&quot;,
+        &quot;totalQuantity&quot;: 12,
+        &quot;totalTransactions&quot;: 12,
+        &quot;revenue&quot;: 1200000
+      }
+    ],
+    &quot;topCustomers&quot;: [
+      {
+        &quot;id&quot;: 1,
+        &quot;customerCode&quot;: &quot;CUS-DEMO&quot;,
+        &quot;name&quot;: &quot;Pelanggan Contoh&quot;,
+        &quot;totalTransactions&quot;: 1,
+        &quot;totalSpending&quot;: 100000
+      }
+    ]
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre><h3>HTTP 422</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak memenuhi syarat.&quot;
+}</pre></div></details><details class="endpoint" data-search="get /api/services Daftar layanan Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)"><summary><b class="get">GET</b> <code>/api/services</code> <span>Daftar layanan</span></summary><div class="body"><p>Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;search&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    }
+  },
+  {
+    &quot;name&quot;: &quot;status&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    }
+  }
+]</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;services&quot;: [
+      {
+        &quot;id&quot;: 1,
+        &quot;serviceCode&quot;: &quot;SRV-DEMO&quot;,
+        &quot;serviceName&quot;: &quot;Hair Spa&quot;,
+        &quot;price&quot;: &quot;100000.00&quot;,
+        &quot;isActive&quot;: true,
+        &quot;created_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;,
+        &quot;updated_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;
+      }
+    ]
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="post /api/services Tambah layanan Owner"><summary><b class="post">POST</b> <code>/api/services</code> <span>Tambah layanan</span></summary><div class="body"><p>Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>JSON request</h3><pre>{
+  &quot;serviceName&quot;: &quot;Hair Spa&quot;,
+  &quot;price&quot;: 100000
+}</pre><h3>HTTP 201</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;service&quot;: {
+      &quot;id&quot;: 1,
+      &quot;serviceCode&quot;: &quot;SRV-DEMO&quot;,
+      &quot;serviceName&quot;: &quot;Hair Spa&quot;,
+      &quot;price&quot;: &quot;100000.00&quot;,
+      &quot;isActive&quot;: true,
+      &quot;created_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;,
+      &quot;updated_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;
+    }
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 409</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Status atau versi data tidak sesuai.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="get /api/transactions Daftar transaksi Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)"><summary><b class="get">GET</b> <code>/api/transactions</code> <span>Daftar transaksi</span></summary><div class="body"><p>Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;page&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    }
+  },
+  {
+    &quot;name&quot;: &quot;limit&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    }
+  },
+  {
+    &quot;name&quot;: &quot;search&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    }
+  },
+  {
+    &quot;name&quot;: &quot;status&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    }
+  },
+  {
+    &quot;name&quot;: &quot;source&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    }
+  },
+  {
+    &quot;name&quot;: &quot;startDate&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;format&quot;: &quot;date&quot;
+    }
+  },
+  {
+    &quot;name&quot;: &quot;endDate&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;format&quot;: &quot;date&quot;
+    }
+  },
+  {
+    &quot;name&quot;: &quot;customerId&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    }
+  }
+]</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;transactions&quot;: [
+      {
+        &quot;id&quot;: 2,
+        &quot;transactionCode&quot;: &quot;TRX-DEMO&quot;,
+        &quot;customerId&quot;: 1,
+        &quot;transactionDate&quot;: &quot;2026-06-30T10:00:00.000Z&quot;,
+        &quot;totalAmount&quot;: &quot;100000.00&quot;,
+        &quot;status&quot;: &quot;completed&quot;,
+        &quot;source&quot;: &quot;manual&quot;,
+        &quot;revision&quot;: 0,
+        &quot;customer&quot;: {
+          &quot;id&quot;: 1,
+          &quot;customerCode&quot;: &quot;CUS-DEMO&quot;,
+          &quot;name&quot;: &quot;Pelanggan Contoh&quot;,
+          &quot;whatsapp&quot;: null,
+          &quot;email&quot;: null,
+          &quot;isActive&quot;: true,
+          &quot;created_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;,
+          &quot;updated_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;
+        },
+        &quot;items&quot;: [
+          {
+            &quot;id&quot;: 1,
+            &quot;serviceId&quot;: 1,
+            &quot;quantity&quot;: 1,
+            &quot;unitPrice&quot;: &quot;100000.00&quot;,
+            &quot;subtotal&quot;: &quot;100000.00&quot;,
+            &quot;service&quot;: {
+              &quot;id&quot;: 1,
+              &quot;serviceCode&quot;: &quot;SRV-DEMO&quot;,
+              &quot;serviceName&quot;: &quot;Hair Spa&quot;,
+              &quot;price&quot;: &quot;100000.00&quot;,
+              &quot;isActive&quot;: true,
+              &quot;created_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;,
+              &quot;updated_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;
+            }
+          }
+        ]
+      }
+    ],
+    &quot;pagination&quot;: {
+      &quot;page&quot;: 1,
+      &quot;limit&quot;: 20,
+      &quot;totalData&quot;: 1,
+      &quot;totalPages&quot;: 1
+    }
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="post /api/transactions Buat transaksi Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)"><summary><b class="post">POST</b> <code>/api/transactions</code> <span>Buat transaksi</span></summary><div class="body"><p>Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>JSON request</h3><pre>{
+  &quot;customerId&quot;: 1,
+  &quot;transactionDate&quot;: &quot;2026-06-30&quot;,
+  &quot;items&quot;: [
+    {
+      &quot;serviceId&quot;: 1,
+      &quot;quantity&quot;: 1
+    }
+  ]
+}</pre><h3>HTTP 201</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;transaction&quot;: {
+      &quot;id&quot;: 2,
+      &quot;transactionCode&quot;: &quot;TRX-DEMO&quot;,
+      &quot;customerId&quot;: 1,
+      &quot;transactionDate&quot;: &quot;2026-06-30T10:00:00.000Z&quot;,
+      &quot;totalAmount&quot;: &quot;100000.00&quot;,
+      &quot;status&quot;: &quot;completed&quot;,
+      &quot;source&quot;: &quot;manual&quot;,
+      &quot;revision&quot;: 0,
+      &quot;customer&quot;: {
+        &quot;id&quot;: 1,
+        &quot;customerCode&quot;: &quot;CUS-DEMO&quot;,
+        &quot;name&quot;: &quot;Pelanggan Contoh&quot;,
+        &quot;whatsapp&quot;: null,
+        &quot;email&quot;: null,
+        &quot;isActive&quot;: true,
+        &quot;created_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;,
+        &quot;updated_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;
+      },
+      &quot;items&quot;: [
+        {
+          &quot;id&quot;: 1,
+          &quot;serviceId&quot;: 1,
+          &quot;quantity&quot;: 1,
+          &quot;unitPrice&quot;: &quot;100000.00&quot;,
+          &quot;subtotal&quot;: &quot;100000.00&quot;,
+          &quot;service&quot;: {
+            &quot;id&quot;: 1,
+            &quot;serviceCode&quot;: &quot;SRV-DEMO&quot;,
+            &quot;serviceName&quot;: &quot;Hair Spa&quot;,
+            &quot;price&quot;: &quot;100000.00&quot;,
+            &quot;isActive&quot;: true,
+            &quot;created_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;,
+            &quot;updated_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;
+          }
+        }
+      ]
+    }
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 409</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Status atau versi data tidak sesuai.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="get /api/transactions/{id}/history GET /transactions/{id}/history Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)"><summary><b class="get">GET</b> <code>/api/transactions/{id}/history</code> <span>GET /transactions/{id}/history</span></summary><div class="body"><p>Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;id&quot;,
+    &quot;in&quot;: &quot;path&quot;,
+    &quot;required&quot;: true,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    },
+    &quot;example&quot;: 1
+  },
+  {
+    &quot;name&quot;: &quot;page&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    }
+  },
+  {
+    &quot;name&quot;: &quot;limit&quot;,
+    &quot;in&quot;: &quot;query&quot;,
+    &quot;required&quot;: false,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    }
+  }
+]</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;revisions&quot;: [],
+    &quot;pagination&quot;: {
+      &quot;page&quot;: 1,
+      &quot;limit&quot;: 20,
+      &quot;totalData&quot;: 0,
+      &quot;totalPages&quot;: 0
+    }
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="get /api/users GET /users Owner"><summary><b class="get">GET</b> <code>/api/users</code> <span>GET /users</span></summary><div class="body"><p>Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: [
+    {
+      &quot;id&quot;: 2,
+      &quot;name&quot;: &quot;Staff Contoh&quot;,
+      &quot;username&quot;: &quot;staff_demo&quot;,
+      &quot;email&quot;: null,
+      &quot;role&quot;: &quot;staff&quot;,
+      &quot;isActive&quot;: true,
+      &quot;mustChangePassword&quot;: false,
+      &quot;created_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;,
+      &quot;updated_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;
+    }
+  ]
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="post /api/users POST /users Owner"><summary><b class="post">POST</b> <code>/api/users</code> <span>POST /users</span></summary><div class="body"><p>Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>JSON request</h3><pre>{
+  &quot;name&quot;: &quot;Staff Contoh&quot;,
+  &quot;username&quot;: &quot;staff_demo&quot;,
+  &quot;email&quot;: null,
+  &quot;password&quot;: &quot;YOUR_TEMP_LONG_PASSWORD&quot;
+}</pre><h3>HTTP 201</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;id&quot;: 2,
+    &quot;name&quot;: &quot;Staff Contoh&quot;,
+    &quot;username&quot;: &quot;staff_demo&quot;,
+    &quot;email&quot;: null,
+    &quot;role&quot;: &quot;staff&quot;,
+    &quot;isActive&quot;: true,
+    &quot;mustChangePassword&quot;: true,
+    &quot;created_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;,
+    &quot;updated_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 409</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Status atau versi data tidak sesuai.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="get /api/whatsapp/webhook Verifikasi webhook Meta WhatsApp Public / provider disabled"><summary><b class="get">GET</b> <code>/api/whatsapp/webhook</code> <span>Verifikasi webhook Meta WhatsApp</span></summary><div class="body"><p>Akses: Public / provider disabled. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. Pengiriman aktual tidak aktif.</p><h3>HTTP 503</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Integrasi WhatsApp belum diaktifkan.&quot;
+}</pre></div></details><details class="endpoint" data-search="post /api/whatsapp/webhook Terima event webhook Meta WhatsApp Public / provider disabled"><summary><b class="post">POST</b> <code>/api/whatsapp/webhook</code> <span>Terima event webhook Meta WhatsApp</span></summary><div class="body"><p>Akses: Public / provider disabled. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. Pengiriman aktual tidak aktif.</p><h3>HTTP 503</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Integrasi WhatsApp belum diaktifkan.&quot;
+}</pre></div></details><details class="endpoint" data-search="patch /api/campaigns/{id}/cancel Batalkan campaign Owner"><summary><b class="patch">PATCH</b> <code>/api/campaigns/{id}/cancel</code> <span>Batalkan campaign</span></summary><div class="body"><p>Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Gunakan tanggal campaign masa depan. simulation/test/live dapat disiapkan; hanya simulation dapat menjalani lifecycle saat ini.</p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;id&quot;,
+    &quot;in&quot;: &quot;path&quot;,
+    &quot;required&quot;: true,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    },
+    &quot;example&quot;: 1
+  }
+]</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;campaignId&quot;: 1,
+    &quot;campaignCode&quot;: &quot;CMP-DEMO&quot;,
+    &quot;campaignName&quot;: &quot;Campaign Contoh&quot;,
+    &quot;previousStatus&quot;: &quot;draft&quot;,
+    &quot;status&quot;: &quot;cancelled&quot;,
+    &quot;targetCount&quot;: 2,
+    &quot;startDatetime&quot;: &quot;2027-01-01T09:00:00+07:00&quot;,
+    &quot;endDatetime&quot;: &quot;2027-01-07T23:59:59+07:00&quot;,
+    &quot;unchanged&quot;: false
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 409</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Status atau versi data tidak sesuai.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="patch /api/campaigns/{id}/complete Selesaikan campaign Owner"><summary><b class="patch">PATCH</b> <code>/api/campaigns/{id}/complete</code> <span>Selesaikan campaign</span></summary><div class="body"><p>Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Gunakan tanggal campaign masa depan. simulation/test/live dapat disiapkan; hanya simulation dapat menjalani lifecycle saat ini.</p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;id&quot;,
+    &quot;in&quot;: &quot;path&quot;,
+    &quot;required&quot;: true,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    },
+    &quot;example&quot;: 1
+  }
+]</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;campaignId&quot;: 1,
+    &quot;campaignCode&quot;: &quot;CMP-DEMO&quot;,
+    &quot;campaignName&quot;: &quot;Campaign Contoh&quot;,
+    &quot;previousStatus&quot;: &quot;active&quot;,
+    &quot;status&quot;: &quot;completed&quot;,
+    &quot;targetCount&quot;: 2,
+    &quot;startDatetime&quot;: &quot;2027-01-01T09:00:00+07:00&quot;,
+    &quot;endDatetime&quot;: &quot;2027-01-07T23:59:59+07:00&quot;,
+    &quot;unchanged&quot;: false
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 409</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Status atau versi data tidak sesuai.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="patch /api/campaigns/{id}/schedule Jadwalkan campaign Owner"><summary><b class="patch">PATCH</b> <code>/api/campaigns/{id}/schedule</code> <span>Jadwalkan campaign</span></summary><div class="body"><p>Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Gunakan tanggal campaign masa depan. simulation/test/live dapat disiapkan; hanya simulation dapat menjalani lifecycle saat ini.</p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;id&quot;,
+    &quot;in&quot;: &quot;path&quot;,
+    &quot;required&quot;: true,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    },
+    &quot;example&quot;: 1
+  }
+]</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;campaignId&quot;: 1,
+    &quot;campaignCode&quot;: &quot;CMP-DEMO&quot;,
+    &quot;campaignName&quot;: &quot;Campaign Contoh&quot;,
+    &quot;previousStatus&quot;: &quot;draft&quot;,
+    &quot;status&quot;: &quot;scheduled&quot;,
+    &quot;targetCount&quot;: 2,
+    &quot;startDatetime&quot;: &quot;2027-01-01T09:00:00+07:00&quot;,
+    &quot;endDatetime&quot;: &quot;2027-01-07T23:59:59+07:00&quot;,
+    &quot;unchanged&quot;: false
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 409</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Status atau versi data tidak sesuai.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre><h3>HTTP 503</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Pengiriman live belum siap.&quot;
+}</pre></div></details><details class="endpoint" data-search="patch /api/campaigns/{id}/start Mulai campaign Owner"><summary><b class="patch">PATCH</b> <code>/api/campaigns/{id}/start</code> <span>Mulai campaign</span></summary><div class="body"><p>Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Gunakan tanggal campaign masa depan. simulation/test/live dapat disiapkan; hanya simulation dapat menjalani lifecycle saat ini.</p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;id&quot;,
+    &quot;in&quot;: &quot;path&quot;,
+    &quot;required&quot;: true,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    },
+    &quot;example&quot;: 1
+  }
+]</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;campaignId&quot;: 1,
+    &quot;campaignCode&quot;: &quot;CMP-DEMO&quot;,
+    &quot;campaignName&quot;: &quot;Campaign Contoh&quot;,
+    &quot;previousStatus&quot;: &quot;scheduled&quot;,
+    &quot;status&quot;: &quot;active&quot;,
+    &quot;targetCount&quot;: 2,
+    &quot;startDatetime&quot;: &quot;2027-01-01T09:00:00+07:00&quot;,
+    &quot;endDatetime&quot;: &quot;2027-01-07T23:59:59+07:00&quot;,
+    &quot;unchanged&quot;: false
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 409</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Status atau versi data tidak sesuai.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre><h3>HTTP 503</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Pengiriman live belum siap.&quot;
+}</pre></div></details><details class="endpoint" data-search="patch /api/customers/{id}/reactivate Aktifkan kembali customer Owner"><summary><b class="patch">PATCH</b> <code>/api/customers/{id}/reactivate</code> <span>Aktifkan kembali customer</span></summary><div class="body"><p>Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;id&quot;,
+    &quot;in&quot;: &quot;path&quot;,
+    &quot;required&quot;: true,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    },
+    &quot;example&quot;: 1
+  }
+]</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;customer&quot;: {
+      &quot;id&quot;: 1,
+      &quot;customerCode&quot;: &quot;CUS-DEMO&quot;,
+      &quot;name&quot;: &quot;Pelanggan Contoh&quot;,
+      &quot;whatsapp&quot;: null,
+      &quot;email&quot;: null,
+      &quot;isActive&quot;: true,
+      &quot;created_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;,
+      &quot;updated_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;
+    }
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 409</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Status atau versi data tidak sesuai.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="patch /api/notifications/read-all Tandai semua notifikasi sudah dibaca Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)"><summary><b class="patch">PATCH</b> <code>/api/notifications/read-all</code> <span>Tandai semua notifikasi sudah dibaca</span></summary><div class="body"><p>Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;updated&quot;: 1
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 409</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Status atau versi data tidak sesuai.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="patch /api/notifications/{id}/read Tandai satu notifikasi sudah dibaca Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)"><summary><b class="patch">PATCH</b> <code>/api/notifications/{id}/read</code> <span>Tandai satu notifikasi sudah dibaca</span></summary><div class="body"><p>Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;id&quot;,
+    &quot;in&quot;: &quot;path&quot;,
+    &quot;required&quot;: true,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    },
+    &quot;example&quot;: 1
+  }
+]</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;id&quot;: 1,
+    &quot;userId&quot;: 2,
+    &quot;notificationType&quot;: &quot;campaign_started&quot;,
+    &quot;title&quot;: &quot;Campaign dimulai&quot;,
+    &quot;message&quot;: &quot;Campaign contoh dimulai.&quot;,
+    &quot;referenceType&quot;: &quot;campaign&quot;,
+    &quot;referenceId&quot;: 1,
+    &quot;isRead&quot;: true,
+    &quot;createdAt&quot;: &quot;2026-06-30T10:00:00.000Z&quot;,
+    &quot;readAt&quot;: &quot;2026-06-30T10:00:00.000Z&quot;
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 409</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Status atau versi data tidak sesuai.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="patch /api/services/{id}/reactivate Aktifkan kembali layanan Owner"><summary><b class="patch">PATCH</b> <code>/api/services/{id}/reactivate</code> <span>Aktifkan kembali layanan</span></summary><div class="body"><p>Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;id&quot;,
+    &quot;in&quot;: &quot;path&quot;,
+    &quot;required&quot;: true,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    },
+    &quot;example&quot;: 1
+  }
+]</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;service&quot;: {
+      &quot;id&quot;: 1,
+      &quot;serviceCode&quot;: &quot;SRV-DEMO&quot;,
+      &quot;serviceName&quot;: &quot;Hair Spa&quot;,
+      &quot;price&quot;: &quot;100000.00&quot;,
+      &quot;isActive&quot;: true,
+      &quot;created_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;,
+      &quot;updated_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;
+    }
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 409</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Status atau versi data tidak sesuai.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="patch /api/transactions/{id}/cancel PATCH /transactions/{id}/cancel Owner"><summary><b class="patch">PATCH</b> <code>/api/transactions/{id}/cancel</code> <span>PATCH /transactions/{id}/cancel</span></summary><div class="body"><p>Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Hanya transaksi manual completed, revision harus cocok. Historis tidak dapat diubah.</p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;id&quot;,
+    &quot;in&quot;: &quot;path&quot;,
+    &quot;required&quot;: true,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    },
+    &quot;example&quot;: 1
+  }
+]</pre><h3>JSON request</h3><pre>{
+  &quot;reason&quot;: &quot;Koreksi input&quot;,
+  &quot;revision&quot;: 0
+}</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;transaction&quot;: {
+      &quot;id&quot;: 2,
+      &quot;transactionCode&quot;: &quot;TRX-DEMO&quot;,
+      &quot;customerId&quot;: 1,
+      &quot;transactionDate&quot;: &quot;2026-06-30T10:00:00.000Z&quot;,
+      &quot;totalAmount&quot;: &quot;100000.00&quot;,
+      &quot;status&quot;: &quot;cancelled&quot;,
+      &quot;source&quot;: &quot;manual&quot;,
+      &quot;revision&quot;: 1,
+      &quot;customer&quot;: {
+        &quot;id&quot;: 1,
+        &quot;customerCode&quot;: &quot;CUS-DEMO&quot;,
+        &quot;name&quot;: &quot;Pelanggan Contoh&quot;,
+        &quot;whatsapp&quot;: null,
+        &quot;email&quot;: null,
+        &quot;isActive&quot;: true,
+        &quot;created_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;,
+        &quot;updated_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;
+      },
+      &quot;items&quot;: [
+        {
+          &quot;id&quot;: 1,
+          &quot;serviceId&quot;: 1,
+          &quot;quantity&quot;: 1,
+          &quot;unitPrice&quot;: &quot;100000.00&quot;,
+          &quot;subtotal&quot;: &quot;100000.00&quot;,
+          &quot;service&quot;: {
+            &quot;id&quot;: 1,
+            &quot;serviceCode&quot;: &quot;SRV-DEMO&quot;,
+            &quot;serviceName&quot;: &quot;Hair Spa&quot;,
+            &quot;price&quot;: &quot;100000.00&quot;,
+            &quot;isActive&quot;: true,
+            &quot;created_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;,
+            &quot;updated_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;
+          }
+        }
+      ]
+    }
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 409</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Status atau versi data tidak sesuai.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="patch /api/users/{id} PATCH /users/{id} Owner"><summary><b class="patch">PATCH</b> <code>/api/users/{id}</code> <span>PATCH /users/{id}</span></summary><div class="body"><p>Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;id&quot;,
+    &quot;in&quot;: &quot;path&quot;,
+    &quot;required&quot;: true,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    },
+    &quot;example&quot;: 1
+  }
+]</pre><h3>JSON request</h3><pre>{
+  &quot;name&quot;: &quot;Staff Contoh&quot;,
+  &quot;username&quot;: &quot;staff_demo&quot;,
+  &quot;email&quot;: null
+}</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;id&quot;: 2,
+    &quot;name&quot;: &quot;Staff Contoh&quot;,
+    &quot;username&quot;: &quot;staff_demo&quot;,
+    &quot;email&quot;: null,
+    &quot;role&quot;: &quot;staff&quot;,
+    &quot;isActive&quot;: true,
+    &quot;mustChangePassword&quot;: false,
+    &quot;created_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;,
+    &quot;updated_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 409</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Status atau versi data tidak sesuai.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="patch /api/users/{id}/status PATCH /users/{id}/status Owner"><summary><b class="patch">PATCH</b> <code>/api/users/{id}/status</code> <span>PATCH /users/{id}/status</span></summary><div class="body"><p>Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;id&quot;,
+    &quot;in&quot;: &quot;path&quot;,
+    &quot;required&quot;: true,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    },
+    &quot;example&quot;: 1
+  }
+]</pre><h3>JSON request</h3><pre>{
+  &quot;isActive&quot;: false
+}</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;id&quot;: 2,
+    &quot;name&quot;: &quot;Staff Contoh&quot;,
+    &quot;username&quot;: &quot;staff_demo&quot;,
+    &quot;email&quot;: null,
+    &quot;role&quot;: &quot;staff&quot;,
+    &quot;isActive&quot;: false,
+    &quot;mustChangePassword&quot;: false,
+    &quot;created_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;,
+    &quot;updated_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 409</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Status atau versi data tidak sesuai.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="post /api/ai-advisor/ask Tanya AI CRM Advisor Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)"><summary><b class="post">POST</b> <code>/api/ai-advisor/ask</code> <span>Tanya AI CRM Advisor</span></summary><div class="body"><p>Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Kuota harian WIB; AI harus diaktifkan. Saran bukan keputusan. Jangan masukkan data pribadi.</p><h3>JSON request</h3><pre>{
+  &quot;message&quot;: &quot;Segmen mana yang cocok untuk promo?&quot;,
+  &quot;sessionId&quot;: null
+}</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;AI CRM Advisor berhasil memberikan respons.&quot;,
+  &quot;data&quot;: {
+    &quot;session&quot;: {
+      &quot;id&quot;: 1,
+      &quot;title&quot;: &quot;Saran promosi&quot;
+    },
+    &quot;answer&quot;: &quot;Baseline menunjukkan 82 pelanggan At Risk. Pertimbangkan promo reaktivasi, dengan besaran ditetapkan owner.&quot;,
+    &quot;model&quot;: &quot;configured-model&quot;,
+    &quot;usage&quot;: {
+      &quot;promptTokens&quot;: 100,
+      &quot;completionTokens&quot;: 60,
+      &quot;totalTokens&quot;: 160
+    },
+    &quot;context&quot;: {
+      &quot;referenceDate&quot;: &quot;2026-06-30&quot;,
+      &quot;analysisRunId&quot;: 4,
+      &quot;analysisMode&quot;: &quot;baseline&quot;
+    },
+    &quot;generatedAt&quot;: &quot;2026-06-30T10:00:00.000Z&quot;
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 409</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Status atau versi data tidak sesuai.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre><h3>HTTP 429</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Batas penggunaan tercapai.&quot;
+}</pre><h3>HTTP 502</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Layanan eksternal gagal.&quot;
+}</pre><h3>HTTP 503</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Layanan belum tersedia.&quot;
+}</pre></div></details><details class="endpoint" data-search="post /api/analysis/run Jalankan RFM + K-Means analysis Owner"><summary><b class="post">POST</b> <code>/api/analysis/run</code> <span>Jalankan RFM + K-Means analysis</span></summary><div class="body"><p>Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Body boleh berisi mode saja; field tanggal custom opsional bergantung mode. Mode baseline periode fixed; operational rolling 36 bulan; custom memerlukan startDate dan endDate. Reference date tidak boleh di masa depan.</p><h3>JSON request</h3><pre>{
+  &quot;mode&quot;: &quot;operational&quot;,
+  &quot;referenceDate&quot;: &quot;2026-06-30&quot;,
+  &quot;name&quot;: &quot;Analisis operasional&quot;
+}</pre><h3>HTTP 201</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;analysisRun&quot;: {
+      &quot;id&quot;: 4,
+      &quot;name&quot;: &quot;Baseline RFM ORLIN 2023-2026&quot;,
+      &quot;startDate&quot;: &quot;2023-07-01&quot;,
+      &quot;endDate&quot;: &quot;2026-06-30&quot;,
+      &quot;referenceDate&quot;: &quot;2026-06-30&quot;,
+      &quot;totalCustomers&quot;: 200,
+      &quot;modelVersion&quot;: &quot;kmeans-v1&quot;,
+      &quot;preprocessing&quot;: &quot;StandardScaler&quot;,
+      &quot;kValue&quot;: 4,
+      &quot;status&quot;: &quot;completed&quot;,
+      &quot;analysisMode&quot;: &quot;baseline&quot;,
+      &quot;isBaseline&quot;: true,
+      &quot;inputTransactionCount&quot;: null,
+      &quot;inputSha256&quot;: null,
+      &quot;artifactSha256&quot;: null,
+      &quot;comparabilityNote&quot;: &quot;Baseline periode tetap, hanya transaksi historical_import.&quot;
+    }
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 409</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Status atau versi data tidak sesuai.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre><h3>HTTP 502</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Layanan eksternal gagal.&quot;
+}</pre><h3>HTTP 503</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Layanan belum tersedia.&quot;
+}</pre><h3>HTTP 504</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Layanan eksternal timeout.&quot;
+}</pre></div></details><details class="endpoint" data-search="post /api/auth/change-password POST /auth/change-password Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)"><summary><b class="post">POST</b> <code>/api/auth/change-password</code> <span>POST /auth/change-password</span></summary><div class="body"><p>Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>JSON request</h3><pre>{
+  &quot;currentPassword&quot;: &quot;YOUR_CURRENT_PASSWORD&quot;,
+  &quot;newPassword&quot;: &quot;YOUR_NEW_LONG_PASSWORD&quot;
+}</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;Password berhasil diganti. Silakan login kembali.&quot;
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 409</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Status atau versi data tidak sesuai.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="post /api/auth/login Login user Public"><summary><b class="post">POST</b> <code>/api/auth/login</code> <span>Login user</span></summary><div class="body"><p>Akses: Public. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>JSON request</h3><pre>{
+  &quot;username&quot;: &quot;owner&quot;,
+  &quot;password&quot;: &quot;YOUR_PASSWORD&quot;
+}</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;Login berhasil&quot;,
+  &quot;data&quot;: {
+    &quot;user&quot;: {
+      &quot;id&quot;: 2,
+      &quot;name&quot;: &quot;Staff Contoh&quot;,
+      &quot;username&quot;: &quot;staff_demo&quot;,
+      &quot;email&quot;: null,
+      &quot;role&quot;: &quot;staff&quot;,
+      &quot;isActive&quot;: true,
+      &quot;mustChangePassword&quot;: false,
+      &quot;created_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;,
+      &quot;updated_at&quot;: &quot;2026-06-30T10:00:00.000Z&quot;
+    }
+  }
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 409</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Status atau versi data tidak sesuai.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 429</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Batas penggunaan tercapai.&quot;
+}</pre></div></details><details class="endpoint" data-search="post /api/auth/logout Logout dan menghapus authentication cookie Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)"><summary><b class="post">POST</b> <code>/api/auth/logout</code> <span>Logout dan menghapus authentication cookie</span></summary><div class="body"><p>Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;Logout berhasil&quot;
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 409</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Status atau versi data tidak sesuai.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="post /api/campaigns/{id}/generate-targets Generate dan freeze target campaign Owner"><summary><b class="post">POST</b> <code>/api/campaigns/{id}/generate-targets</code> <span>Generate dan freeze target campaign</span></summary><div class="body"><p>Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Gunakan tanggal campaign masa depan. simulation/test/live dapat disiapkan; hanya simulation dapat menjalani lifecycle saat ini.</p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;id&quot;,
+    &quot;in&quot;: &quot;path&quot;,
+    &quot;required&quot;: true,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    },
+    &quot;example&quot;: 1
+  }
+]</pre><h3>HTTP 201</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;campaignId&quot;: 1,
+    &quot;totalTargets&quot;: 101,
+    &quot;alreadyFrozen&quot;: false
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 409</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Status atau versi data tidak sesuai.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre><h3>HTTP 422</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak memenuhi syarat.&quot;
+}</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;campaignId&quot;: 1,
+    &quot;totalTargets&quot;: 101,
+    &quot;alreadyFrozen&quot;: true
+  }
+}</pre></div></details><details class="endpoint" data-search="post /api/campaigns/{id}/simulate Simulasikan delivery campaign Owner"><summary><b class="post">POST</b> <code>/api/campaigns/{id}/simulate</code> <span>Simulasikan delivery campaign</span></summary><div class="body"><p>Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Gunakan tanggal campaign masa depan. simulation/test/live dapat disiapkan; hanya simulation dapat menjalani lifecycle saat ini.</p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;id&quot;,
+    &quot;in&quot;: &quot;path&quot;,
+    &quot;required&quot;: true,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    },
+    &quot;example&quot;: 1
+  }
+]</pre><h3>HTTP 201</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;campaignId&quot;: 1,
+    &quot;campaign&quot;: {
+      &quot;id&quot;: 1,
+      &quot;campaignCode&quot;: &quot;CMP-DEMO&quot;,
+      &quot;campaignName&quot;: &quot;Campaign Contoh&quot;,
+      &quot;deliveryMode&quot;: &quot;simulation&quot;,
+      &quot;segmentId&quot;: 1
+    },
+    &quot;alreadySimulated&quot;: false,
+    &quot;summary&quot;: {
+      &quot;total&quot;: 2,
+      &quot;whatsapp&quot;: {
+        &quot;total&quot;: 0,
+        &quot;pending&quot;: 0,
+        &quot;simulated&quot;: 0,
+        &quot;sent&quot;: 0,
+        &quot;failed&quot;: 0
+      },
+      &quot;email&quot;: {
+        &quot;total&quot;: 2,
+        &quot;pending&quot;: 0,
+        &quot;simulated&quot;: 2,
+        &quot;sent&quot;: 0,
+        &quot;failed&quot;: 0
+      },
+      &quot;totalTargets&quot;: 2,
+      &quot;totalDeliveryRecords&quot;: 2
+    },
+    &quot;deliveryMode&quot;: &quot;simulation&quot;,
+    &quot;note&quot;: &quot;Tidak ada pesan yang dikirim.&quot;
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 409</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Status atau versi data tidak sesuai.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;campaignId&quot;: 1,
+    &quot;campaign&quot;: {
+      &quot;id&quot;: 1,
+      &quot;campaignCode&quot;: &quot;CMP-DEMO&quot;,
+      &quot;campaignName&quot;: &quot;Campaign Contoh&quot;,
+      &quot;deliveryMode&quot;: &quot;simulation&quot;,
+      &quot;segmentId&quot;: 1
+    },
+    &quot;alreadySimulated&quot;: true,
+    &quot;summary&quot;: {
+      &quot;total&quot;: 2,
+      &quot;whatsapp&quot;: {
+        &quot;total&quot;: 0,
+        &quot;pending&quot;: 0,
+        &quot;simulated&quot;: 0,
+        &quot;sent&quot;: 0,
+        &quot;failed&quot;: 0
+      },
+      &quot;email&quot;: {
+        &quot;total&quot;: 2,
+        &quot;pending&quot;: 0,
+        &quot;simulated&quot;: 2,
+        &quot;sent&quot;: 0,
+        &quot;failed&quot;: 0
+      },
+      &quot;totalTargets&quot;: 2,
+      &quot;totalDeliveryRecords&quot;: 2
+    },
+    &quot;deliveryMode&quot;: &quot;simulation&quot;,
+    &quot;note&quot;: &quot;Tidak ada pesan yang dikirim.&quot;
+  }
+}</pre></div></details><details class="endpoint" data-search="post /api/campaigns/{id}/test-delivery Test delivery ke kontak testing Owner"><summary><b class="post">POST</b> <code>/api/campaigns/{id}/test-delivery</code> <span>Test delivery ke kontak testing</span></summary><div class="body"><p>Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. Pengiriman aktual tidak aktif. Gunakan tanggal campaign masa depan. simulation/test/live dapat disiapkan; hanya simulation dapat menjalani lifecycle saat ini.</p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;id&quot;,
+    &quot;in&quot;: &quot;path&quot;,
+    &quot;required&quot;: true,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    },
+    &quot;example&quot;: 1
+  }
+]</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Pengiriman test belum diaktifkan.&quot;
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre></div></details><details class="endpoint" data-search="post /api/crm-insights/{analysisRunId}/generate-notifications Generate notifikasi dari CRM Insight Engine Owner"><summary><b class="post">POST</b> <code>/api/crm-insights/{analysisRunId}/generate-notifications</code> <span>Generate notifikasi dari CRM Insight Engine</span></summary><div class="body"><p>Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;analysisRunId&quot;,
+    &quot;in&quot;: &quot;path&quot;,
+    &quot;required&quot;: true,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    },
+    &quot;example&quot;: 4
+  }
+]</pre><h3>HTTP 201</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;analysisRunId&quot;: 4,
+    &quot;generatedInsights&quot;: 3,
+    &quot;notifications&quot;: {
+      &quot;created&quot;: 0,
+      &quot;skipped&quot;: 3
+    }
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 409</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Status atau versi data tidak sesuai.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="post /api/email-test/send Kirim email testing Owner"><summary><b class="post">POST</b> <code>/api/email-test/send</code> <span>Kirim email testing</span></summary><div class="body"><p>Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. Pengiriman aktual tidak aktif.</p><h3>HTTP 503</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Integrasi email belum diaktifkan.&quot;
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre></div></details><details class="endpoint" data-search="post /api/notifications/generate-weekly-customers POST /notifications/generate-weekly-customers Owner"><summary><b class="post">POST</b> <code>/api/notifications/generate-weekly-customers</code> <span>POST /notifications/generate-weekly-customers</span></summary><div class="body"><p>Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>JSON request</h3><pre>{
+  &quot;weekStart&quot;: &quot;2023-07-03&quot;
+}</pre><h3>HTTP 201</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;data&quot;: {
+    &quot;period&quot;: {
+      &quot;weekStart&quot;: &quot;2023-07-03&quot;,
+      &quot;weekEnd&quot;: &quot;2023-07-09&quot;
+    },
+    &quot;totalNewCustomers&quot;: 26,
+    &quot;notification&quot;: {
+      &quot;created&quot;: 0,
+      &quot;skipped&quot;: 1
+    }
+  }
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 409</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Status atau versi data tidak sesuai.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details><details class="endpoint" data-search="post /api/users/{id}/reset-password POST /users/{id}/reset-password Owner"><summary><b class="post">POST</b> <code>/api/users/{id}/reset-password</code> <span>POST /users/{id}/reset-password</span></summary><div class="body"><p>Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output capture E2E. </p><h3>Parameters</h3><pre>[
+  {
+    &quot;name&quot;: &quot;id&quot;,
+    &quot;in&quot;: &quot;path&quot;,
+    &quot;required&quot;: true,
+    &quot;schema&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1
+    },
+    &quot;example&quot;: 1
+  }
+]</pre><h3>JSON request</h3><pre>{
+  &quot;newPassword&quot;: &quot;YOUR_TEMP_LONG_PASSWORD&quot;
+}</pre><h3>HTTP 200</h3><pre>{
+  &quot;success&quot;: true,
+  &quot;message&quot;: &quot;Password sementara berhasil diatur. Seluruh sesi lama dicabut.&quot;
+}</pre><h3>HTTP 401</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Invalid or expired session&quot;
+}</pre><h3>HTTP 403</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Access forbidden&quot;
+}</pre><h3>HTTP 400</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Request tidak valid.&quot;
+}</pre><h3>HTTP 404</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Data tidak ditemukan.&quot;
+}</pre><h3>HTTP 409</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Status atau versi data tidak sesuai.&quot;
+}</pre><h3>HTTP 500</h3><pre>{
+  &quot;success&quot;: false,
+  &quot;message&quot;: &quot;Internal server error&quot;
+}</pre></div></details></section></main><script>document.getElementById("q").addEventListener("input",e=>{const q=e.target.value.toLowerCase();document.querySelectorAll(".endpoint").forEach(x=>x.hidden=!x.dataset.search.toLowerCase().includes(q));});</script></html>

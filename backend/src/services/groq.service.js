@@ -1,131 +1,57 @@
 const GroqModule = require("groq-sdk");
-
 const Groq = GroqModule.default || GroqModule;
-
-// GET GROQ CLIENT
-const getGroqClient = () => {
-  const apiKey = process.env.GROQ_API_KEY;
-
-  if (!apiKey) {
-    const error = new Error("GROQ_API_KEY belum dikonfigurasi.");
-
-    error.status = 503;
-
-    throw error;
-  }
-
-  return new Groq({
-    apiKey,
-
-    timeout: 30 * 1000,
-
-    maxRetries: 2,
-  });
-};
-
-// CHAT COMPLETION
-const createChatCompletion = async ({ systemPrompt, userPrompt }) => {
-  const client = getGroqClient();
-
-  const model = process.env.GROQ_MODEL || "openai/gpt-oss-120b";
-
-  const temperature = Number(process.env.GROQ_TEMPERATURE || 0.4);
-
-  const maxCompletionTokens = Number(
-    process.env.GROQ_MAX_COMPLETION_TOKENS || 1200,
-  );
-
+const { config, redact } = require("../utils/advisorPolicy");
+const { httpError } = require("../utils/account");
+async function createChatCompletion({ systemPrompt, messages, userPrompt }) {
+  const c = config();
   try {
+    const client = new Groq({
+      apiKey: process.env.GROQ_API_KEY,
+      timeout: 25000,
+      maxRetries: 0,
+    });
     const completion = await client.chat.completions.create({
-      model,
-
+      model: c.model,
       messages: [
-        {
-          role: "system",
-
-          content: systemPrompt,
-        },
-
-        {
-          role: "user",
-
-          content: userPrompt,
-        },
+        { role: "system", content: systemPrompt },
+        ...(messages || []),
+        { role: "user", content: userPrompt },
       ],
-
-      temperature,
-
-      max_completion_tokens: maxCompletionTokens,
-
+      temperature: c.temperature,
+      max_completion_tokens: c.tokens,
       stream: false,
     });
-
     const answer = completion?.choices?.[0]?.message?.content;
-
-    if (!answer) {
-      const error = new Error("AI Advisor tidak menghasilkan respons.");
-
-      error.status = 502;
-
-      throw error;
-    }
-
+    if (typeof answer !== "string" || !answer.trim())
+      throw httpError(502, "AI Advisor tidak menghasilkan respons.");
     return {
-      answer,
-
-      model: completion.model || model,
-
+      answer: redact(answer.trim()).slice(0, 12000),
+      model: completion.model || c.model,
       usage: {
-        promptTokens: completion?.usage?.prompt_tokens || 0,
-
-        completionTokens: completion?.usage?.completion_tokens || 0,
-
-        totalTokens: completion?.usage?.total_tokens || 0,
+        promptTokens: completion.usage?.prompt_tokens || 0,
+        completionTokens: completion.usage?.completion_tokens || 0,
+        totalTokens: completion.usage?.total_tokens || 0,
       },
     };
-  } catch (error) {
-    console.error("Groq API Error:", error);
-
-    if (error.status === 401) {
-      const authError = new Error("GROQ_API_KEY tidak valid.");
-
-      authError.status = 502;
-
-      throw authError;
-    }
-
-    if (error.status === 429) {
-      const rateError = new Error(
+  } catch (e) {
+    const status = Number(e.status);
+    console.error("[AI] Provider request failed", {
+      status: Number.isInteger(status) ? status : null,
+    });
+    if (status === 429)
+      throw httpError(
+        429,
         "Batas penggunaan AI sedang tercapai. Silakan coba kembali.",
       );
-
-      rateError.status = 429;
-
-      throw rateError;
-    }
-
-    if (error.status && error.status >= 400 && error.status < 500) {
-      const providerError = new Error(
-        `Groq API menolak request: ${error.message}`,
+    if (status >= 500 || !status)
+      throw httpError(
+        503,
+        "Layanan AI sedang tidak tersedia. Coba lagi nanti.",
       );
-
-      providerError.status = 502;
-
-      throw providerError;
-    }
-
-    if (error.status && error.status >= 500) {
-      const providerError = new Error("Layanan AI sedang mengalami gangguan.");
-
-      providerError.status = 503;
-
-      throw providerError;
-    }
-
-    throw error;
+    throw httpError(
+      502,
+      "Layanan AI menolak permintaan atau respons tidak valid.",
+    );
   }
-};
-
-module.exports = {
-  createChatCompletion,
-};
+}
+module.exports = { createChatCompletion };

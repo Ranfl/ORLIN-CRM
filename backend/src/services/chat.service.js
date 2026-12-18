@@ -1,4 +1,7 @@
 const { QueryTypes } = require("sequelize");
+const { pagination } = require("../utils/coreValidation");
+const { confirmLease } = require("./advisorQuota.service");
+const { httpError } = require("../utils/account");
 
 const sequelize = require("../config/database");
 
@@ -27,15 +30,19 @@ const getSessionOrFail = async (sessionId, userId) => {
 
 // CREATE SESSION
 const createChatSession = async ({ userId, title = null }) => {
-  return ChatSession.create({
-    userId,
+  return ChatSession.create(
+    {
+      userId,
 
-    title: title?.trim() || null,
-  });
+      title: title?.trim() || null,
+    },
+    { logging: false },
+  );
 };
 
 // LIST SESSIONS
-const getChatSessions = async (userId) => {
+const getChatSessions = async (userId, query = {}) => {
+  const { page, limit, offset } = pagination(query, 50);
   const rows = await sequelize.query(
     `
         SELECT
@@ -91,29 +98,44 @@ const getChatSessions = async (userId) => {
         ORDER BY
           cs.updated_at DESC,
           cs.id DESC
+        LIMIT :limit OFFSET :offset
         `,
     {
       replacements: {
         userId,
+        limit,
+        offset,
       },
 
       type: QueryTypes.SELECT,
     },
   );
 
-  return rows.map((row) => ({
-    id: Number(row.id),
+  const [total] = await sequelize.query(
+    "SELECT COUNT(*) AS total FROM chat_sessions WHERE user_id=:userId",
+    { replacements: { userId }, type: QueryTypes.SELECT },
+  );
+  return {
+    sessions: rows.map((row) => ({
+      id: Number(row.id),
 
-    title: row.title,
+      title: row.title,
 
-    lastMessage: row.lastMessage,
+      lastMessage: row.lastMessage,
 
-    totalMessages: Number(row.totalMessages),
+      totalMessages: Number(row.totalMessages),
 
-    createdAt: row.createdAt,
+      createdAt: row.createdAt,
 
-    updatedAt: row.updatedAt,
-  }));
+      updatedAt: row.updatedAt,
+    })),
+    pagination: {
+      page,
+      limit,
+      totalData: Number(total.total),
+      totalPages: Math.ceil(Number(total.total) / limit),
+    },
+  };
 };
 
 // GET SESSION DETAIL
@@ -127,11 +149,11 @@ const getChatSession = async (sessionId, userId) => {
 const getChatMessages = async ({ sessionId, userId, page = 1, limit = 50 }) => {
   await getSessionOrFail(sessionId, userId);
 
-  const safePage = Math.max(Number(page) || 1, 1);
-
-  const safeLimit = Math.min(Math.max(Number(limit) || 50, 1), 100);
-
-  const offset = (safePage - 1) * safeLimit;
+  const {
+    page: safePage,
+    limit: safeLimit,
+    offset,
+  } = pagination({ page, limit }, 50);
 
   const { count, rows } = await ChatMessage.findAndCountAll({
     where: {
@@ -197,105 +219,72 @@ const generateSessionTitle = (message) => {
 
 // SAVE CONVERSATION TURN
 const saveConversationTurn = async ({
-  session,
+  sessionId,
+  userId,
+  token,
   userMessage,
   assistantMessage,
-}) => {
-  const dbTransaction = await sequelize.transaction();
-
-  try {
+}) =>
+  sequelize.transaction(async (transaction) => {
+    await confirmLease(userId, token, transaction);
+    const session = sessionId
+      ? await ChatSession.findOne({
+          where: { id: sessionId, userId },
+          transaction,
+          lock: transaction.LOCK.UPDATE,
+        })
+      : await ChatSession.create({ userId, title: null }, { transaction });
+    if (!session) throw httpError(404, "Chat session tidak ditemukan.");
     await ChatMessage.bulkCreate(
       [
+        { chatSessionId: session.id, role: "user", message: userMessage },
         {
           chatSessionId: session.id,
-
-          role: "user",
-
-          message: userMessage,
-        },
-
-        {
-          chatSessionId: session.id,
-
           role: "assistant",
-
           message: assistantMessage,
         },
       ],
-      {
-        transaction: dbTransaction,
-      },
+      { transaction, logging: false },
     );
-
-    const updateData = {
-      updatedAt: new Date(),
-    };
-
-    // Title otomatis dari pertanyaan pertama
-    if (!session.title) {
-      updateData.title = generateSessionTitle(userMessage);
-    }
-
-    await session.update(updateData, {
-      transaction: dbTransaction,
-    });
-
-    await dbTransaction.commit();
-
+    await session.update(
+      {
+        updatedAt: new Date(),
+        ...(!session.title ? { title: generateSessionTitle(userMessage) } : {}),
+      },
+      { transaction, logging: false },
+    );
     return session;
-  } catch (error) {
-    if (!dbTransaction.finished) {
-      await dbTransaction.rollback();
-    }
-
-    throw error;
-  }
-};
-
-// UPDATE TITLE
-const updateChatSessionTitle = async ({ sessionId, userId, title }) => {
-  const session = await getSessionOrFail(sessionId, userId);
-
-  await session.update({
-    title: title.trim(),
-
-    updatedAt: new Date(),
   });
 
-  return session;
-};
-
-// DELETE SESSION
-const deleteChatSession = async (sessionId, userId) => {
-  const session = await getSessionOrFail(sessionId, userId);
-
-  const dbTransaction = await sequelize.transaction();
-
-  try {
+// UPDATE TITLE
+const updateChatSessionTitle = async ({ sessionId, userId, title }) =>
+  sequelize.transaction(async (transaction) => {
+    const session = await ChatSession.findOne({
+      where: { id: sessionId, userId },
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+    if (!session) throw httpError(404, "Chat session tidak ditemukan.");
+    return session.update(
+      { title, updatedAt: new Date() },
+      { transaction, logging: false },
+    );
+  });
+const deleteChatSession = async (sessionId, userId) =>
+  sequelize.transaction(async (transaction) => {
+    const session = await ChatSession.findOne({
+      where: { id: sessionId, userId },
+      transaction,
+      lock: transaction.LOCK.UPDATE,
+    });
+    if (!session) throw httpError(404, "Chat session tidak ditemukan.");
     await ChatMessage.destroy({
-      where: {
-        chatSessionId: session.id,
-      },
-
-      transaction: dbTransaction,
+      where: { chatSessionId: session.id },
+      transaction,
     });
-
-    await session.destroy({
-      transaction: dbTransaction,
-    });
-
-    await dbTransaction.commit();
-
+    await session.destroy({ transaction });
     return true;
-  } catch (error) {
-    if (!dbTransaction.finished) {
-      await dbTransaction.rollback();
-    }
-
-    throw error;
-  }
-};
-
+  });
 module.exports = {
   getSessionOrFail,
   createChatSession,

@@ -1,217 +1,83 @@
 const { askAdvisor } = require("../services/aiAdvisor.service");
-
-const {
-  createChatSession,
-  getChatSessions,
-  getChatSession,
-  getChatMessages,
-  updateChatSessionTitle,
-  deleteChatSession,
-} = require("../services/chat.service");
-
-// ASK AI
-const ask = async (req, res, next) => {
+const S = require("../services/chat.service");
+const { askBody, titleBody, id } = require("../utils/advisorPolicy");
+const handle = (fn) => async (req, res, next) => {
   try {
-    const message = req.body?.message?.trim();
-
-    if (!message) {
-      return res.status(400).json({
-        success: false,
-
-        message: "Pertanyaan wajib diisi.",
-      });
-    }
-
-    if (message.length > 2000) {
-      return res.status(400).json({
-        success: false,
-
-        message: "Pertanyaan maksimal 2000 karakter.",
-      });
-    }
-
-    let sessionId = req.body?.sessionId || null;
-
-    if (sessionId !== null) {
-      sessionId = Number(sessionId);
-
-      if (!Number.isInteger(sessionId) || sessionId <= 0) {
-        return res.status(400).json({
-          success: false,
-
-          message: "sessionId tidak valid.",
-        });
-      }
-    }
-
-    const data = await askAdvisor({
+    await fn(req, res);
+  } catch (e) {
+    next(e);
+  }
+};
+const send = (res, data, status = 200, message) =>
+  res
+    .status(status)
+    .json({
+      success: true,
+      ...(message ? { message } : {}),
+      ...(data === undefined ? {} : { data }),
+    });
+const ask = handle(async (req, res) =>
+  send(
+    res,
+    await askAdvisor({
+      ...askBody(req.body),
       userId: req.user.id,
-
-      message,
-
-      sessionId,
-    });
-
-    return res.status(200).json({
-      success: true,
-
-      message: "AI CRM Advisor berhasil memberikan respons.",
-
-      data,
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-// CREATE SESSION
-const createSession = async (req, res, next) => {
-  try {
-    const title = req.body?.title?.trim() || null;
-
-    if (title && title.length > 200) {
-      return res.status(400).json({
-        success: false,
-
-        message: "Judul maksimal 200 karakter.",
-      });
-    }
-
-    const session = await createChatSession({
+      role: req.user.role,
+    }),
+    200,
+    "AI CRM Advisor berhasil memberikan respons.",
+  ),
+);
+const createSession = handle(async (req, res) =>
+  send(
+    res,
+    {
+      session: await S.createChatSession({
+        userId: req.user.id,
+        title: titleBody(req.body || {}, true),
+      }),
+    },
+    201,
+    "Chat session berhasil dibuat.",
+  ),
+);
+const getSessions = handle(async (req, res) =>
+  send(res, await S.getChatSessions(req.user.id, req.query)),
+);
+const getSession = handle(async (req, res) =>
+  send(res, {
+    session: await S.getChatSession(id(req.params.id), req.user.id),
+  }),
+);
+const getMessages = handle(async (req, res) =>
+  send(
+    res,
+    await S.getChatMessages({
+      sessionId: id(req.params.id),
       userId: req.user.id,
-
-      title,
-    });
-
-    return res.status(201).json({
-      success: true,
-
-      message: "Chat session berhasil dibuat.",
-
-      data: {
-        session,
-      },
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-// LIST SESSIONS
-const getSessions = async (req, res, next) => {
-  try {
-    const sessions = await getChatSessions(req.user.id);
-
-    return res.status(200).json({
-      success: true,
-
-      data: {
-        sessions,
-      },
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-// SESSION DETAIL
-const getSession = async (req, res, next) => {
-  try {
-    const session = await getChatSession(req.params.id, req.user.id);
-
-    return res.status(200).json({
-      success: true,
-
-      data: {
-        session,
-      },
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-// SESSION MESSAGES
-const getMessages = async (req, res, next) => {
-  try {
-    const data = await getChatMessages({
-      sessionId: req.params.id,
-
-      userId: req.user.id,
-
       page: req.query.page,
-
       limit: req.query.limit,
-    });
-
-    return res.status(200).json({
-      success: true,
-
-      data,
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-// UPDATE SESSION
-const updateSession = async (req, res, next) => {
-  try {
-    const title = req.body?.title?.trim();
-
-    if (!title) {
-      return res.status(400).json({
-        success: false,
-
-        message: "Judul wajib diisi.",
-      });
-    }
-
-    if (title.length > 200) {
-      return res.status(400).json({
-        success: false,
-
-        message: "Judul maksimal 200 karakter.",
-      });
-    }
-
-    const session = await updateChatSessionTitle({
-      sessionId: req.params.id,
-
-      userId: req.user.id,
-
-      title,
-    });
-
-    return res.status(200).json({
-      success: true,
-
-      message: "Judul chat berhasil diperbarui.",
-
-      data: {
-        session,
-      },
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-// DELETE SESSION
-const deleteSession = async (req, res, next) => {
-  try {
-    await deleteChatSession(req.params.id, req.user.id);
-
-    return res.status(200).json({
-      success: true,
-
-      message: "Chat session berhasil dihapus.",
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
+    }),
+  ),
+);
+const updateSession = handle(async (req, res) =>
+  send(
+    res,
+    {
+      session: await S.updateChatSessionTitle({
+        sessionId: id(req.params.id),
+        userId: req.user.id,
+        title: titleBody(req.body),
+      }),
+    },
+    200,
+    "Judul chat berhasil diperbarui.",
+  ),
+);
+const deleteSession = handle(async (req, res) => {
+  await S.deleteChatSession(id(req.params.id), req.user.id);
+  send(res, undefined, 200, "Chat session berhasil dihapus.");
+});
 module.exports = {
   ask,
   createSession,
