@@ -1,64 +1,194 @@
-const express = require("express");
+const { DataTypes } = require("sequelize");
+const sequelize = require("../config/database");
 
-const { authenticate, authorize } = require("../middleware/auth.middleware");
+const Campaign = sequelize.define(
+  "Campaign",
+  {
+    id: {
+      type: DataTypes.BIGINT.UNSIGNED,
+      autoIncrement: true,
+      primaryKey: true,
+    },
 
-const {
-  createCampaign,
-  getCampaigns,
-  getCampaignById,
-  generateCampaignTargets,
-  simulateDelivery,
-  getDeliverySummary,
-  getDeliveryLogs,
-  testDelivery,
-  schedule,
-  start,
-  complete,
-  cancel,
-} = require("../controllers/campaign.controller");
+    campaignCode: {
+      type: DataTypes.STRING(40),
+      allowNull: false,
+      unique: true,
+      field: "campaign_code",
+    },
 
-const router = express.Router();
+    campaignName: {
+      type: DataTypes.STRING(150),
+      allowNull: false,
+      field: "campaign_name",
+    },
 
-// Semua route campaign wajib login
-router.use(authenticate);
+    analysisRunId: {
+      type: DataTypes.BIGINT.UNSIGNED,
+      allowNull: false,
+      field: "analysis_run_id",
+    },
 
-// OWNER + STAFF
-router.get("/", getCampaigns);
+    segmentId: {
+      type: DataTypes.BIGINT.UNSIGNED,
+      allowNull: false,
+      field: "segment_id",
+    },
 
-router.get("/:id", getCampaignById);
+    promotionStrategyId: {
+      type: DataTypes.BIGINT.UNSIGNED,
+      allowNull: true,
+      field: "promotion_strategy_id",
+    },
 
-router.get("/:id/delivery-summary", getDeliverySummary);
+    promotionType: {
+      type: DataTypes.ENUM(
+        "discount",
+        "cashback",
+        "voucher",
+        "bundling",
+        "other",
+      ),
+      allowNull: false,
+      field: "promotion_type",
+    },
 
-router.get("/:id/delivery-logs", getDeliveryLogs);
+    promotionValue: {
+      type: DataTypes.DECIMAL(15, 2),
+      allowNull: true,
+      field: "promotion_value",
+    },
 
-// OWNER ONLY
-// Create campaign
-router.post("/", authorize("owner"), createCampaign);
+    promotionUnit: {
+      type: DataTypes.ENUM("percent", "amount"),
+      allowNull: true,
+      field: "promotion_unit",
+    },
 
-// Generate target
-router.post(
-  "/:id/generate-targets",
-  authorize("owner"),
-  generateCampaignTargets,
+    offerDescription: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+      field: "offer_description",
+    },
+
+    startDatetime: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      field: "start_datetime",
+    },
+
+    endDatetime: {
+      type: DataTypes.DATE,
+      allowNull: false,
+      field: "end_datetime",
+    },
+
+    whatsappEnabled: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
+      field: "whatsapp_enabled",
+    },
+
+    emailEnabled: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: false,
+      field: "email_enabled",
+    },
+
+    whatsappMessage: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+      field: "whatsapp_message",
+    },
+
+    emailSubject: {
+      type: DataTypes.STRING(255),
+      allowNull: true,
+      field: "email_subject",
+    },
+
+    emailBody: {
+      type: DataTypes.TEXT,
+      allowNull: true,
+      field: "email_body",
+    },
+
+    deliveryMode: {
+      type: DataTypes.ENUM("simulation", "test", "live"),
+      allowNull: false,
+      defaultValue: "simulation",
+      field: "delivery_mode",
+    },
+
+    status: {
+      type: DataTypes.ENUM(
+        "draft",
+        "scheduled",
+        "active",
+        "completed",
+        "cancelled",
+      ),
+      allowNull: false,
+      defaultValue: "draft",
+    },
+
+    targetsFrozenAt: {
+      type: DataTypes.DATE(3),
+      allowNull: true,
+      field: "targets_frozen_at",
+    },
+    simulatedAt: {
+      type: DataTypes.DATE(3),
+      allowNull: true,
+      field: "simulated_at",
+    },
+    scheduledAt: {
+      type: DataTypes.DATE(3),
+      allowNull: true,
+      field: "scheduled_at",
+    },
+    startedAt: {
+      type: DataTypes.DATE(3),
+      allowNull: true,
+      field: "started_at",
+    },
+    completedAt: {
+      type: DataTypes.DATE(3),
+      allowNull: true,
+      field: "completed_at",
+    },
+    cancelledAt: {
+      type: DataTypes.DATE(3),
+      allowNull: true,
+      field: "cancelled_at",
+    },
+    lastTransitionSource: {
+      type: DataTypes.ENUM("manual", "scheduler"),
+      allowNull: true,
+      field: "last_transition_source",
+    },
+    lastTransitionReason: {
+      type: DataTypes.STRING(100),
+      allowNull: true,
+      field: "last_transition_reason",
+    },
+
+    createdBy: {
+      type: DataTypes.BIGINT.UNSIGNED,
+      allowNull: true,
+      field: "created_by",
+    },
+  },
+  {
+    tableName: "campaigns",
+
+    timestamps: true,
+
+    createdAt: "created_at",
+    updatedAt: "updated_at",
+  },
 );
 
-// Simulation delivery
-router.post("/:id/simulate", authorize("owner"), simulateDelivery);
-
-// Test delivery
-router.post("/:id/test-delivery", authorize("owner"), testDelivery);
-
-// CAMPAIGN LIFECYCLE
-// draft ke scheduled
-router.patch("/:id/schedule", authorize("owner"), schedule);
-
-// scheduled ke active
-router.patch("/:id/start", authorize("owner"), start);
-
-// active ke completed
-router.patch("/:id/complete", authorize("owner"), complete);
-
-// draft/scheduled/active ke cancelled
-router.patch("/:id/cancel", authorize("owner"), cancel);
-
-module.exports = router;
+module.exports = Campaign;

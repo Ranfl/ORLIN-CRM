@@ -1,3 +1,5 @@
+const { pagination, option, id, text } = require("../utils/coreValidation");
+const { checkBody } = require("../utils/account");
 const { Notification } = require("../models");
 
 // GET NOTIFICATIONS
@@ -7,32 +9,36 @@ const {
 
 const getNotifications = async (req, res, next) => {
   try {
-    const page = Math.max(parseInt(req.query.page) || 1, 1);
-
-    const limit = Math.min(Math.max(parseInt(req.query.limit) || 10, 1), 100);
-
-    const offset = (page - 1) * limit;
-
+    const { page, limit, offset } = pagination(req.query);
+    const status = option(
+      req.query.status,
+      ["read", "unread", "all"],
+      "all",
+      "Status",
+    );
     const where = {
       userId: req.user.id,
     };
 
-    if (req.query.status === "read") {
+    if (status === "read") {
       where.isRead = true;
     }
 
-    if (req.query.status === "unread") {
+    if (status === "unread") {
       where.isRead = false;
     }
 
-    if (req.query.type) {
-      where.notificationType = req.query.type;
+    if (req.query.type !== undefined) {
+      where.notificationType = text(req.query.type, 50, "Tipe notifikasi");
     }
 
     const { count, rows } = await Notification.findAndCountAll({
       where,
 
-      order: [["createdAt", "DESC"]],
+      order: [
+        ["createdAt", "DESC"],
+        ["id", "DESC"],
+      ],
 
       limit,
       offset,
@@ -88,7 +94,7 @@ const markAsRead = async (req, res, next) => {
   try {
     const notification = await Notification.findOne({
       where: {
-        id: req.params.id,
+        id: id(req.params.id),
 
         userId: req.user.id,
       },
@@ -103,11 +109,11 @@ const markAsRead = async (req, res, next) => {
     }
 
     if (!notification.isRead) {
-      notification.isRead = true;
-
-      notification.readAt = new Date();
-
-      await notification.save();
+      await Notification.update(
+        { isRead: true, readAt: new Date() },
+        { where: { id: notification.id, userId: req.user.id, isRead: false } },
+      );
+      await notification.reload();
     }
 
     return res.status(200).json({
@@ -156,45 +162,26 @@ const markAllAsRead = async (req, res, next) => {
 };
 
 // GENERATE WEEKLY NEW CUSTOMER
-const generateWeeklyNewCustomers =
-  async (
-    req,
-    res,
-    next
-  ) => {
+const generateWeeklyNewCustomers = async (req, res, next) => {
+  try {
+    checkBody(req.body, ["weekStart"], ["weekStart"]);
+    const { weekStart } = req.body;
 
-    try {
+    const data = await generateWeeklyNewCustomerNotification({
+      weekStart,
+    });
 
-      const {
-        weekStart,
-      } =
-        req.body;
+    return res.status(201).json({
+      success: true,
 
+      message: "Weekly new customer notification berhasil diproses.",
 
-      const data =
-        await generateWeeklyNewCustomerNotification({
-          weekStart,
-        });
-
-
-      return res
-        .status(201)
-        .json({
-
-          success:
-            true,
-
-          message:
-            "Weekly new customer notification berhasil diproses.",
-
-          data,
-        });
-
-    } catch (error) {
-
-      next(error);
-    }
-  };
+      data,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
 
 module.exports = {
   getNotifications,

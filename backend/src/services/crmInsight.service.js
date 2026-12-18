@@ -1,3 +1,4 @@
+const { addDays } = require("../utils/businessDate");
 const sequelize = require("../config/database");
 
 const { QueryTypes } = require("sequelize");
@@ -132,9 +133,7 @@ const getTopService = async (startDate, endDate, baseline = false) => {
         ON td.service_id = s.id
 
       WHERE
-        t.transaction_date
-        BETWEEN :startDate
-        AND :endDate
+        t.transaction_date >= :startDate AND t.transaction_date < :endDate
         AND (:baseline = 0 OR t.source = 'historical_import')
 
       GROUP BY
@@ -152,7 +151,7 @@ const getTopService = async (startDate, endDate, baseline = false) => {
       replacements: {
         startDate: `${startDate} 00:00:00`,
 
-        endDate: `${endDate} 23:59:59`,
+        endDate: `${addDays(endDate, 1)} 00:00:00`,
         baseline: baseline ? 1 : 0,
       },
 
@@ -404,76 +403,33 @@ const buildCRMInsightSnapshot = async (analysisRunId) => {
 };
 
 // CREATE UNIQ INSIGHT NOTIFICATIONS
+const { createNotificationForAllUsers } = require("./notification.service");
 const generateCRMInsightNotifications = async (analysisRunId) => {
   const snapshot = await buildCRMInsightSnapshot(analysisRunId);
-
-  const users = await User.findAll({
-    where: {
-      isActive: true,
-    },
-
-    attributes: ["id"],
-  });
-
-  let created = 0;
-  let skipped = 0;
-
-  for (const user of users) {
+  return sequelize.transaction(async (transaction) => {
+    let created = 0,
+      skipped = 0;
     for (const insight of snapshot.insights) {
-      const existing = await Notification.findOne({
-        where: {
-          userId: user.id,
-
+      const result = await createNotificationForAllUsers(
+        {
           notificationType: insight.type,
-
+          title: insight.title,
+          message: insight.message,
           referenceType: "analysis",
-
           referenceId: analysisRunId,
         },
-      });
-
-      if (existing) {
-        skipped++;
-
-        continue;
-      }
-
-      await Notification.create({
-        userId: user.id,
-
-        notificationType: insight.type,
-
-        title: insight.title,
-
-        message: insight.message,
-
-        referenceType: "analysis",
-
-        referenceId: analysisRunId,
-
-        isRead: false,
-
-        readAt: null,
-      });
-
-      created++;
+        transaction,
+      );
+      created += result.created;
+      skipped += result.skipped;
     }
-  }
-
-  return {
-    analysisRunId: Number(analysisRunId),
-
-    generatedInsights: snapshot.insights.length,
-
-    notifications: {
-      created,
-      skipped,
-    },
-
-    insights: snapshot.insights,
-  };
+    return {
+      analysisRunId: Number(analysisRunId),
+      generatedInsights: snapshot.insights.length,
+      notifications: { created, skipped },
+    };
+  });
 };
-
 module.exports = {
   buildCRMInsightSnapshot,
   generateCRMInsightNotifications,

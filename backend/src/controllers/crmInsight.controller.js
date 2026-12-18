@@ -1,3 +1,4 @@
+const { id } = require("../utils/coreValidation");
 const {
   buildCRMInsightSnapshot,
   generateCRMInsightNotifications,
@@ -6,7 +7,7 @@ const {
 // GET CRM INSIGHT
 const getCRMInsights = async (req, res, next) => {
   try {
-    const data = await buildCRMInsightSnapshot(req.params.analysisRunId);
+    const data = await buildCRMInsightSnapshot(id(req.params.analysisRunId));
 
     return res.status(200).json({
       success: true,
@@ -22,7 +23,7 @@ const getCRMInsights = async (req, res, next) => {
 const generateNotifications = async (req, res, next) => {
   try {
     const data = await generateCRMInsightNotifications(
-      req.params.analysisRunId,
+      id(req.params.analysisRunId),
     );
 
     return res.status(201).json({

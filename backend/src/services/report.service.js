@@ -1,54 +1,23 @@
 const sequelize = require("../config/database");
 
 const { QueryTypes } = require("sequelize");
+const { resolveRange, fillMonths } = require("../utils/calendarPolicy");
+const { addDays } = require("../utils/businessDate");
+const { httpError } = require("../utils/account");
+const { AnalysisRun } = require("../models");
 
 // RESOLVE REPORT PERIOD
 const resolvePeriod = async (startDate = null, endDate = null) => {
-  if (startDate && endDate) {
-    return {
-      startDate,
-      endDate,
-    };
-  }
-
-  const rows = await sequelize.query(
+  if (startDate && endDate) return resolveRange(startDate, endDate, null, null);
+  const [row] = await sequelize.query(
     `
-      SELECT
-        DATE_FORMAT(
-          MIN(transaction_date),
-          '%Y-%m-%d'
-        ) AS minDate,
-
-        DATE_FORMAT(
-          MAX(transaction_date),
-          '%Y-%m-%d'
-        ) AS maxDate
-
-      FROM transactions
-      WHERE status = 'completed'
-      `,
-    {
-      type: QueryTypes.SELECT,
-    },
+    SELECT DATE_FORMAT(MIN(transaction_date),'%Y-%m-%d') AS minDate,
+           DATE_FORMAT(MAX(transaction_date),'%Y-%m-%d') AS maxDate
+    FROM transactions WHERE status='completed'
+  `,
+    { type: QueryTypes.SELECT },
   );
-
-  const minDate = rows[0]?.minDate;
-
-  const maxDate = rows[0]?.maxDate;
-
-  if (!minDate || !maxDate) {
-    const error = new Error("Belum ada transaksi untuk membuat laporan.");
-
-    error.status = 400;
-
-    throw error;
-  }
-
-  return {
-    startDate: startDate || minDate,
-
-    endDate: endDate || maxDate,
-  };
+  return resolveRange(startDate, endDate, row?.minDate, row?.maxDate);
 };
 
 // OVERVIEW REPORT
@@ -87,15 +56,13 @@ const getOverviewReport = async (startDate, endDate) => {
 
       WHERE
         status = 'completed' AND
-        transaction_date
-        BETWEEN :startDate
-        AND :endDate
+        transaction_date >= :startDate AND transaction_date < :endDate
       `,
     {
       replacements: {
         startDate: `${startDate} 00:00:00`,
 
-        endDate: `${endDate} 23:59:59`,
+        endDate: `${addDays(endDate, 1)} 00:00:00`,
       },
 
       type: QueryTypes.SELECT,
@@ -120,9 +87,7 @@ const getOverviewReport = async (startDate, endDate) => {
         GROUP BY customer_id
 
         HAVING
-          MIN(transaction_date)
-          BETWEEN :startDate
-          AND :endDate
+          MIN(transaction_date) >= :startDate AND MIN(transaction_date) < :endDate
 
       ) AS first_transactions
       `,
@@ -130,7 +95,7 @@ const getOverviewReport = async (startDate, endDate) => {
       replacements: {
         startDate: `${startDate} 00:00:00`,
 
-        endDate: `${endDate} 23:59:59`,
+        endDate: `${addDays(endDate, 1)} 00:00:00`,
       },
 
       type: QueryTypes.SELECT,
@@ -167,6 +132,7 @@ const getOverviewReport = async (startDate, endDate) => {
   );
 
   return {
+    customerScope: "current_master",
     totalCustomers: Number(customerRows[0]?.totalCustomers || 0),
 
     activeCustomers: Number(customerRows[0]?.activeCustomers || 0),
@@ -180,6 +146,7 @@ const getOverviewReport = async (startDate, endDate) => {
     totalTransactions: Number(transactionRows[0]?.totalTransactions || 0),
 
     totalRevenue: Number(transactionRows[0]?.totalRevenue || 0),
+    totalRevenueExact: String(transactionRows[0]?.totalRevenue ?? "0.00"),
 
     averageTransactionValue: Number(
       Number(transactionRows[0]?.averageTransactionValue || 0).toFixed(2),
@@ -223,9 +190,7 @@ const getTransactionReport = async (startDate, endDate) => {
 
       WHERE
         status = 'completed' AND
-        transaction_date
-        BETWEEN :startDate
-        AND :endDate
+        transaction_date >= :startDate AND transaction_date < :endDate
 
       GROUP BY
         DATE_FORMAT(
@@ -240,7 +205,7 @@ const getTransactionReport = async (startDate, endDate) => {
       replacements: {
         startDate: `${startDate} 00:00:00`,
 
-        endDate: `${endDate} 23:59:59`,
+        endDate: `${addDays(endDate, 1)} 00:00:00`,
       },
 
       type: QueryTypes.SELECT,
@@ -281,9 +246,7 @@ const getTransactionReport = async (startDate, endDate) => {
         ON td.service_id = s.id
 
       WHERE
-        t.transaction_date
-        BETWEEN :startDate
-        AND :endDate
+        t.transaction_date >= :startDate AND t.transaction_date < :endDate
 
       GROUP BY
         s.id,
@@ -300,7 +263,7 @@ const getTransactionReport = async (startDate, endDate) => {
       replacements: {
         startDate: `${startDate} 00:00:00`,
 
-        endDate: `${endDate} 23:59:59`,
+        endDate: `${addDays(endDate, 1)} 00:00:00`,
       },
 
       type: QueryTypes.SELECT,
@@ -334,9 +297,7 @@ const getTransactionReport = async (startDate, endDate) => {
 
       WHERE
         t.status = 'completed' AND
-        t.transaction_date
-        BETWEEN :startDate
-        AND :endDate
+        t.transaction_date >= :startDate AND t.transaction_date < :endDate
 
       GROUP BY
         c.id,
@@ -353,7 +314,7 @@ const getTransactionReport = async (startDate, endDate) => {
       replacements: {
         startDate: `${startDate} 00:00:00`,
 
-        endDate: `${endDate} 23:59:59`,
+        endDate: `${addDays(endDate, 1)} 00:00:00`,
       },
 
       type: QueryTypes.SELECT,
@@ -361,19 +322,29 @@ const getTransactionReport = async (startDate, endDate) => {
   );
 
   return {
-    monthlyTrend: monthlyTrend.map((row) => ({
-      month: row.month,
+    monthlyTrend: fillMonths(
+      monthlyTrend.map((row) => ({
+        month: row.month,
 
-      totalTransactions: Number(row.totalTransactions),
+        totalTransactions: Number(row.totalTransactions),
 
-      uniqueCustomers: Number(row.uniqueCustomers),
+        uniqueCustomers: Number(row.uniqueCustomers),
 
-      revenue: Number(row.revenue),
+        revenue: Number(row.revenue),
 
-      averageTransactionValue: Number(
-        Number(row.averageTransactionValue).toFixed(2),
-      ),
-    })),
+        averageTransactionValue: Number(
+          Number(row.averageTransactionValue).toFixed(2),
+        ),
+      })),
+      startDate,
+      endDate,
+      {
+        totalTransactions: 0,
+        uniqueCustomers: 0,
+        revenue: 0,
+        averageTransactionValue: 0,
+      },
+    ),
 
     topServices: topServices.map((row) => ({
       id: Number(row.id),
@@ -405,6 +376,14 @@ const getTransactionReport = async (startDate, endDate) => {
 
 // RESOLVE ANALYSIS
 const resolveAnalysis = async (analysisRunId = null) => {
+  if (analysisRunId !== null) {
+    const row = await AnalysisRun.findByPk(analysisRunId, {
+      attributes: ["id", "status"],
+    });
+    if (!row) throw httpError(404, "Analysis run tidak ditemukan.");
+    if (row.status !== "completed")
+      throw httpError(409, "Analysis run belum completed.");
+  }
   let query = `
       SELECT
 
@@ -507,36 +486,14 @@ const getSegmentationReport = async (analysisRunId = null) => {
           s.default_objective
             AS objective,
 
-          COUNT(*)
-            AS total,
-
-          COALESCE(
-            AVG(r.recency),
-            0
-          ) AS averageRecency,
-
-          COALESCE(
-            AVG(r.frequency),
-            0
-          ) AS averageFrequency,
-
-          COALESCE(
-            AVG(r.monetary),
-            0
-          ) AS averageMonetary
-
-        FROM cluster_results cr
-
-        INNER JOIN segments s
-          ON cr.segment_id = s.id
-
-        INNER JOIN rfm_results r
-          ON cr.rfm_result_id = r.id
-
-        WHERE
-          cr.analysis_run_id
-          =
-          :analysisRunId
+          COUNT(cr.id) AS total,
+          AVG(r.recency) AS averageRecency,
+          AVG(r.frequency) AS averageFrequency,
+          AVG(r.monetary) AS averageMonetary
+        FROM segments s
+        LEFT JOIN cluster_results cr ON cr.segment_id=s.id AND cr.analysis_run_id=:analysisRunId
+        LEFT JOIN rfm_results r ON cr.rfm_result_id=r.id
+        WHERE s.segment_code IN ('VVIP','LOYAL','AT_RISK','INACTIVE')
 
         GROUP BY
           s.id,
@@ -573,6 +530,8 @@ const getSegmentationReport = async (analysisRunId = null) => {
       totalCustomers: Number(analysis.totalCustomers),
 
       modelVersion: analysis.modelVersion,
+      analysisMode: analysis.analysisMode,
+      artifactSha256: analysis.artifactSha256,
 
       kValue: Number(analysis.kValue),
 
@@ -609,11 +568,20 @@ const getSegmentationReport = async (analysisRunId = null) => {
           : 0,
 
       rfm: {
-        averageRecency: Number(Number(row.averageRecency).toFixed(2)),
+        averageRecency:
+          row.averageRecency == null
+            ? null
+            : Number(Number(row.averageRecency).toFixed(2)),
 
-        averageFrequency: Number(Number(row.averageFrequency).toFixed(2)),
+        averageFrequency:
+          row.averageFrequency == null
+            ? null
+            : Number(Number(row.averageFrequency).toFixed(2)),
 
-        averageMonetary: Number(Number(row.averageMonetary).toFixed(2)),
+        averageMonetary:
+          row.averageMonetary == null
+            ? null
+            : Number(Number(row.averageMonetary).toFixed(2)),
       },
     })),
   };
@@ -691,8 +659,11 @@ const getCampaignReport = async (startDate, endDate) => {
             WHERE
               cdl.campaign_id = c.id
               AND cdl.status = 'failed'
-          ) AS failedCount
-
+          ) AS failedCount,
+          (SELECT COUNT(DISTINCT cdl.customer_id) FROM campaign_delivery_logs cdl
+           WHERE cdl.campaign_id=c.id AND cdl.status='simulated') AS uniqueSimulatedTargets,
+          (SELECT COUNT(*) FROM campaign_delivery_logs cdl
+           WHERE cdl.campaign_id=c.id AND cdl.status='pending') AS pendingCount
         FROM campaigns c
 
         LEFT JOIN segments s
@@ -702,24 +673,25 @@ const getCampaignReport = async (startDate, endDate) => {
           ON c.promotion_strategy_id = ps.id
 
         WHERE
-          c.start_datetime
-          BETWEEN :startDate
-          AND :endDate
+          c.start_datetime < :endDate AND c.end_datetime > :startDate
 
         ORDER BY
-          c.start_datetime DESC
+          c.start_datetime DESC, c.id DESC
+        LIMIT 2001
         `,
     {
       replacements: {
         startDate: `${startDate} 00:00:00`,
 
-        endDate: `${endDate} 23:59:59`,
+        endDate: `${addDays(endDate, 1)} 00:00:00`,
       },
 
       type: QueryTypes.SELECT,
     },
   );
 
+  if (rows.length > 2000)
+    throw httpError(422, "Terlalu banyak campaign; persempit periode laporan.");
   return rows.map((row) => ({
     id: Number(row.id),
 
@@ -755,111 +727,72 @@ const getCampaignReport = async (startDate, endDate) => {
     simulated: Number(row.simulatedCount),
 
     failed: Number(row.failedCount),
+    pending: Number(row.pendingCount),
+    uniqueSimulatedTargets: Number(row.uniqueSimulatedTargets),
+    countUnit: "channel_attempt",
+    actualDeliveryVerified: false,
   }));
 };
 
-// RESOLVE CAMPAIGN REPORT PERIOD
-const resolveCampaignReportPeriod = async () => {
-  const rows = await sequelize.query(
+// Campaign dates reflect campaign overlap, not transaction dates.
+const resolveCampaignReportPeriod = async (
+  startDate = null,
+  endDate = null,
+) => {
+  if (startDate && endDate)
+    return resolveRange(startDate, endDate, null, null, undefined, true);
+  const [row] = await sequelize.query(
     `
-        SELECT
-
-          DATE_FORMAT(
-            MIN(start_datetime),
-            '%Y-%m-%d'
-          ) AS minDate,
-
-          DATE_FORMAT(
-            MAX(end_datetime),
-            '%Y-%m-%d'
-          ) AS maxDate
-
-        FROM campaigns
-        `,
-    {
-      type: QueryTypes.SELECT,
-    },
+    SELECT DATE_FORMAT(MIN(start_datetime),'%Y-%m-%d') AS minDate,
+           DATE_FORMAT(MAX(end_datetime),'%Y-%m-%d') AS maxDate FROM campaigns
+  `,
+    { type: QueryTypes.SELECT },
   );
-
-  const startDate = rows[0]?.minDate || null;
-
-  const endDate = rows[0]?.maxDate || null;
-
-  if (!startDate || !endDate) {
-    return null;
-  }
-
-  return {
+  if (!startDate && !endDate && !row?.minDate) return null;
+  return resolveRange(
     startDate,
     endDate,
-  };
+    row?.minDate,
+    row?.maxDate,
+    undefined,
+    true,
+  );
 };
-
-// FULL REPORT SUMMARY
 const buildReportSummary = async ({
   startDate = null,
   endDate = null,
   analysisRunId = null,
 }) => {
-  // Periode transaksi
-  const transactionPeriod = await resolvePeriod(startDate, endDate);
-
-  // Periode campaign
-  let campaignPeriod = null;
-
-  if (startDate || endDate) {
-    const defaultCampaignPeriod = await resolveCampaignReportPeriod();
-
-    if (defaultCampaignPeriod) {
-      campaignPeriod = {
-        startDate: startDate || defaultCampaignPeriod.startDate,
-
-        endDate: endDate || defaultCampaignPeriod.endDate,
-      };
-    }
-  } else {
-    campaignPeriod = await resolveCampaignReportPeriod();
-  }
-
-  // Query utama
-  const [overview, transactions, segmentation] = await Promise.all([
+  const [transactionPeriod, campaignPeriod] = await Promise.all([
+    resolvePeriod(startDate, endDate),
+    resolveCampaignReportPeriod(startDate, endDate),
+  ]);
+  const [overview, transactions, segmentation, campaigns] = await Promise.all([
     getOverviewReport(transactionPeriod.startDate, transactionPeriod.endDate),
-
     getTransactionReport(
       transactionPeriod.startDate,
       transactionPeriod.endDate,
     ),
-
     getSegmentationReport(analysisRunId),
+    campaignPeriod
+      ? getCampaignReport(campaignPeriod.startDate, campaignPeriod.endDate)
+      : [],
   ]);
-
-  // Campaign query
-  let campaigns = [];
-
-  if (campaignPeriod) {
-    campaigns = await getCampaignReport(
-      campaignPeriod.startDate,
-      campaignPeriod.endDate,
-    );
-  }
-
   return {
-    periods: {
-      transactions: transactionPeriod,
-
-      campaigns: campaignPeriod,
-    },
-
+    periods: { transactions: transactionPeriod, campaigns: campaignPeriod },
     overview,
-
     transactions,
-
     segmentation,
-
     campaigns,
+    scope: {
+      transactionStatus: "completed",
+      campaignPeriod: "overlap",
+      campaignCounts: "channel_attempt",
+      segmentation: "selected_analysis_run",
+      customerMaster: "current",
+    },
   };
 };
-
 module.exports = {
   resolvePeriod,
   resolveCampaignReportPeriod,

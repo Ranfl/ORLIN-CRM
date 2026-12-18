@@ -1,224 +1,182 @@
+const sequelize = require("../config/database");
+const { CampaignTarget, CampaignDeliveryLog } = require("../models");
+const { getCampaign } = require("./campaign.service");
+const { dueAction } = require("../utils/campaignPolicy");
 const {
-  Campaign,
-  CampaignTarget,
-  Segment,
-  PromotionStrategy,
-} = require("../models");
-
+  assertScheduleReady,
+  automationModes,
+} = require("./campaignReadiness.service");
+const { httpError } = require("../utils/account");
 const { createNotificationForAllUsers } = require("./notification.service");
-
-// Helper: Get campaign
-const getCampaign = async (campaignId) => {
-  const campaign = await Campaign.findByPk(campaignId, {
-    include: [
+const RULES = {
+  schedule: ["draft", "scheduled"],
+  start: ["scheduled", "active"],
+  complete: ["active", "completed"],
+  cancel: [null, "cancelled"],
+  missed: ["scheduled", "cancelled"],
+};
+function checkTransition(c, action, now) {
+  const rule = RULES[action];
+  if (!rule) throw httpError(400, "Action tidak valid.");
+  if (action !== "cancel" && c.deliveryMode === "test")
+    throw httpError(
+      409,
+      "Campaign test tidak dapat dijalankan sebagai campaign pelanggan.",
+    );
+  if (
+    (action === "schedule" || action === "start") &&
+    c.deliveryMode !== "simulation"
+  )
+    assertScheduleReady(c);
+  if (c.status === rule[1]) return false;
+  if (
+    action === "cancel"
+      ? !["draft", "scheduled", "active"].includes(c.status)
+      : c.status !== rule[0]
+  )
+    throw httpError(409, "Status campaign tidak sesuai dengan action.");
+  const start = new Date(c.startDatetime),
+    end = new Date(c.endDatetime);
+  if (action === "schedule" && !(now < start && start < end))
+    throw httpError(409, "Campaign harus dijadwalkan sebelum waktu mulai.");
+  if (action === "start" && !(now >= start && now < end))
+    throw httpError(
+      409,
+      "Campaign hanya dapat dimulai dalam periode yang ditentukan.",
+    );
+  if (action === "complete" && now < end)
+    throw httpError(409, "Campaign belum mencapai waktu selesai.");
+  if (action === "missed" && now < end)
+    throw httpError(409, "Periode campaign belum terlewat.");
+  return true;
+}
+async function transition(
+  campaignId,
+  requestedAction,
+  { automatic = false, now } = {},
+) {
+  return sequelize.transaction(async (transaction) => {
+    const c = await getCampaign(campaignId, transaction, true);
+    const clock = now || new Date();
+    // Legacy live campaigns are not auto-processed before dispatch is implemented.
+    const action = automatic
+      ? dueAction(c, clock, automationModes())
+      : requestedAction;
+    if (!action) return { campaignId: c.id, status: c.status, unchanged: true };
+    const previousStatus = c.status;
+    if (!checkTransition(c, action, clock))
+      return {
+        campaignId: c.id,
+        status: c.status,
+        previousStatus,
+        unchanged: true,
+      };
+    const targetCount = await CampaignTarget.count({
+      where: { campaignId },
+      transaction,
+    });
+    if (action === "schedule" || action === "start") {
+      // Simulated logs are a prerequisite only for a simulation campaign.
+      const simulated = await CampaignDeliveryLog.count({
+        where: { campaignId, status: "simulated" },
+        transaction,
+      });
+      if (!targetCount || !simulated) {
+        if (automatic && action === "start") {
+          // A legacy simulation may have been scheduled without completed simulation logs.
+          // Do not manufacture delivery or active state; cancel and notify.
+          await c.update(
+            {
+              status: "cancelled",
+              cancelledAt: clock,
+              lastTransitionSource: "scheduler",
+              lastTransitionReason: "simulation_not_ready",
+            },
+            { transaction },
+          );
+          await createNotificationForAllUsers(
+            {
+              notificationType: "campaign_invalid",
+              title: "Campaign Dibatalkan",
+              message: `Campaign "${c.campaignName}" tidak memenuhi syarat target atau simulasi.`,
+              referenceType: "campaign",
+              referenceId: c.id,
+            },
+            transaction,
+          );
+          return {
+            campaignId: c.id,
+            status: c.status,
+            previousStatus,
+            reason: "simulation_not_ready",
+          };
+        }
+        throw httpError(
+          409,
+          "Bekukan target dan lakukan simulasi terlebih dahulu.",
+        );
+      }
+    }
+    const timestampField = {
+      schedule: "scheduledAt",
+      start: "startedAt",
+      complete: "completedAt",
+      cancel: "cancelledAt",
+      missed: "cancelledAt",
+    }[action];
+    await c.update(
       {
-        model: Segment,
-        as: "segment",
-        attributes: ["id", "code", "name"],
+        status: RULES[action][1],
+        [timestampField]: clock,
+        lastTransitionSource: automatic ? "scheduler" : "manual",
+        lastTransitionReason: action === "missed" ? "period_missed" : action,
       },
-      {
-        model: PromotionStrategy,
-        as: "promotionStrategy",
-        required: false,
-      },
-    ],
-  });
-
-  if (!campaign) {
-    const error = new Error("Campaign tidak ditemukan.");
-    error.status = 404;
-    throw error;
-  }
-
-  return campaign;
-};
-
-// SCHEDULE CAMPAIGN
-// draft ke scheduled
-const scheduleCampaign = async (campaignId) => {
-  const campaign = await getCampaign(campaignId);
-
-  if (campaign.status !== "draft") {
-    const error = new Error(
-      "Hanya campaign berstatus draft yang dapat dijadwalkan.",
+      { transaction },
     );
-    error.status = 400;
-    throw error;
-  }
-
-  const targetCount = await CampaignTarget.count({
-    where: {
-      campaignId: campaign.id,
-    },
+    const events = {
+      start: [
+        "campaign_started",
+        "Campaign Dimulai",
+        c.deliveryMode === "simulation"
+          ? "telah dimulai (mode simulasi; tidak ada pengiriman aktual)."
+          : "telah dimulai.",
+      ],
+      complete: ["campaign_completed", "Campaign Selesai", "telah selesai."],
+      cancel: [
+        "campaign_cancelled",
+        "Campaign Dibatalkan",
+        "telah dibatalkan.",
+      ],
+      missed: [
+        "campaign_missed",
+        "Campaign Terlewat",
+        "dibatalkan karena seluruh periode terlewat tanpa sempat dimulai.",
+      ],
+    };
+    if (events[action]) {
+      const [notificationType, title, message] = events[action];
+      await createNotificationForAllUsers(
+        {
+          notificationType,
+          title,
+          message: `Campaign "${c.campaignName}" ${message}`,
+          referenceType: "campaign",
+          referenceId: c.id,
+        },
+        transaction,
+      );
+    }
+    return {
+      campaignId: c.id,
+      campaignCode: c.campaignCode,
+      campaignName: c.campaignName,
+      previousStatus,
+      status: c.status,
+      targetCount,
+      startDatetime: c.startDatetime,
+      endDatetime: c.endDatetime,
+      unchanged: false,
+    };
   });
-
-  if (targetCount === 0) {
-    const error = new Error(
-      "Target campaign belum dibuat. Generate target terlebih dahulu.",
-    );
-    error.status = 400;
-    throw error;
-  }
-
-  if (!campaign.whatsappEnabled && !campaign.emailEnabled) {
-    const error = new Error("Minimal satu channel campaign harus diaktifkan.");
-    error.status = 400;
-    throw error;
-  }
-
-  const start = new Date(campaign.startDatetime);
-  const end = new Date(campaign.endDatetime);
-
-  if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
-    const error = new Error("Tanggal campaign tidak valid.");
-    error.status = 400;
-    throw error;
-  }
-
-  if (start >= end) {
-    const error = new Error("Waktu mulai harus lebih awal dari waktu selesai.");
-    error.status = 400;
-    throw error;
-  }
-
-  campaign.status = "scheduled";
-
-  await campaign.save();
-
-  return {
-    campaignId: campaign.id,
-    campaignCode: campaign.campaignCode,
-    campaignName: campaign.campaignName,
-    previousStatus: "draft",
-    status: campaign.status,
-    targetCount,
-    startDatetime: campaign.startDatetime,
-    endDatetime: campaign.endDatetime,
-  };
-};
-
-// START CAMPAIGN
-// scheduled ke active
-const startCampaign = async (campaignId) => {
-  const campaign = await getCampaign(campaignId);
-
-  if (campaign.status !== "scheduled") {
-    const error = new Error(
-      "Hanya campaign berstatus scheduled yang dapat dimulai.",
-    );
-    error.status = 400;
-    throw error;
-  }
-
-  const targetCount = await CampaignTarget.count({
-    where: {
-      campaignId: campaign.id,
-    },
-  });
-
-  if (targetCount === 0) {
-    const error = new Error("Campaign tidak memiliki target.");
-    error.status = 400;
-    throw error;
-  }
-
-  campaign.status = "active";
-
-  await campaign.save();
-
-  await createNotificationForAllUsers({
-    notificationType: "campaign_started",
-
-    title: "Campaign Dimulai",
-
-    message: `Campaign "${campaign.campaignName}" telah dimulai.`,
-
-    referenceType: "campaign",
-
-    referenceId: campaign.id,
-  });
-
-  return {
-    campaignId: campaign.id,
-    campaignCode: campaign.campaignCode,
-    campaignName: campaign.campaignName,
-    previousStatus: "scheduled",
-    status: campaign.status,
-    targetCount,
-  };
-};
-
-// COMPLETE CAMPAIGN
-// active ke completed
-const completeCampaign = async (campaignId) => {
-  const campaign = await getCampaign(campaignId);
-
-  if (campaign.status !== "active") {
-    const error = new Error(
-      "Hanya campaign berstatus active yang dapat diselesaikan.",
-    );
-    error.status = 400;
-    throw error;
-  }
-
-  campaign.status = "completed";
-
-  await campaign.save();
-
-  await createNotificationForAllUsers({
-    notificationType: "campaign_completed",
-
-    title: "Campaign Selesai",
-
-    message: `Campaign "${campaign.campaignName}" telah selesai.`,
-
-    referenceType: "campaign",
-
-    referenceId: campaign.id,
-  });
-
-  return {
-    campaignId: campaign.id,
-    campaignCode: campaign.campaignCode,
-    campaignName: campaign.campaignName,
-    previousStatus: "active",
-    status: campaign.status,
-  };
-};
-
-// CANCEL CAMPAIGN
-// draft/scheduled/active ke cancelled
-const cancelCampaign = async (campaignId) => {
-  const campaign = await getCampaign(campaignId);
-
-  const cancellableStatuses = ["draft", "scheduled", "active"];
-
-  if (!cancellableStatuses.includes(campaign.status)) {
-    const error = new Error(
-      `Campaign berstatus ${campaign.status} tidak dapat dibatalkan.`,
-    );
-    error.status = 400;
-    throw error;
-  }
-
-  const previousStatus = campaign.status;
-
-  campaign.status = "cancelled";
-
-  await campaign.save();
-
-  return {
-    campaignId: campaign.id,
-    campaignCode: campaign.campaignCode,
-    campaignName: campaign.campaignName,
-    previousStatus,
-    status: campaign.status,
-  };
-};
-
-module.exports = {
-  scheduleCampaign,
-  startCampaign,
-  completeCampaign,
-  cancelCampaign,
-};
+}
+module.exports = { transition, checkTransition };

@@ -1,3 +1,5 @@
+const { id, option } = require("../utils/coreValidation");
+const { CODES } = require("../utils/campaignPolicy");
 const { PromotionStrategy, Segment } = require("../models");
 
 // GET PROMOTION STRATEGIES
@@ -11,8 +13,13 @@ const getPromotionStrategies = async (req, res, next) => {
       isActive: true,
     };
 
-    if (req.query.segment) {
-      segmentWhere.code = req.query.segment;
+    if (req.query.segment !== undefined) {
+      segmentWhere.code = option(
+        req.query.segment,
+        CODES,
+        undefined,
+        "Segment",
+      );
     }
 
     const strategies = await PromotionStrategy.findAll({
@@ -45,7 +52,7 @@ const getPromotionStrategies = async (req, res, next) => {
 // GET STRATEGY DETAIL
 const getPromotionStrategyById = async (req, res, next) => {
   try {
-    const strategy = await PromotionStrategy.findByPk(req.params.id, {
+    const strategy = await PromotionStrategy.findByPk(id(req.params.id), {
       include: [
         {
           model: Segment,

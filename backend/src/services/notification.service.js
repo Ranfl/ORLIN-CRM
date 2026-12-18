@@ -1,231 +1,95 @@
 const { Notification, User } = require("../models");
-
-// CREATE NOTIP
 const sequelize = require("../config/database");
-
 const { QueryTypes } = require("sequelize");
+const { weekBounds } = require("../utils/calendarPolicy");
+const { formatWib, addDays } = require("../utils/businessDate");
 
-const createNotification = async ({
-  userId = null,
-  notificationType,
-  title,
-  message,
-  referenceType = null,
-  referenceId = null,
-}) => {
-  return Notification.create({
-    userId,
-    notificationType,
-    title,
-    message,
-    referenceType,
-    referenceId,
-    isRead: false,
-    readAt: null,
-  });
-};
-
-// CREATE NOTIP FOR ALL ACTIVE USERS
-const createNotificationForAllUsers = async ({
-  notificationType,
-  title,
-  message,
-  referenceType = null,
-  referenceId = null,
-}) => {
+async function fanout(event, transaction) {
+  if (!transaction) return sequelize.transaction((t) => fanout(event, t));
+  const { notificationType, title, message, referenceType, referenceId } =
+    event;
+  const dedupeKey = [notificationType, referenceType, referenceId].join(":");
+  if (referenceId == null || !referenceType)
+    throw new Error("Notification requires stable reference.");
   const users = await User.findAll({
-    where: {
-      isActive: true,
-    },
-
+    where: { isActive: true },
     attributes: ["id"],
+    transaction,
+    lock: transaction.LOCK.UPDATE,
+    order: [["id", "ASC"]],
   });
-
-  if (users.length === 0) {
-    return [];
-  }
-
-  const records = users.map((user) => ({
-    userId: user.id,
-
-    notificationType,
-
-    title,
-
-    message,
-
-    referenceType,
-
-    referenceId,
-
-    isRead: false,
-
-    readAt: null,
-  }));
-
-  return Notification.bulkCreate(records);
-};
-
-// CHECK DUPLICATE
-const notificationExists = async ({
-  userId = null,
-  notificationType,
-  referenceType,
-  referenceId,
-}) => {
-  const existing = await Notification.findOne({
-    where: {
-      userId,
-      notificationType,
-      referenceType,
-      referenceId,
-    },
-  });
-
-  return Boolean(existing);
-};
-
-// WEEKLY NEW CUSTOMER NOTIFICATION
-const generateWeeklyNewCustomerNotification = async ({ weekStart }) => {
-  if (!weekStart) {
-    const error = new Error("weekStart wajib diisi dengan format YYYY-MM-DD.");
-
-    error.status = 400;
-
-    throw error;
-  }
-
-  const pattern = /^\d{4}-\d{2}-\d{2}$/;
-
-  if (!pattern.test(weekStart)) {
-    const error = new Error("Format weekStart harus YYYY-MM-DD.");
-
-    error.status = 400;
-
-    throw error;
-  }
-
-  const startDate = new Date(`${weekStart}T00:00:00+07:00`);
-
-  if (Number.isNaN(startDate.getTime())) {
-    const error = new Error("Tanggal weekStart tidak valid.");
-
-    error.status = 400;
-
-    throw error;
-  }
-
-  const endDate = new Date(startDate.getTime() + 7 * 24 * 60 * 60 * 1000 - 1);
-
-  const referenceId = Number(weekStart.replace(/-/g, ""));
-
-  const result = await sequelize.query(
-    `
-        SELECT
-          COUNT(*) AS total
-        FROM (
-          SELECT
-            customer_id,
-            MIN(transaction_date)
-              AS first_transaction_date
-          FROM transactions
-        WHERE status = 'completed'
-          GROUP BY customer_id
-          HAVING
-            MIN(transaction_date)
-              BETWEEN :startDate
-              AND :endDate
-        ) AS first_visits
-        `,
-    {
-      replacements: {
-        startDate,
-        endDate,
-      },
-
-      type: QueryTypes.SELECT,
-    },
-  );
-
-  const totalNewCustomers = Number(result[0]?.total || 0);
-
-  // Active users
-  const users = await User.findAll({
-    where: {
-      isActive: true,
-    },
-
-    attributes: ["id"],
-  });
-
-  let created = 0;
-  let skipped = 0;
-
+  let created = 0,
+    skipped = 0;
   for (const user of users) {
-    // Prevent duplicate per minggu/user
-    const exists = await Notification.findOne({
-      where: {
-        userId: user.id,
-
-        notificationType: "weekly_new_customer",
-
-        referenceType: "weekly_customer_summary",
-
-        referenceId,
-      },
+    const existing = await Notification.findOne({
+      where: { userId: user.id, notificationType, referenceType, referenceId },
+      transaction,
+      lock: transaction.LOCK.UPDATE,
     });
-
-    if (exists) {
+    if (existing) {
       skipped++;
-
       continue;
     }
-
-    await Notification.create({
-      userId: user.id,
-
-      notificationType: "weekly_new_customer",
-
-      title: "Customer Baru Mingguan",
-
-      message:
-        totalNewCustomers > 0
-          ? `${totalNewCustomers} customer baru melakukan transaksi pertama pada minggu ini.`
-          : "Tidak ada customer baru yang melakukan transaksi pertama pada minggu ini.",
-
-      referenceType: "weekly_customer_summary",
-
-      referenceId,
-
-      isRead: false,
-
-      readAt: null,
+    const [, inserted] = await Notification.findOrCreate({
+      where: { userId: user.id, dedupeKey },
+      defaults: {
+        notificationType,
+        title,
+        message,
+        referenceType,
+        referenceId,
+        isRead: false,
+        readAt: null,
+      },
+      transaction,
     });
-
-    created++;
+    if (inserted) created++;
+    else skipped++;
   }
-
-  return {
-    period: {
-      weekStart,
-
-      weekEnd: endDate.toLocaleDateString("en-CA", {
-        timeZone: "Asia/Jakarta",
-      }),
+  return { created, skipped };
+}
+async function generateWeeklyNewCustomerNotification(
+  { weekStart },
+  transaction,
+  now = new Date(),
+) {
+  const period = weekBounds(weekStart, formatWib(now));
+  if (!transaction)
+    return sequelize.transaction((t) =>
+      generateWeeklyNewCustomerNotification({ weekStart }, t, now),
+    );
+  const [row] = await sequelize.query(
+    `
+    SELECT COUNT(*) AS total FROM (
+      SELECT customer_id, MIN(transaction_date) AS first_visit
+      FROM transactions WHERE status='completed'
+      GROUP BY customer_id
+      HAVING MIN(transaction_date)>=:startDate AND MIN(transaction_date)<:endExclusive
+    ) AS first_visits
+  `,
+    {
+      replacements: {
+        startDate: period.weekStart + " 00:00:00",
+        endExclusive: addDays(period.weekEnd, 1) + " 00:00:00",
+      },
+      type: QueryTypes.SELECT,
+      transaction,
     },
-
-    totalNewCustomers,
-
-    notification: {
-      created,
-      skipped,
+  );
+  const totalNewCustomers = Number(row.total);
+  const notification = await fanout(
+    {
+      notificationType: "weekly_new_customer",
+      title: "Customer Baru Mingguan",
+      message: `${totalNewCustomers} pelanggan melakukan kunjungan pertama pada ${period.weekStart} sampai ${period.weekEnd} (WIB).`,
+      referenceType: "weekly_customer_summary",
+      referenceId: Number(weekStart.replaceAll("-", "")),
     },
-  };
-};
-
+    transaction,
+  );
+  return { period, totalNewCustomers, notification };
+}
 module.exports = {
-  createNotification,
-  createNotificationForAllUsers,
-  notificationExists,
+  createNotificationForAllUsers: fanout,
   generateWeeklyNewCustomerNotification,
 };

@@ -134,6 +134,47 @@ const Campaign = sequelize.define(
       defaultValue: "draft",
     },
 
+    targetsFrozenAt: {
+      type: DataTypes.DATE(3),
+      allowNull: true,
+      field: "targets_frozen_at",
+    },
+    simulatedAt: {
+      type: DataTypes.DATE(3),
+      allowNull: true,
+      field: "simulated_at",
+    },
+    scheduledAt: {
+      type: DataTypes.DATE(3),
+      allowNull: true,
+      field: "scheduled_at",
+    },
+    startedAt: {
+      type: DataTypes.DATE(3),
+      allowNull: true,
+      field: "started_at",
+    },
+    completedAt: {
+      type: DataTypes.DATE(3),
+      allowNull: true,
+      field: "completed_at",
+    },
+    cancelledAt: {
+      type: DataTypes.DATE(3),
+      allowNull: true,
+      field: "cancelled_at",
+    },
+    lastTransitionSource: {
+      type: DataTypes.ENUM("manual", "scheduler"),
+      allowNull: true,
+      field: "last_transition_source",
+    },
+    lastTransitionReason: {
+      type: DataTypes.STRING(100),
+      allowNull: true,
+      field: "last_transition_reason",
+    },
+
     createdBy: {
       type: DataTypes.BIGINT.UNSIGNED,
       allowNull: true,

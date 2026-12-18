@@ -1,6 +1,8 @@
 const sequelize = require("../config/database");
 
 const { QueryTypes } = require("sequelize");
+const { fillMonths } = require("../utils/calendarPolicy");
+const { addDays } = require("../utils/businessDate");
 
 // DATE HELPERS
 const formatDateUTC = (date) => {
@@ -77,10 +79,10 @@ const getMainKPI = async ({ weekStart, referenceDate }) => {
         ) AS averageTransactionValue
 
       FROM transactions
-      WHERE status = 'completed' AND transaction_date <= :endDate
+      WHERE status = 'completed' AND transaction_date < :endDate
       `,
     {
-      replacements: { endDate: referenceDate + " 23:59:59" },
+      replacements: { endDate: addDays(referenceDate, 1) + " 00:00:00" },
       type: QueryTypes.SELECT,
     },
   );
@@ -105,9 +107,7 @@ const getMainKPI = async ({ weekStart, referenceDate }) => {
           customer_id
 
         HAVING
-          MIN(transaction_date)
-          BETWEEN :startDate
-          AND :endDate
+          MIN(transaction_date) >= :startDate AND MIN(transaction_date) < :endDate
 
       ) AS first_transactions
       `,
@@ -115,7 +115,7 @@ const getMainKPI = async ({ weekStart, referenceDate }) => {
       replacements: {
         startDate: `${weekStart} 00:00:00`,
 
-        endDate: `${referenceDate} 23:59:59`,
+        endDate: `${addDays(referenceDate, 1)} 00:00:00`,
       },
 
       type: QueryTypes.SELECT,
@@ -130,6 +130,7 @@ const getMainKPI = async ({ weekStart, referenceDate }) => {
     totalTransactions: Number(transactionRows[0]?.totalTransactions || 0),
 
     totalRevenue: Number(transactionRows[0]?.totalRevenue || 0),
+    totalRevenueExact: String(transactionRows[0]?.totalRevenue ?? "0.00"),
 
     averageTransactionValue: Number(
       Number(transactionRows[0]?.averageTransactionValue || 0).toFixed(2),
@@ -254,18 +255,10 @@ const getSegmentDistribution = async (analysisRunId) => {
           s.default_objective
             AS objective,
 
-          COUNT(*)
-            AS total
-
-        FROM cluster_results cr
-
-        INNER JOIN segments s
-          ON cr.segment_id = s.id
-
-        WHERE
-          cr.analysis_run_id
-          =
-          :analysisRunId
+          COUNT(cr.id) AS total
+        FROM segments s
+        LEFT JOIN cluster_results cr ON cr.segment_id=s.id AND cr.analysis_run_id=:analysisRunId
+        WHERE s.segment_code IN ('VVIP','LOYAL','AT_RISK','INACTIVE')
 
         GROUP BY
           s.id,
@@ -340,9 +333,7 @@ const getTopService = async ({ startDate, referenceDate }) => {
           ON td.service_id = s.id
 
         WHERE
-          t.transaction_date
-          BETWEEN :startDate
-          AND :endDate
+          t.transaction_date >= :startDate AND t.transaction_date < :endDate
 
         GROUP BY
           s.id,
@@ -359,7 +350,7 @@ const getTopService = async ({ startDate, referenceDate }) => {
       replacements: {
         startDate: `${startDate} 00:00:00`,
 
-        endDate: `${referenceDate} 23:59:59`,
+        endDate: `${addDays(referenceDate, 1)} 00:00:00`,
       },
 
       type: QueryTypes.SELECT,
@@ -408,9 +399,7 @@ const getTransactionTrend = async ({ trendStartDate, referenceDate }) => {
 
         WHERE
           status = 'completed' AND
-        transaction_date
-          BETWEEN :startDate
-          AND :endDate
+        transaction_date >= :startDate AND transaction_date < :endDate
 
         GROUP BY
           DATE_FORMAT(
@@ -425,20 +414,25 @@ const getTransactionTrend = async ({ trendStartDate, referenceDate }) => {
       replacements: {
         startDate: `${trendStartDate} 00:00:00`,
 
-        endDate: `${referenceDate} 23:59:59`,
+        endDate: `${addDays(referenceDate, 1)} 00:00:00`,
       },
 
       type: QueryTypes.SELECT,
     },
   );
 
-  return rows.map((row) => ({
-    month: row.month,
+  return fillMonths(
+    rows.map((row) => ({
+      month: row.month,
 
-    transactions: Number(row.transactions),
+      transactions: Number(row.transactions),
 
-    revenue: Number(row.revenue),
-  }));
+      revenue: Number(row.revenue),
+    })),
+    trendStartDate,
+    referenceDate,
+    { transactions: 0, revenue: 0 },
+  );
 };
 
 // RECENT CAMPAIGNS
@@ -478,7 +472,7 @@ const getRecentCampaigns = async () => {
           ON c.segment_id = s.id
 
         ORDER BY
-          c.created_at DESC
+          c.created_at DESC,c.id DESC
 
         LIMIT 5
         `,
@@ -580,6 +574,23 @@ const getUnreadNotificationCount = async (userId) => {
   return Number(rows[0]?.total || 0);
 };
 
+async function getCampaignCounts() {
+  const rows = await sequelize.query(
+    "SELECT status, COUNT(*) AS total FROM campaigns GROUP BY status",
+    { type: QueryTypes.SELECT },
+  );
+  const counts = {
+    draft: 0,
+    scheduled: 0,
+    active: 0,
+    completed: 0,
+    cancelled: 0,
+  };
+  for (const row of rows)
+    if (Object.hasOwn(counts, row.status))
+      counts[row.status] = Number(row.total);
+  return counts;
+}
 // DASHBOARD SUMMARY
 const buildDashboardSummary = async ({
   userId,
@@ -604,6 +615,7 @@ const buildDashboardSummary = async ({
     recentCampaigns,
     recentNotifications,
     unreadNotifications,
+    campaignCounts,
   ] = await Promise.all([
     getMainKPI({
       weekStart,
@@ -628,6 +640,7 @@ const buildDashboardSummary = async ({
     getRecentNotifications(userId),
 
     getUnreadNotificationCount(userId),
+    getCampaignCounts(),
   ]);
 
   return {
@@ -636,6 +649,8 @@ const buildDashboardSummary = async ({
     kpiScope: {
       transactions: "completed_through_reference_date",
       customers: "current_master",
+      campaigns: "current_status",
+      newCustomers: "rolling_7_days",
     },
 
     periods: {
@@ -669,6 +684,7 @@ const buildDashboardSummary = async ({
     transactionTrend,
 
     recentCampaigns,
+    campaignCounts,
 
     notifications: {
       unreadCount: unreadNotifications,

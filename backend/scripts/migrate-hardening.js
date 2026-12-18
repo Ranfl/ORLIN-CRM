@@ -583,6 +583,66 @@ const migrations = [
       }
     },
   },
+
+  {
+    version: "004_campaign_lifecycle_timestamps",
+    async up(db) {
+      for (const column of [
+        "targets_frozen_at",
+        "simulated_at",
+        "scheduled_at",
+        "started_at",
+        "completed_at",
+        "cancelled_at",
+      ]) {
+        await addColumn(
+          db,
+          "campaigns",
+          column,
+          "DATETIME(3) NULL DEFAULT NULL",
+          "datetime(3)",
+          "YES",
+          null,
+        );
+      }
+      await addColumn(
+        db,
+        "campaigns",
+        "last_transition_source",
+        "ENUM('manual','scheduler') NULL DEFAULT NULL",
+        "enum('manual','scheduler')",
+        "YES",
+        null,
+      );
+      await addColumn(
+        db,
+        "campaigns",
+        "last_transition_reason",
+        "VARCHAR(100) NULL DEFAULT NULL",
+        "varchar(100)",
+        "YES",
+        null,
+      );
+      await ensureIndex(db, "campaigns", "idx_campaign_due_start", [
+        "delivery_mode",
+        "status",
+        "start_datetime",
+      ]);
+      await ensureIndex(db, "campaigns", "idx_campaign_due_end", [
+        "delivery_mode",
+        "status",
+        "end_datetime",
+      ]);
+      await ensureIndex(
+        db,
+        "settings",
+        "setting_key",
+        ["setting_key"],
+        true,
+        false,
+      );
+    },
+  },
 ];
 
 async function main() {

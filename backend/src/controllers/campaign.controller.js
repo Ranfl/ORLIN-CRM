@@ -1,845 +1,228 @@
-const sequelize = require("../config/database");
-
+const { Op } = require("sequelize");
 const {
   Campaign,
   CampaignTarget,
   PromotionStrategy,
   AnalysisRun,
   Segment,
-  ClusterResult,
   Customer,
   User,
+  CampaignDeliveryLog,
 } = require("../models");
-
-const generateCampaignCode = require("../utils/campaignCode");
-
-const { CampaignDeliveryLog } = require("../models");
-
+const { campaignBody, STATES } = require("../utils/campaignPolicy");
 const {
-  simulateCampaignDelivery,
-  testCampaignDelivery,
-} = require("../services/campaignDelivery.service");
-
-const {
-  scheduleCampaign,
-  startCampaign,
-  completeCampaign,
-  cancelCampaign,
-} = require("../services/campaignLifecycle.service");
-
-// DELIVERY LOG LIST
-const getDeliveryLogs = async (
-    req,
+  id,
+  pagination,
+  option,
+  search,
+  dateFilters,
+} = require("../utils/coreValidation");
+const { startOfWibDay, endExclusiveWib } = require("../utils/businessDate");
+const S = require("../services/campaign.service"),
+  D = require("../services/campaignDelivery.service"),
+  L = require("../services/campaignLifecycle.service");
+const { deliveryReadiness } = require("../services/campaignReadiness.service");
+const handler = (fn) => async (req, res, next) => {
+  try {
+    await fn(req, res);
+  } catch (e) {
+    next(e);
+  }
+};
+const ok = (res, data, status = 200) =>
+  res.status(status).json({ success: true, data });
+const pageInfo = (count, page, limit) => ({
+  page,
+  limit,
+  totalData: count,
+  totalPages: Math.ceil(count / limit),
+});
+const includes = () => [
+  {
+    model: AnalysisRun,
+    as: "analysisRun",
+    attributes: ["id", "name", "referenceDate", "analysisMode"],
+  },
+  { model: Segment, as: "segment", attributes: ["id", "code", "name"] },
+  { model: PromotionStrategy, as: "promotionStrategy", required: false },
+  { model: User, as: "creator", attributes: ["id", "name", "username"] },
+];
+const createCampaign = handler(async (req, res) =>
+  ok(
     res,
-    next
-) => {
-
-    try {
-
-        const page =
-            Math.max(
-                parseInt(
-                    req.query.page
-                ) || 1,
-                1
-            );
-
-
-        const limit =
-            Math.min(
-                Math.max(
-                    parseInt(
-                        req.query.limit
-                    ) || 20,
-                    1
-                ),
-                100
-            );
-
-
-        const offset =
-            (
-                page - 1
-            ) * limit;
-
-
-        const where = {
-            campaignId:
-                req.params.id
-        };
-
-
-        if (
-            req.query.channel
-        ) {
-
-            where.channel =
-                req.query.channel;
-        }
-
-
-        if (
-            req.query.status
-        ) {
-
-            where.status =
-                req.query.status;
-        }
-
-
-        const {
-            count,
-            rows
-        } =
-            await CampaignDeliveryLog
-                .findAndCountAll({
-
-                    where,
-
-                    include: [
-                        {
-                            model:
-                                Customer,
-
-                            as:
-                                'customer',
-
-                            attributes: [
-                                'id',
-                                'customerCode',
-                                'name'
-                            ]
-                        }
-                    ],
-
-                    limit,
-
-                    offset,
-
-                    order: [
-                        [
-                            'id',
-                            'ASC'
-                        ]
-                    ]
-                });
-
-
-        return res.status(200).json({
-
-            success: true,
-
-            data: {
-
-                logs:
-                    rows,
-
-                pagination: {
-
-                    page,
-
-                    limit,
-
-                    totalData:
-                        count,
-
-                    totalPages:
-                        Math.ceil(
-                            count / limit
-                        )
-                }
-            }
-        });
-
-
-    } catch (error) {
-
-        next(error);
-    }
-};
-
-// CREATE CAMPAIGN
-const createCampaign = async (req, res, next) => {
-  try {
-    const {
-      campaignName,
-      analysisRunId,
-      segmentCode,
-      promotionStrategyId = null,
-
-      promotionType,
-      promotionValue = null,
-      promotionUnit = null,
-
-      offerDescription = null,
-
-      startDatetime,
-      endDatetime,
-
-      whatsappEnabled = false,
-      emailEnabled = false,
-
-      whatsappMessage = null,
-      emailSubject = null,
-      emailBody = null,
-
-      deliveryMode = "simulation",
-    } = req.body;
-
-    if (
-      !campaignName ||
-      !analysisRunId ||
-      !segmentCode ||
-      !promotionType ||
-      !startDatetime ||
-      !endDatetime
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: "Data campaign belum lengkap.",
-      });
-    }
-
-    const analysisRun = await AnalysisRun.findOne({
-      where: {
-        id: analysisRunId,
-        status: "completed",
+    { campaign: await S.createCampaign(campaignBody(req.body), req.user.id) },
+    201,
+  ),
+);
+const editCampaign = handler(async (req, res) =>
+  ok(res, {
+    campaign: await S.editCampaign(id(req.params.id), campaignBody(req.body)),
+  }),
+);
+const getCampaigns = handler(async (req, res) => {
+  const { page, limit, offset } = pagination(req.query, 20);
+  const status = option(req.query.status, [...STATES, "all"], "all", "Status");
+  const mode = option(
+    req.query.deliveryMode,
+    ["simulation", "test", "live", "all"],
+    "all",
+    "Delivery mode",
+  );
+  const keyword = search(req.query.search),
+    { startDate, endDate } = dateFilters(req.query);
+  const where = {
+    ...(status === "all" ? {} : { status }),
+    ...(mode === "all" ? {} : { deliveryMode: mode }),
+  };
+  if (keyword)
+    where[Op.or] = [
+      { campaignName: { [Op.like]: "%" + keyword + "%" } },
+      { campaignCode: { [Op.like]: "%" + keyword + "%" } },
+    ];
+  if (startDate) where.endDatetime = { [Op.gt]: startOfWibDay(startDate) };
+  if (endDate) where.startDatetime = { [Op.lt]: endExclusiveWib(endDate) };
+  const { count, rows } = await Campaign.findAndCountAll({
+    where,
+    include: includes(),
+    limit,
+    offset,
+    distinct: true,
+    order: [
+      ["created_at", "DESC"],
+      ["id", "DESC"],
+    ],
+  });
+  ok(res, { campaigns: rows, pagination: pageInfo(count, page, limit) });
+});
+const getCampaignById = handler(async (req, res) => {
+  const campaignId = id(req.params.id);
+  await S.getCampaign(campaignId);
+  const campaign = await Campaign.findByPk(campaignId, { include: includes() });
+  const targetCount = await CampaignTarget.count({ where: { campaignId } });
+  ok(res, {
+    campaign,
+    targetCount,
+    targetFrozen: targetCount > 0,
+    deliveryReadiness: deliveryReadiness(campaign),
+  });
+});
+const getReadiness = handler(async (req, res) =>
+  ok(res, deliveryReadiness(await S.getCampaign(id(req.params.id)))),
+);
+const previewTargets = handler(async (req, res) =>
+  ok(res, await S.previewTargets(id(req.params.id))),
+);
+const generateCampaignTargets = handler(async (req, res) => {
+  const r = await S.freezeTargets(id(req.params.id));
+  ok(res, r, r.alreadyFrozen ? 200 : 201);
+});
+const getTargets = handler(async (req, res) => {
+  const campaignId = id(req.params.id);
+  await S.getCampaign(campaignId);
+  const { page, limit, offset } = pagination(req.query, 20);
+  const { count, rows } = await CampaignTarget.findAndCountAll({
+    where: { campaignId },
+    include: [
+      {
+        model: Customer,
+        as: "customer",
+        attributes: ["id", "customerCode", "name", "isActive"],
       },
-    });
-
-    if (!analysisRun) {
-      return res.status(400).json({
-        success: false,
-        message: "Analysis run tidak valid atau belum completed.",
-      });
-    }
-
-    const segment = await Segment.findOne({
-      where: {
-        code: segmentCode,
-        isActive: true,
+    ],
+    limit,
+    offset,
+    order: [["id", "ASC"]],
+  });
+  ok(res, { targets: rows, pagination: pageInfo(count, page, limit) });
+});
+const simulateDelivery = handler(async (req, res) => {
+  const result = await D.simulateCampaignDelivery(id(req.params.id));
+  ok(res, result, result.alreadySimulated ? 200 : 201);
+});
+const testDelivery = handler(async () => D.testCampaignDelivery());
+const getDeliverySummary = handler(async (req, res) => {
+  const campaign = await S.getCampaign(id(req.params.id));
+  const logs = await CampaignDeliveryLog.findAll({
+    where: { campaignId: campaign.id },
+    attributes: ["channel", "status", "customerId"],
+  });
+  const summary = D.summarize(logs);
+  ok(res, {
+    campaign: {
+      id: campaign.id,
+      campaignCode: campaign.campaignCode,
+      campaignName: campaign.campaignName,
+      deliveryMode: campaign.deliveryMode,
+      status: campaign.status,
+    },
+    summary,
+    uniqueSimulatedTargets: new Set(
+      logs
+        .filter((l) => l.status === "simulated")
+        .map((l) => String(l.customerId)),
+    ).size,
+    countUnit: "channel_attempt",
+  });
+});
+const getDeliveryLogs = handler(async (req, res) => {
+  const campaignId = id(req.params.id);
+  await S.getCampaign(campaignId);
+  const { page, limit, offset } = pagination(req.query, 20);
+  const channel = option(
+    req.query.channel,
+    ["whatsapp", "email", "all"],
+    "all",
+    "Channel",
+  );
+  const status = option(
+    req.query.status,
+    ["pending", "simulated", "sent", "failed", "all"],
+    "all",
+    "Status",
+  );
+  const where = {
+    campaignId,
+    ...(channel === "all" ? {} : { channel }),
+    ...(status === "all" ? {} : { status }),
+  };
+  const { count, rows } = await CampaignDeliveryLog.findAndCountAll({
+    where,
+    include: [
+      {
+        model: Customer,
+        as: "customer",
+        attributes: ["id", "customerCode", "name"],
       },
-    });
-
-    if (!segment) {
-      return res.status(404).json({
-        success: false,
-        message: "Segment tidak ditemukan.",
-      });
-    }
-
-    let promotionStrategy = null;
-
-    if (promotionStrategyId) {
-      promotionStrategy = await PromotionStrategy.findOne({
-        where: {
-          id: promotionStrategyId,
-
-          segmentId: segment.id,
-
-          isActive: true,
-        },
-      });
-
-      if (!promotionStrategy) {
-        return res.status(400).json({
-          success: false,
-          message: "Strategi promosi tidak sesuai dengan segment.",
-        });
-      }
-    }
-
-    const start = new Date(startDatetime);
-
-    const end = new Date(endDatetime);
-
-    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
-      return res.status(400).json({
-        success: false,
-        message: "Tanggal campaign tidak valid.",
-      });
-    }
-
-    if (end <= start) {
-      return res.status(400).json({
-        success: false,
-        message: "End datetime harus setelah start datetime.",
-      });
-    }
-
-    if (
-      promotionUnit === "percent" &&
-      (Number(promotionValue) < 0 || Number(promotionValue) > 100)
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: "Persentase promosi harus antara 0 sampai 100.",
-      });
-    }
-
-    let campaignCode;
-    let exists = true;
-
-    while (exists) {
-      campaignCode = generateCampaignCode();
-
-      exists = await Campaign.findOne({
-        where: {
-          campaignCode,
-        },
-      });
-    }
-
-    const campaign = await Campaign.create({
-      campaignCode,
-
-      campaignName: campaignName.trim(),
-
-      analysisRunId: analysisRun.id,
-
-      segmentId: segment.id,
-
-      promotionStrategyId: promotionStrategy ? promotionStrategy.id : null,
-
-      promotionType,
-
-      promotionValue,
-
-      promotionUnit,
-
-      offerDescription,
-
-      startDatetime: start,
-
-      endDatetime: end,
-
-      whatsappEnabled: Boolean(whatsappEnabled),
-
-      emailEnabled: Boolean(emailEnabled),
-
-      whatsappMessage,
-
-      emailSubject,
-
-      emailBody,
-
-      deliveryMode,
-
-      status: "draft",
-
-      createdBy: req.user.id,
-    });
-
-    return res.status(201).json({
-      success: true,
-
-      message: "Campaign berhasil dibuat.",
-
-      data: {
-        campaign,
-      },
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-// GET CAMPAIGNS
-const getCampaigns = async (req, res, next) => {
-  try {
-    const campaigns = await Campaign.findAll({
-      include: [
-        {
-          model: AnalysisRun,
-
-          as: "analysisRun",
-
-          attributes: ["id", "name", "referenceDate"],
-        },
-
-        {
-          model: Segment,
-
-          as: "segment",
-
-          attributes: ["id", "code", "name"],
-        },
-
-        {
-          model: PromotionStrategy,
-
-          as: "promotionStrategy",
-
-          required: false,
-        },
-
-        {
-          model: User,
-
-          as: "creator",
-
-          attributes: ["id", "name", "username"],
-        },
-      ],
-
-      order: [["created_at", "DESC"]],
-    });
-
-    return res.status(200).json({
-      success: true,
-
-      data: {
-        campaigns,
-      },
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-// CAMPAIGN DETAIL
-const getCampaignById = async (req, res, next) => {
-  try {
-    const campaign = await Campaign.findByPk(req.params.id, {
-      include: [
-        {
-          model: AnalysisRun,
-
-          as: "analysisRun",
-        },
-
-        {
-          model: Segment,
-
-          as: "segment",
-        },
-
-        {
-          model: PromotionStrategy,
-
-          as: "promotionStrategy",
-        },
-      ],
-    });
-
-    if (!campaign) {
-      return res.status(404).json({
-        success: false,
-        message: "Campaign tidak ditemukan.",
-      });
-    }
-
-    const targetCount = await CampaignTarget.count({
-      where: {
-        campaignId: campaign.id,
-      },
-    });
-
-    return res.status(200).json({
-      success: true,
-
-      data: {
-        campaign,
-
-        targetCount,
-      },
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-// GENERATE / FREEZE TARGETS
-const generateCampaignTargets = async (req, res, next) => {
-  let dbTransaction;
-
-  try {
-    const campaign = await Campaign.findByPk(req.params.id);
-
-    if (!campaign) {
-      return res.status(404).json({
-        success: false,
-        message: "Campaign tidak ditemukan.",
-      });
-    }
-
-    if (campaign.status !== "draft") {
-      return res.status(400).json({
-        success: false,
-        message: "Target hanya dapat dibuat saat campaign masih draft.",
-      });
-    }
-
-    const existingTargets = await CampaignTarget.count({
-      where: {
-        campaignId: campaign.id,
-      },
-    });
-
-    if (existingTargets > 0) {
-      return res.status(409).json({
-        success: false,
-        message: "Target campaign sudah pernah dibuat dan telah dibekukan.",
-      });
-    }
-
-    const clusterResults = await ClusterResult.findAll({
-      where: {
-        analysisRunId: campaign.analysisRunId,
-
-        segmentId: campaign.segmentId,
-      },
-
-      attributes: ["customerId"],
-    });
-
-    if (clusterResults.length === 0) {
-      return res.status(400).json({
-        success: false,
-        message: "Tidak ada customer pada segment campaign tersebut.",
-      });
-    }
-
-    dbTransaction = await sequelize.transaction();
-
-    const targets = clusterResults.map((result) => ({
-      campaignId: campaign.id,
-
-      customerId: result.customerId,
-
-      segmentId: campaign.segmentId,
-
-      analysisRunId: campaign.analysisRunId,
-    }));
-
-    await CampaignTarget.bulkCreate(targets, {
-      transaction: dbTransaction,
-    });
-
-    await dbTransaction.commit();
-
-    return res.status(201).json({
-      success: true,
-
-      message: "Target campaign berhasil dibuat dan dibekukan.",
-
-      data: {
-        campaignId: campaign.id,
-
-        totalTargets: targets.length,
-      },
-    });
-  } catch (error) {
-    if (dbTransaction && !dbTransaction.finished) {
-      await dbTransaction.rollback();
-    }
-
-    next(error);
-  }
-};
-
-// SIMULATE DELIVERY
-const simulateDelivery = async (
-    req,
-    res,
-    next
-) => {
-
-    try {
-
-        const result =
-            await simulateCampaignDelivery(
-                req.params.id
-            );
-
-
-        return res.status(201).json({
-
-            success: true,
-
-            message:
-                'Simulasi delivery campaign berhasil.',
-
-            data:
-                result
-        });
-
-
-    } catch (error) {
-
-        if (
-            error.status
-        ) {
-
-            return res
-                .status(
-                    error.status
-                )
-                .json({
-                    success: false,
-                    message:
-                        error.message
-                });
-        }
-
-        next(error);
-    }
-};
-
-// DELIVERY SUMMARY
-const getDeliverySummary = async (
-    req,
-    res,
-    next
-) => {
-
-    try {
-
-        const campaign =
-            await Campaign.findByPk(
-                req.params.id
-            );
-
-
-        if (!campaign) {
-
-            return res.status(404).json({
-                success: false,
-                message:
-                    'Campaign tidak ditemukan.'
-            });
-        }
-
-
-        const logs =
-            await CampaignDeliveryLog.findAll({
-
-                where: {
-                    campaignId:
-                        campaign.id
-                },
-
-                attributes: [
-                    'channel',
-                    'status'
-                ]
-            });
-
-
-        const summary = {
-
-            total:
-                logs.length,
-
-            whatsapp: {
-                total: 0,
-                pending: 0,
-                simulated: 0,
-                sent: 0,
-                failed: 0
-            },
-
-            email: {
-                total: 0,
-                pending: 0,
-                simulated: 0,
-                sent: 0,
-                failed: 0
-            }
-        };
-
-
-        for (
-            const log
-            of logs
-        ) {
-
-            const channel =
-                summary[
-                    log.channel
-                ];
-
-
-            channel.total++;
-
-
-            if (
-                channel[
-                    log.status
-                ] !== undefined
-            ) {
-
-                channel[
-                    log.status
-                ]++;
-            }
-        }
-
-
-        return res.status(200).json({
-
-            success: true,
-
-            data: {
-
-                campaign: {
-                    id:
-                        campaign.id,
-
-                    campaignCode:
-                        campaign.campaignCode,
-
-                    campaignName:
-                        campaign.campaignName,
-
-                    deliveryMode:
-                        campaign.deliveryMode,
-
-                    status:
-                        campaign.status
-                },
-
-                summary
-            }
-        });
-
-
-    } catch (error) {
-
-        next(error);
-    }
-};
-
-// TEST DELIVERY
-const testDelivery = async (
-    req,
-    res,
-    next
-) => {
-
-    try {
-
-        const result =
-            await testCampaignDelivery(
-                req.params.id
-            );
-
-
-        return res.status(200).json({
-
-            success: true,
-
-            message:
-                'Test delivery campaign selesai.',
-
-            data:
-                result
-        });
-
-
-    } catch (error) {
-
-        if (
-            error.status
-        ) {
-
-            return res
-                .status(
-                    error.status
-                )
-                .json({
-
-                    success: false,
-
-                    message:
-                        error.message
-                });
-        }
-
-
-        next(error);
-    }
-};
-
-// CAMPAIGN LIFECYCLE
-const schedule = async (req, res, next) => {
-  try {
-    const data = await scheduleCampaign(
-      req.params.id
-    );
-
-    return res.status(200).json({
-      success: true,
-      message: "Campaign berhasil dijadwalkan.",
-      data,
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-
-const start = async (req, res, next) => {
-  try {
-    const data = await startCampaign(
-      req.params.id
-    );
-
-    return res.status(200).json({
-      success: true,
-      message: "Campaign berhasil dimulai.",
-      data,
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-
-const complete = async (req, res, next) => {
-  try {
-    const data = await completeCampaign(
-      req.params.id
-    );
-
-    return res.status(200).json({
-      success: true,
-      message: "Campaign berhasil diselesaikan.",
-      data,
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-
-const cancel = async (req, res, next) => {
-  try {
-    const data = await cancelCampaign(
-      req.params.id
-    );
-
-    return res.status(200).json({
-      success: true,
-      message: "Campaign berhasil dibatalkan.",
-      data,
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
+    ],
+    limit,
+    offset,
+    order: [["id", "ASC"]],
+  });
+  ok(res, { logs: rows, pagination: pageInfo(count, page, limit) });
+});
 module.exports = {
   createCampaign,
+  editCampaign,
   getCampaigns,
   getCampaignById,
+  getReadiness,
+  previewTargets,
   generateCampaignTargets,
+  getTargets,
   simulateDelivery,
-  testDelivery,
   getDeliverySummary,
   getDeliveryLogs,
-  schedule,
-  start,
-  complete,
-  cancel,
+  testDelivery,
+  schedule: handler(async (req, res) =>
+    ok(res, await L.transition(id(req.params.id), "schedule")),
+  ),
+  start: handler(async (req, res) =>
+    ok(res, await L.transition(id(req.params.id), "start")),
+  ),
+  complete: handler(async (req, res) =>
+    ok(res, await L.transition(id(req.params.id), "complete")),
+  ),
+  cancel: handler(async (req, res) =>
+    ok(res, await L.transition(id(req.params.id), "cancel")),
+  ),
 };
