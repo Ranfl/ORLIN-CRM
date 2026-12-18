@@ -18,6 +18,7 @@ const crmInsightRoutes = require("./routes/crmInsight.routes");
 const dashboardRoutes = require("./routes/dashboard.routes");
 const reportRoutes = require("./routes/report.routes");
 const aiAdvisorRoutes = require("./routes/aiAdvisor.routes");
+const userRoutes = require("./routes/user.routes");
 
 // MIDDLEWARE
 const { authenticate, authorize } = require("./middleware/auth.middleware");
@@ -159,6 +160,8 @@ app.post(
 app.use("/api", healthRoutes);
 
 app.use("/api/auth", authRoutes);
+
+app.use("/api/users", userRoutes);
 
 app.use("/api/customers", customerRoutes);
 

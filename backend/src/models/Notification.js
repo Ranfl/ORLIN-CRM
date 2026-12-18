@@ -57,6 +57,12 @@ const Notification = sequelize.define(
       field: "reference_id",
     },
 
+    dedupeKey: {
+      type: DataTypes.STRING(191),
+      allowNull: true,
+      field: "dedupe_key",
+    },
+
     isRead: {
       type: DataTypes.BOOLEAN,
 
@@ -68,11 +74,11 @@ const Notification = sequelize.define(
     },
 
     createdAt: {
-  type: DataTypes.DATE,
-  allowNull: false,
-  defaultValue: DataTypes.NOW,
-  field: "created_at",
-},
+      type: DataTypes.DATE,
+      allowNull: false,
+      defaultValue: DataTypes.NOW,
+      field: "created_at",
+    },
 
     readAt: {
       type: DataTypes.DATE,

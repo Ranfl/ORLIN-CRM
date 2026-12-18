@@ -1,59 +1,39 @@
 require("dotenv").config();
-
-const bcrypt = require("bcryptjs");
-
 const sequelize = require("../src/config/database");
-
 const User = require("../src/models/User");
+const { hashPassword } = require("../src/utils/account");
 
-const createOwner = async () => {
+async function main() {
   try {
     await sequelize.authenticate();
-
-    const username = "owner";
-
-    const existingUser = await User.findOne({
-      where: {
-        username,
-      },
-    });
-
-    if (existingUser) {
-      console.log("Owner sudah tersedia.");
-
-      process.exit(0);
+    const existing = await User.findOne({ where: { role: "owner" }, attributes: ["id"] });
+    if (existing) {
+      console.log("Owner sudah tersedia. Tidak ada data atau password yang diubah.");
+      return;
     }
-
-    const password = "Orlin123!";
-
-    const passwordHash = await bcrypt.hash(password, 12);
-
-    const user = await User.create({
+    const password = process.env.OWNER_BOOTSTRAP_PASSWORD;
+    if (!password) {
+      console.error("OWNER_BOOTSTRAP_PASSWORD wajib tersedia untuk bootstrap pertama.");
+      process.exitCode = 1;
+      return;
+    }
+    await User.create({
       name: "Owner ORLIN",
-
-      username,
-
+      username: "owner",
       email: null,
-
-      passwordHash,
-
+      passwordHash: await hashPassword(password),
       role: "owner",
-
       isActive: true,
-    });
-
-    console.log("✅ Owner berhasil dibuat.");
-
-    console.log(`Username : ${user.username}`);
-
-    console.log(`Password : ${password}`);
-
-    process.exit(0);
+      mustChangePassword: true,
+    }, { logging: false });
+    console.log("Owner berhasil dibuat. Login dengan password bootstrap dan ganti password.");
   } catch (error) {
-    console.error(error);
-
-    process.exit(1);
+    console.error("Bootstrap owner gagal:", error.name);
+    if (error.status === 400) console.error(error.message);
+    process.exitCode = 1;
+  } finally {
+    await sequelize.close();
   }
-};
+}
 
-createOwner();
+main();

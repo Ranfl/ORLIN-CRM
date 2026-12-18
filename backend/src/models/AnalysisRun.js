@@ -90,6 +90,12 @@ const AnalysisRun = sequelize.define(
       field: "error_message",
     },
 
+    completedAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      field: "completed_at",
+    },
+
     createdBy: {
       type: DataTypes.BIGINT.UNSIGNED,
       allowNull: true,

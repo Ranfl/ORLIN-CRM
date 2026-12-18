@@ -42,6 +42,30 @@ const Transaction = sequelize.define(
       defaultValue: "manual",
     },
 
+    status: {
+      type: DataTypes.ENUM("completed", "cancelled"),
+      allowNull: false,
+      defaultValue: "completed",
+    },
+
+    cancelledAt: {
+      type: DataTypes.DATE,
+      allowNull: true,
+      field: "cancelled_at",
+    },
+
+    cancelledBy: {
+      type: DataTypes.BIGINT.UNSIGNED,
+      allowNull: true,
+      field: "cancelled_by",
+    },
+
+    cancellationReason: {
+      type: DataTypes.STRING(255),
+      allowNull: true,
+      field: "cancellation_reason",
+    },
+
     createdBy: {
       type: DataTypes.BIGINT.UNSIGNED,
       allowNull: true,

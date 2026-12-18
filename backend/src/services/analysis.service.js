@@ -182,6 +182,7 @@ const runRfmAnalysis = async ({
           modelVersion: mlResult.model_version,
 
           status: "completed",
+          completedAt: new Date(),
 
           errorMessage: null,
         },

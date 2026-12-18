@@ -39,6 +39,13 @@ const User = sequelize.define(
       defaultValue: "staff",
     },
 
+    mustChangePassword: {
+      type: DataTypes.BOOLEAN,
+      allowNull: false,
+      defaultValue: true,
+      field: "must_change_password",
+    },
+
     isActive: {
       type: DataTypes.BOOLEAN,
       allowNull: false,
