@@ -1,266 +1,132 @@
 const { Op } = require("sequelize");
-
+const sequelize = require("../config/database");
 const Customer = require("../models/Customer");
+const { httpError } = require("../utils/account");
+const { pagination, search, option } = require("../utils/coreValidation");
+const { randomCode, retryCode } = require("../utils/coreCodes");
 
-const generateCustomerCode = require("../utils/customerCode");
-
-// GET ALL CUSTOMERS
 const getCustomers = async (req, res, next) => {
   try {
-    const page = Math.max(parseInt(req.query.page) || 1, 1);
-
-    const limit = Math.min(Math.max(parseInt(req.query.limit) || 10, 1), 100);
-
-    const offset = (page - 1) * limit;
-
-    const search = req.query.search?.trim() || "";
-
-    const status = req.query.status || "active";
-
+    const { page, limit, offset } = pagination(req.query);
+    const keyword = search(req.query.search);
+    const status = option(
+      req.query.status,
+      ["active", "inactive", "all"],
+      "active",
+      "Status",
+    );
     const where = {};
-
-    if (status === "active") {
-      where.isActive = true;
-    }
-
-    if (status === "inactive") {
-      where.isActive = false;
-    }
-
-    if (search) {
-      where[Op.or] = [
-        {
-          customerCode: {
-            [Op.like]: `%${search}%`,
-          },
-        },
-
-        {
-          name: {
-            [Op.like]: `%${search}%`,
-          },
-        },
-
-        {
-          whatsapp: {
-            [Op.like]: `%${search}%`,
-          },
-        },
-
-        {
-          email: {
-            [Op.like]: `%${search}%`,
-          },
-        },
-      ];
-    }
-
+    if (status !== "all") where.isActive = status === "active";
+    if (keyword)
+      where[Op.or] = ["customerCode", "name", "whatsapp", "email"].map(
+        (key) => ({ [key]: { [Op.like]: "%" + keyword + "%" } }),
+      );
     const { count, rows } = await Customer.findAndCountAll({
       where,
-
       limit,
-
       offset,
-
-      order: [["created_at", "DESC"]],
+      order: [
+        ["created_at", "DESC"],
+        ["id", "DESC"],
+      ],
     });
-
-    const totalPages = Math.ceil(count / limit);
-
-    return res.status(200).json({
+    return res.json({
       success: true,
-
       data: {
         customers: rows,
-
         pagination: {
           page,
           limit,
           totalData: count,
-          totalPages,
+          totalPages: Math.ceil(count / limit),
         },
       },
     });
-  } catch (error) {
-    next(error);
+  } catch (err) {
+    return next(err);
   }
 };
-
-// GET CUSTOMER DETAIL
+async function findCustomer(id, options = {}) {
+  const customer = await Customer.findByPk(id, options);
+  if (!customer) throw httpError(404, "Pelanggan tidak ditemukan.");
+  return customer;
+}
 const getCustomerById = async (req, res, next) => {
   try {
-    const customer = await Customer.findByPk(req.params.id);
-
-    if (!customer) {
-      return res.status(404).json({
-        success: false,
-        message: "Pelanggan tidak ditemukan",
-      });
-    }
-
-    return res.status(200).json({
+    return res.json({
       success: true,
-      data: {
-        customer,
-      },
+      data: { customer: await findCustomer(req.validatedId) },
     });
-  } catch (error) {
-    next(error);
+  } catch (err) {
+    return next(err);
   }
 };
-
-// CREATE CUSTOMER
 const createCustomer = async (req, res, next) => {
   try {
-    const { name, whatsapp, email } = req.body;
-
-    let customerCode;
-
-    let exists = true;
-
-    while (exists) {
-      customerCode = generateCustomerCode();
-
-      exists = await Customer.findOne({
-        where: {
-          customerCode,
-        },
+    // Contacts are deliberately non-unique: historical dummy contacts may be shared.
+    const customer = await retryCode(
+      () =>
+        Customer.create({
+          ...req.validatedBody,
+          customerCode: randomCode("CUS"),
+          isActive: true,
+        }),
+      ["customerCode", "customer_code"],
+    );
+    return res
+      .status(201)
+      .json({
+        success: true,
+        message: "Pelanggan berhasil ditambahkan",
+        data: { customer },
       });
-    }
-
-    const customer = await Customer.create({
-      customerCode,
-
-      name: name.trim(),
-
-      whatsapp: whatsapp?.trim() || null,
-
-      email: email || null,
-
-      isActive: true,
-    });
-
-    return res.status(201).json({
-      success: true,
-
-      message: "Pelanggan berhasil ditambahkan",
-
-      data: {
-        customer,
-      },
-    });
-  } catch (error) {
-    next(error);
+  } catch (err) {
+    return next(err);
   }
 };
-
-// UPDATE CUSTOMER
 const updateCustomer = async (req, res, next) => {
   try {
-    const customer = await Customer.findByPk(req.params.id);
-
-    if (!customer) {
-      return res.status(404).json({
-        success: false,
-        message: "Pelanggan tidak ditemukan",
+    const customer = await sequelize.transaction(async (transaction) => {
+      const row = await findCustomer(req.validatedId, {
+        transaction,
+        lock: transaction.LOCK.UPDATE,
       });
-    }
-
-    const { name, whatsapp, email } = req.body;
-
-    await customer.update({
-      name: name.trim(),
-
-      whatsapp: whatsapp?.trim() || null,
-
-      email: email || null,
+      return row.update(req.validatedBody, { transaction });
     });
-
-    return res.status(200).json({
+    return res.json({
       success: true,
-
       message: "Data pelanggan berhasil diperbarui",
-
-      data: {
-        customer,
-      },
+      data: { customer },
     });
-  } catch (error) {
-    next(error);
+  } catch (err) {
+    return next(err);
   }
 };
-
-// DEACTIVATE CUSTOMER
-const deactivateCustomer = async (req, res, next) => {
+const setActive = (isActive) => async (req, res, next) => {
   try {
-    const customer = await Customer.findByPk(req.params.id);
-
-    if (!customer) {
-      return res.status(404).json({
-        success: false,
-        message: "Pelanggan tidak ditemukan",
+    const customer = await sequelize.transaction(async (transaction) => {
+      const row = await findCustomer(req.validatedId, {
+        transaction,
+        lock: transaction.LOCK.UPDATE,
       });
-    }
-
-    if (!customer.isActive) {
-      return res.status(400).json({
-        success: false,
-        message: "Pelanggan sudah tidak aktif",
-      });
-    }
-
-    await customer.update({
-      isActive: false,
+      if (row.isActive !== isActive)
+        await row.update({ isActive }, { transaction });
+      return row;
     });
-
-    return res.status(200).json({
+    return res.json({
       success: true,
-
-      message: "Pelanggan berhasil dinonaktifkan",
+      message: isActive ? "Pelanggan aktif" : "Pelanggan dinonaktifkan",
+      data: { customer },
     });
-  } catch (error) {
-    next(error);
+  } catch (err) {
+    return next(err);
   }
 };
-
-// REACTIVATE CUSTOMER
-const reactivateCustomer = async (req, res, next) => {
-  try {
-    const customer = await Customer.findByPk(req.params.id);
-
-    if (!customer) {
-      return res.status(404).json({
-        success: false,
-        message: "Pelanggan tidak ditemukan",
-      });
-    }
-
-    if (customer.isActive) {
-      return res.status(400).json({
-        success: false,
-        message: "Pelanggan sudah aktif",
-      });
-    }
-
-    await customer.update({
-      isActive: true,
-    });
-
-    return res.status(200).json({
-      success: true,
-
-      message: "Pelanggan berhasil diaktifkan kembali",
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
 module.exports = {
   getCustomers,
   getCustomerById,
   createCustomer,
   updateCustomer,
-  deactivateCustomer,
-  reactivateCustomer,
+  deactivateCustomer: setActive(false),
+  reactivateCustomer: setActive(true),
 };

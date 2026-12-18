@@ -90,6 +90,31 @@ const AnalysisRun = sequelize.define(
       field: "error_message",
     },
 
+    analysisMode: {
+      type: DataTypes.ENUM("legacy", "baseline", "operational", "custom"),
+      allowNull: false,
+      defaultValue: "legacy",
+      field: "analysis_mode",
+    },
+
+    inputTransactionCount: {
+      type: DataTypes.INTEGER.UNSIGNED,
+      allowNull: true,
+      field: "input_transaction_count",
+    },
+
+    inputSha256: {
+      type: DataTypes.CHAR(64),
+      allowNull: true,
+      field: "input_sha256",
+    },
+
+    artifactSha256: {
+      type: DataTypes.CHAR(64),
+      allowNull: true,
+      field: "artifact_sha256",
+    },
+
     completedAt: {
       type: DataTypes.DATE,
       allowNull: true,

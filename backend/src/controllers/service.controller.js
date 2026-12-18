@@ -1,261 +1,124 @@
-const { Op } = require("sequelize");
-
+const { Op, UniqueConstraintError } = require("sequelize");
+const sequelize = require("../config/database");
 const Service = require("../models/Service");
+const { httpError } = require("../utils/account");
+const { search, option } = require("../utils/coreValidation");
+const { randomCode, retryCode } = require("../utils/coreCodes");
 
-const generateServiceCode = require("../utils/serviceCode");
-
-// GET ALL SERVICES
 const getServices = async (req, res, next) => {
   try {
-    const search = req.query.search?.trim() || "";
-
-    const status = req.query.status || "active";
-
+    const keyword = search(req.query.search);
+    const status = option(
+      req.query.status,
+      ["active", "inactive", "all"],
+      "active",
+      "Status",
+    );
     const where = {};
-
-    if (status === "active") {
-      where.isActive = true;
-    }
-
-    if (status === "inactive") {
-      where.isActive = false;
-    }
-
-    if (search) {
-      where[Op.or] = [
-        {
-          serviceCode: {
-            [Op.like]: `%${search}%`,
-          },
-        },
-
-        {
-          serviceName: {
-            [Op.like]: `%${search}%`,
-          },
-        },
-      ];
-    }
-
+    if (status !== "all") where.isActive = status === "active";
+    if (keyword)
+      where[Op.or] = ["serviceCode", "serviceName"].map((key) => ({
+        [key]: { [Op.like]: "%" + keyword + "%" },
+      }));
     const services = await Service.findAll({
       where,
-
-      order: [["service_name", "ASC"]],
+      order: [
+        ["service_name", "ASC"],
+        ["id", "ASC"],
+      ],
     });
-
-    return res.status(200).json({
-      success: true,
-
-      data: {
-        services,
-      },
-    });
-  } catch (error) {
-    next(error);
+    return res.json({ success: true, data: { services } });
+  } catch (err) {
+    return next(err);
   }
 };
-
-// GET SERVICE DETAIL
+async function findService(id, options = {}) {
+  const service = await Service.findByPk(id, options);
+  if (!service) throw httpError(404, "Layanan tidak ditemukan.");
+  return service;
+}
+const onError = (err, next) =>
+  next(
+    err instanceof UniqueConstraintError
+      ? httpError(409, "Nama layanan sudah digunakan.")
+      : err,
+  );
 const getServiceById = async (req, res, next) => {
   try {
-    const service = await Service.findByPk(req.params.id);
-
-    if (!service) {
-      return res.status(404).json({
-        success: false,
-        message: "Layanan tidak ditemukan",
-      });
-    }
-
-    return res.status(200).json({
+    return res.json({
       success: true,
-
-      data: {
-        service,
-      },
+      data: { service: await findService(req.validatedId) },
     });
-  } catch (error) {
-    next(error);
+  } catch (err) {
+    return next(err);
   }
 };
-
-// CREATE SERVICE
 const createService = async (req, res, next) => {
   try {
-    const { serviceName, price } = req.body;
-
-    const duplicateName = await Service.findOne({
-      where: {
-        serviceName: serviceName.trim(),
-      },
-    });
-
-    if (duplicateName) {
-      return res.status(409).json({
-        success: false,
-        message: "Nama layanan sudah tersedia",
+    const service = await retryCode(
+      () =>
+        Service.create({
+          ...req.validatedBody,
+          serviceCode: randomCode("SRV"),
+          isActive: true,
+        }),
+      ["serviceCode", "service_code"],
+    );
+    return res
+      .status(201)
+      .json({
+        success: true,
+        message: "Layanan berhasil ditambahkan",
+        data: { service },
       });
-    }
-
-    let serviceCode;
-    let exists = true;
-
-    while (exists) {
-      serviceCode = generateServiceCode();
-
-      exists = await Service.findOne({
-        where: {
-          serviceCode,
-        },
-      });
-    }
-
-    const service = await Service.create({
-      serviceCode,
-
-      serviceName: serviceName.trim(),
-
-      price,
-
-      isActive: true,
-    });
-
-    return res.status(201).json({
-      success: true,
-
-      message: "Layanan berhasil ditambahkan",
-
-      data: {
-        service,
-      },
-    });
-  } catch (error) {
-    next(error);
+  } catch (err) {
+    return onError(err, next);
   }
 };
-
-// UPDATE SERVICE
 const updateService = async (req, res, next) => {
   try {
-    const service = await Service.findByPk(req.params.id);
-
-    if (!service) {
-      return res.status(404).json({
-        success: false,
-        message: "Layanan tidak ditemukan",
+    const service = await sequelize.transaction(async (transaction) => {
+      const row = await findService(req.validatedId, {
+        transaction,
+        lock: transaction.LOCK.UPDATE,
       });
-    }
-
-    const { serviceName, price } = req.body;
-
-    const duplicateName = await Service.findOne({
-      where: {
-        serviceName: serviceName.trim(),
-
-        id: {
-          [Op.ne]: service.id,
-        },
-      },
+      // Master price edits never update transaction_details.unit_price.
+      return row.update(req.validatedBody, { transaction });
     });
-
-    if (duplicateName) {
-      return res.status(409).json({
-        success: false,
-        message: "Nama layanan sudah digunakan",
-      });
-    }
-
-    await service.update({
-      serviceName: serviceName.trim(),
-
-      price,
-    });
-
-    return res.status(200).json({
+    return res.json({
       success: true,
-
       message: "Layanan berhasil diperbarui",
-
-      data: {
-        service,
-      },
+      data: { service },
     });
-  } catch (error) {
-    next(error);
+  } catch (err) {
+    return onError(err, next);
   }
 };
-
-// DEACTIVATE SERVICE
-const deactivateService = async (req, res, next) => {
+const setActive = (isActive) => async (req, res, next) => {
   try {
-    const service = await Service.findByPk(req.params.id);
-
-    if (!service) {
-      return res.status(404).json({
-        success: false,
-        message: "Layanan tidak ditemukan",
+    const service = await sequelize.transaction(async (transaction) => {
+      const row = await findService(req.validatedId, {
+        transaction,
+        lock: transaction.LOCK.UPDATE,
       });
-    }
-
-    if (!service.isActive) {
-      return res.status(400).json({
-        success: false,
-        message: "Layanan sudah tidak aktif",
-      });
-    }
-
-    await service.update({
-      isActive: false,
+      if (row.isActive !== isActive)
+        await row.update({ isActive }, { transaction });
+      return row;
     });
-
-    return res.status(200).json({
+    return res.json({
       success: true,
-
-      message: "Layanan berhasil dinonaktifkan",
+      message: isActive ? "Layanan aktif" : "Layanan dinonaktifkan",
+      data: { service },
     });
-  } catch (error) {
-    next(error);
+  } catch (err) {
+    return next(err);
   }
 };
-
-// REACTIVATE SERVICE
-const reactivateService = async (req, res, next) => {
-  try {
-    const service = await Service.findByPk(req.params.id);
-
-    if (!service) {
-      return res.status(404).json({
-        success: false,
-        message: "Layanan tidak ditemukan",
-      });
-    }
-
-    if (service.isActive) {
-      return res.status(400).json({
-        success: false,
-        message: "Layanan sudah aktif",
-      });
-    }
-
-    await service.update({
-      isActive: true,
-    });
-
-    return res.status(200).json({
-      success: true,
-
-      message: "Layanan berhasil diaktifkan kembali",
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
 module.exports = {
   getServices,
   getServiceById,
   createService,
   updateService,
-  deactivateService,
-  reactivateService,
+  deactivateService: setActive(false),
+  reactivateService: setActive(true),
 };

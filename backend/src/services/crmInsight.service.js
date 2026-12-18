@@ -20,6 +20,9 @@ const getAnalysisRun = async (analysisRunId) => {
         reference_date,
         total_customers,
         status,
+        analysis_mode,
+        model_version,
+        artifact_sha256,
         created_at
       FROM analysis_runs
       WHERE id = :analysisRunId
@@ -101,7 +104,7 @@ const getSegmentDistribution = async (analysisRunId) => {
 };
 
 // TOP SERVICE
-const getTopService = async (startDate, endDate) => {
+const getTopService = async (startDate, endDate, baseline = false) => {
   const rows = await sequelize.query(
     `
       SELECT
@@ -123,7 +126,7 @@ const getTopService = async (startDate, endDate) => {
       FROM transaction_details td
 
       INNER JOIN transactions t
-        ON td.transaction_id = t.id
+        ON td.transaction_id = t.id AND t.status = 'completed'
 
       INNER JOIN services s
         ON td.service_id = s.id
@@ -132,6 +135,7 @@ const getTopService = async (startDate, endDate) => {
         t.transaction_date
         BETWEEN :startDate
         AND :endDate
+        AND (:baseline = 0 OR t.source = 'historical_import')
 
       GROUP BY
         s.id,
@@ -149,6 +153,7 @@ const getTopService = async (startDate, endDate) => {
         startDate: `${startDate} 00:00:00`,
 
         endDate: `${endDate} 23:59:59`,
+        baseline: baseline ? 1 : 0,
       },
 
       type: QueryTypes.SELECT,
@@ -176,6 +181,11 @@ const getTopService = async (startDate, endDate) => {
 
 // PREVIOUS COMPLETED ANALYSIS
 const getPreviousAnalysis = async (currentAnalysis) => {
+  if (
+    currentAnalysis.analysis_mode !== "operational" ||
+    !currentAnalysis.artifact_sha256
+  )
+    return null;
   const rows = await sequelize.query(
     `
       SELECT
@@ -189,16 +199,21 @@ const getPreviousAnalysis = async (currentAnalysis) => {
       WHERE
         status = 'completed'
         AND id <> :currentId
-        AND created_at < :createdAt
+        AND analysis_mode = 'operational'
+        AND artifact_sha256 = :artifact
+        AND model_version = :model
+        AND reference_date < :ref
       ORDER BY
-        created_at DESC
+        reference_date DESC, created_at DESC, id DESC
       LIMIT 1
       `,
     {
       replacements: {
         currentId: currentAnalysis.id,
 
-        createdAt: currentAnalysis.created_at,
+        artifact: currentAnalysis.artifact_sha256,
+        model: currentAnalysis.model_version,
+        ref: currentAnalysis.reference_date,
       },
 
       type: QueryTypes.SELECT,
@@ -242,6 +257,10 @@ const buildCRMInsightSnapshot = async (analysisRunId) => {
   const topService = await getTopService(
     analysis.start_date,
     analysis.end_date,
+    analysis.analysis_mode === "baseline" ||
+      (Number(analysis.id) === 4 &&
+        analysis.start_date === "2023-07-01" &&
+        analysis.end_date === "2026-06-30"),
   );
 
   const previousAnalysis = await getPreviousAnalysis(analysis);
@@ -377,6 +396,8 @@ const buildCRMInsightSnapshot = async (analysisRunId) => {
     segmentChanges,
 
     topService,
+
+    topServiceSource: "current_completed_transactions_in_analysis_period",
 
     insights,
   };

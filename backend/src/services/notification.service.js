@@ -86,89 +86,41 @@ const notificationExists = async ({
 };
 
 // WEEKLY NEW CUSTOMER NOTIFICATION
-const generateWeeklyNewCustomerNotification =
-  async ({
-    weekStart,
-  }) => {
+const generateWeeklyNewCustomerNotification = async ({ weekStart }) => {
+  if (!weekStart) {
+    const error = new Error("weekStart wajib diisi dengan format YYYY-MM-DD.");
 
-    if (!weekStart) {
+    error.status = 400;
 
-      const error =
-        new Error(
-          "weekStart wajib diisi dengan format YYYY-MM-DD."
-        );
+    throw error;
+  }
 
-      error.status = 400;
+  const pattern = /^\d{4}-\d{2}-\d{2}$/;
 
-      throw error;
-    }
+  if (!pattern.test(weekStart)) {
+    const error = new Error("Format weekStart harus YYYY-MM-DD.");
 
-    const pattern =
-      /^\d{4}-\d{2}-\d{2}$/;
+    error.status = 400;
 
+    throw error;
+  }
 
-    if (!pattern.test(weekStart)) {
+  const startDate = new Date(`${weekStart}T00:00:00+07:00`);
 
-      const error =
-        new Error(
-          "Format weekStart harus YYYY-MM-DD."
-        );
+  if (Number.isNaN(startDate.getTime())) {
+    const error = new Error("Tanggal weekStart tidak valid.");
 
-      error.status = 400;
+    error.status = 400;
 
-      throw error;
-    }
+    throw error;
+  }
 
+  const endDate = new Date(startDate.getTime() + 7 * 24 * 60 * 60 * 1000 - 1);
 
-    const startDate =
-      new Date(
-        `${weekStart}T00:00:00+07:00`
-      );
+  const referenceId = Number(weekStart.replace(/-/g, ""));
 
-
-    if (
-      Number.isNaN(
-        startDate.getTime()
-      )
-    ) {
-
-      const error =
-        new Error(
-          "Tanggal weekStart tidak valid."
-        );
-
-      error.status = 400;
-
-      throw error;
-    }
-
-    const endDate =
-      new Date(
-        startDate.getTime()
-        +
-        (
-          7 *
-          24 *
-          60 *
-          60 *
-          1000
-        )
-        -
-        1
-      );
-
-
-    const referenceId =
-      Number(
-        weekStart.replace(
-          /-/g,
-          ""
-        )
-      );
-
-    const result =
-      await sequelize.query(
-        `
+  const result = await sequelize.query(
+    `
         SELECT
           COUNT(*) AS total
         FROM (
@@ -177,6 +129,7 @@ const generateWeeklyNewCustomerNotification =
             MIN(transaction_date)
               AS first_transaction_date
           FROM transactions
+        WHERE status = 'completed'
           GROUP BY customer_id
           HAVING
             MIN(transaction_date)
@@ -184,135 +137,91 @@ const generateWeeklyNewCustomerNotification =
               AND :endDate
         ) AS first_visits
         `,
-        {
-          replacements: {
-            startDate,
-            endDate,
-          },
+    {
+      replacements: {
+        startDate,
+        endDate,
+      },
 
-          type:
-            QueryTypes.SELECT,
-        }
-      );
+      type: QueryTypes.SELECT,
+    },
+  );
 
+  const totalNewCustomers = Number(result[0]?.total || 0);
 
-    const totalNewCustomers =
-      Number(
-        result[0]?.total || 0
-      );
+  // Active users
+  const users = await User.findAll({
+    where: {
+      isActive: true,
+    },
 
-    // Active users
-    const users =
-      await User.findAll({
+    attributes: ["id"],
+  });
 
-        where: {
-          isActive:
-            true,
-        },
+  let created = 0;
+  let skipped = 0;
 
-        attributes: [
-          "id",
-        ],
-      });
+  for (const user of users) {
+    // Prevent duplicate per minggu/user
+    const exists = await Notification.findOne({
+      where: {
+        userId: user.id,
 
+        notificationType: "weekly_new_customer",
 
-    let created = 0;
-    let skipped = 0;
-
-
-    for (
-      const user
-      of users
-    ) {
-
-      // Prevent duplicate per minggu/user
-      const exists =
-        await Notification.findOne({
-
-          where: {
-
-            userId:
-              user.id,
-
-            notificationType:
-              "weekly_new_customer",
-
-            referenceType:
-              "weekly_customer_summary",
-
-            referenceId,
-          },
-        });
-
-
-      if (exists) {
-
-        skipped++;
-
-        continue;
-      }
-
-
-      await Notification.create({
-
-        userId:
-          user.id,
-
-        notificationType:
-          "weekly_new_customer",
-
-        title:
-          "Customer Baru Mingguan",
-
-        message:
-          totalNewCustomers > 0
-            ?
-            `${totalNewCustomers} customer baru melakukan transaksi pertama pada minggu ini.`
-            :
-            "Tidak ada customer baru yang melakukan transaksi pertama pada minggu ini.",
-
-        referenceType:
-          "weekly_customer_summary",
+        referenceType: "weekly_customer_summary",
 
         referenceId,
+      },
+    });
 
-        isRead:
-          false,
+    if (exists) {
+      skipped++;
 
-        readAt:
-          null,
-      });
-
-
-      created++;
+      continue;
     }
 
+    await Notification.create({
+      userId: user.id,
 
-    return {
+      notificationType: "weekly_new_customer",
 
-      period: {
+      title: "Customer Baru Mingguan",
 
-        weekStart,
+      message:
+        totalNewCustomers > 0
+          ? `${totalNewCustomers} customer baru melakukan transaksi pertama pada minggu ini.`
+          : "Tidak ada customer baru yang melakukan transaksi pertama pada minggu ini.",
 
-        weekEnd:
-          endDate
-            .toLocaleDateString(
-              "en-CA",
-              {
-                timeZone:
-                  "Asia/Jakarta",
-              }
-            ),
-      },
+      referenceType: "weekly_customer_summary",
 
-      totalNewCustomers,
+      referenceId,
 
-      notification: {
-        created,
-        skipped,
-      },
-    };
+      isRead: false,
+
+      readAt: null,
+    });
+
+    created++;
+  }
+
+  return {
+    period: {
+      weekStart,
+
+      weekEnd: endDate.toLocaleDateString("en-CA", {
+        timeZone: "Asia/Jakarta",
+      }),
+    },
+
+    totalNewCustomers,
+
+    notification: {
+      created,
+      skipped,
+    },
   };
+};
 
 module.exports = {
   createNotification,

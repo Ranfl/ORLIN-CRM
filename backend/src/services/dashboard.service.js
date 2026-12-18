@@ -19,42 +19,22 @@ const getTrendStartDate = (referenceDate) => {
   const date = new Date(`${referenceDate}T00:00:00Z`);
 
   // mundur 11 bulan supaya total trend 12 bulan
-  date.setUTCMonth(date.getUTCMonth() - 11);
-
   date.setUTCDate(1);
+  date.setUTCMonth(date.getUTCMonth() - 11);
 
   return formatDateUTC(date);
 };
 
 // RESOLVE REFERENCE DATE
+const { dateOnly, formatWib } = require("../utils/businessDate");
+const { httpError } = require("../utils/account");
 const resolveReferenceDate = async (requestedReferenceDate = null) => {
-  if (requestedReferenceDate) {
-    return requestedReferenceDate;
-  }
-
-  const rows = await sequelize.query(
-    `
-        SELECT
-          DATE_FORMAT(
-            MAX(transaction_date),
-            '%Y-%m-%d'
-          ) AS referenceDate
-        FROM transactions
-        `,
-    {
-      type: QueryTypes.SELECT,
-    },
-  );
-
-  if (!rows[0]?.referenceDate) {
-    const error = new Error("Belum ada transaksi untuk membentuk dashboard.");
-
-    error.status = 400;
-
-    throw error;
-  }
-
-  return rows[0].referenceDate;
+  const today = formatWib();
+  const referenceDate =
+    requestedReferenceDate === null ? today : dateOnly(requestedReferenceDate);
+  if (referenceDate > today)
+    throw httpError(400, "Reference date tidak boleh di masa depan.");
+  return referenceDate;
 };
 
 // MAIN KPI
@@ -97,8 +77,10 @@ const getMainKPI = async ({ weekStart, referenceDate }) => {
         ) AS averageTransactionValue
 
       FROM transactions
+      WHERE status = 'completed' AND transaction_date <= :endDate
       `,
     {
+      replacements: { endDate: referenceDate + " 23:59:59" },
       type: QueryTypes.SELECT,
     },
   );
@@ -117,6 +99,7 @@ const getMainKPI = async ({ weekStart, referenceDate }) => {
             AS firstTransactionDate
 
         FROM transactions
+        WHERE status = 'completed'
 
         GROUP BY
           customer_id
@@ -157,7 +140,7 @@ const getMainKPI = async ({ weekStart, referenceDate }) => {
 };
 
 // LATEST COMPLETED ANALYSIS
-const getLatestAnalysis = async () => {
+const getLatestAnalysis = async (referenceDate) => {
   const rows = await sequelize.query(
     `
         SELECT
@@ -184,6 +167,9 @@ const getLatestAnalysis = async () => {
 
           preprocessing,
 
+          analysis_mode AS analysisMode,
+          artifact_sha256 AS artifactSha256,
+
           k_value
             AS kValue,
 
@@ -204,8 +190,11 @@ const getLatestAnalysis = async () => {
         FROM analysis_runs
 
         WHERE status = 'completed'
+          AND (analysis_mode IN ('operational','baseline') OR id = 4)
+          AND reference_date <= :referenceDate
 
         ORDER BY
+          (analysis_mode = 'operational') DESC,
           reference_date DESC,
           created_at DESC,
           id DESC
@@ -213,6 +202,7 @@ const getLatestAnalysis = async () => {
         LIMIT 1
         `,
     {
+      replacements: { referenceDate },
       type: QueryTypes.SELECT,
     },
   );
@@ -344,7 +334,7 @@ const getTopService = async ({ startDate, referenceDate }) => {
         FROM transaction_details td
 
         INNER JOIN transactions t
-          ON td.transaction_id = t.id
+          ON td.transaction_id = t.id AND t.status = 'completed'
 
         INNER JOIN services s
           ON td.service_id = s.id
@@ -417,7 +407,8 @@ const getTransactionTrend = async ({ trendStartDate, referenceDate }) => {
         FROM transactions
 
         WHERE
-          transaction_date
+          status = 'completed' AND
+        transaction_date
           BETWEEN :startDate
           AND :endDate
 
@@ -602,7 +593,7 @@ const buildDashboardSummary = async ({
 
   const trendStartDate = getTrendStartDate(referenceDate);
 
-  const latestAnalysis = await getLatestAnalysis();
+  const latestAnalysis = await getLatestAnalysis(referenceDate);
 
   // Jalankan query independen paralel
   const [
@@ -641,6 +632,11 @@ const buildDashboardSummary = async ({
 
   return {
     referenceDate,
+
+    kpiScope: {
+      transactions: "completed_through_reference_date",
+      customers: "current_master",
+    },
 
     periods: {
       newCustomer: {

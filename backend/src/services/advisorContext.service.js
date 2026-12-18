@@ -36,6 +36,11 @@ const buildAdvisorContext = async ({ userId }) => {
 
           referenceDate: dashboard.analysis.referenceDate,
 
+          startDate: dashboard.analysis.startDate,
+          endDate: dashboard.analysis.endDate,
+          analysisMode: dashboard.analysis.analysisMode,
+          artifactSha256: dashboard.analysis.artifactSha256,
+
           totalCustomers: dashboard.analysis.totalCustomers,
 
           modelVersion: dashboard.analysis.modelVersion,

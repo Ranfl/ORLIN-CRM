@@ -48,6 +48,12 @@ const Transaction = sequelize.define(
       defaultValue: "completed",
     },
 
+    revision: {
+      type: DataTypes.INTEGER.UNSIGNED,
+      allowNull: false,
+      defaultValue: 0,
+    },
+
     cancelledAt: {
       type: DataTypes.DATE,
       allowNull: true,

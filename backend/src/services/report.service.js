@@ -25,6 +25,7 @@ const resolvePeriod = async (startDate = null, endDate = null) => {
         ) AS maxDate
 
       FROM transactions
+      WHERE status = 'completed'
       `,
     {
       type: QueryTypes.SELECT,
@@ -85,6 +86,7 @@ const getOverviewReport = async (startDate, endDate) => {
       FROM transactions
 
       WHERE
+        status = 'completed' AND
         transaction_date
         BETWEEN :startDate
         AND :endDate
@@ -113,6 +115,7 @@ const getOverviewReport = async (startDate, endDate) => {
             AS firstTransaction
 
         FROM transactions
+        WHERE status = 'completed'
 
         GROUP BY customer_id
 
@@ -219,6 +222,7 @@ const getTransactionReport = async (startDate, endDate) => {
       FROM transactions
 
       WHERE
+        status = 'completed' AND
         transaction_date
         BETWEEN :startDate
         AND :endDate
@@ -271,7 +275,7 @@ const getTransactionReport = async (startDate, endDate) => {
       FROM transaction_details td
 
       INNER JOIN transactions t
-        ON td.transaction_id = t.id
+        ON td.transaction_id = t.id AND t.status = 'completed'
 
       INNER JOIN services s
         ON td.service_id = s.id
@@ -329,6 +333,7 @@ const getTransactionReport = async (startDate, endDate) => {
         ON t.customer_id = c.id
 
       WHERE
+        t.status = 'completed' AND
         t.transaction_date
         BETWEEN :startDate
         AND :endDate
@@ -423,6 +428,9 @@ const resolveAnalysis = async (analysisRunId = null) => {
         model_version
           AS modelVersion,
 
+        analysis_mode AS analysisMode,
+        artifact_sha256 AS artifactSha256,
+
         k_value
           AS kValue,
 
@@ -451,10 +459,13 @@ const resolveAnalysis = async (analysisRunId = null) => {
       `;
 
     replacements.analysisRunId = analysisRunId;
+  } else {
+    query += " AND (analysis_mode IN ('operational','baseline') OR id = 4)";
   }
 
   query += `
       ORDER BY
+        (analysis_mode = 'operational') DESC,
         reference_date DESC,
         created_at DESC,
         id DESC
@@ -566,11 +577,20 @@ const getSegmentationReport = async (analysisRunId = null) => {
       kValue: Number(analysis.kValue),
 
       metrics: {
-        silhouetteScore: Number(analysis.silhouetteScore),
+        silhouetteScore:
+          analysis.silhouetteScore == null
+            ? null
+            : Number(analysis.silhouetteScore),
 
-        daviesBouldinIndex: Number(analysis.daviesBouldinIndex),
+        daviesBouldinIndex:
+          analysis.daviesBouldinIndex == null
+            ? null
+            : Number(analysis.daviesBouldinIndex),
 
-        calinskiHarabaszScore: Number(analysis.calinskiHarabaszScore),
+        calinskiHarabaszScore:
+          analysis.calinskiHarabaszScore == null
+            ? null
+            : Number(analysis.calinskiHarabaszScore),
       },
     },
 
@@ -739,12 +759,9 @@ const getCampaignReport = async (startDate, endDate) => {
 };
 
 // RESOLVE CAMPAIGN REPORT PERIOD
-const resolveCampaignReportPeriod =
-  async () => {
-
-    const rows =
-      await sequelize.query(
-        `
+const resolveCampaignReportPeriod = async () => {
+  const rows = await sequelize.query(
+    `
         SELECT
 
           DATE_FORMAT(
@@ -759,149 +776,89 @@ const resolveCampaignReportPeriod =
 
         FROM campaigns
         `,
-        {
-          type:
-            QueryTypes.SELECT,
-        }
-      );
+    {
+      type: QueryTypes.SELECT,
+    },
+  );
 
+  const startDate = rows[0]?.minDate || null;
 
-    const startDate =
-      rows[0]?.minDate
-      || null;
+  const endDate = rows[0]?.maxDate || null;
 
-    const endDate =
-      rows[0]?.maxDate
-      || null;
+  if (!startDate || !endDate) {
+    return null;
+  }
 
-
-    if (
-      !startDate ||
-      !endDate
-    ) {
-      return null;
-    }
-
-
-    return {
-      startDate,
-      endDate,
-    };
+  return {
+    startDate,
+    endDate,
   };
+};
 
 // FULL REPORT SUMMARY
-const buildReportSummary =
-  async ({
-    startDate = null,
-    endDate = null,
-    analysisRunId = null,
-  }) => {
+const buildReportSummary = async ({
+  startDate = null,
+  endDate = null,
+  analysisRunId = null,
+}) => {
+  // Periode transaksi
+  const transactionPeriod = await resolvePeriod(startDate, endDate);
 
-    // Periode transaksi
-    const transactionPeriod =
-      await resolvePeriod(
-        startDate,
-        endDate
-      );
+  // Periode campaign
+  let campaignPeriod = null;
 
-    // Periode campaign
-    let campaignPeriod =
-      null;
+  if (startDate || endDate) {
+    const defaultCampaignPeriod = await resolveCampaignReportPeriod();
 
-    if (
-      startDate ||
-      endDate
-    ) {
+    if (defaultCampaignPeriod) {
+      campaignPeriod = {
+        startDate: startDate || defaultCampaignPeriod.startDate,
 
-      const defaultCampaignPeriod =
-        await resolveCampaignReportPeriod();
-
-
-      if (
-        defaultCampaignPeriod
-      ) {
-
-        campaignPeriod = {
-
-          startDate:
-            startDate
-            ||
-            defaultCampaignPeriod
-              .startDate,
-
-          endDate:
-            endDate
-            ||
-            defaultCampaignPeriod
-              .endDate,
-        };
-      }
-
-    } else {
-      campaignPeriod =
-        await resolveCampaignReportPeriod();
+        endDate: endDate || defaultCampaignPeriod.endDate,
+      };
     }
+  } else {
+    campaignPeriod = await resolveCampaignReportPeriod();
+  }
 
-    // Query utama
-    const [
-      overview,
-      transactions,
-      segmentation,
-    ] =
-      await Promise.all([
+  // Query utama
+  const [overview, transactions, segmentation] = await Promise.all([
+    getOverviewReport(transactionPeriod.startDate, transactionPeriod.endDate),
 
-        getOverviewReport(
-          transactionPeriod.startDate,
-          transactionPeriod.endDate
-        ),
+    getTransactionReport(
+      transactionPeriod.startDate,
+      transactionPeriod.endDate,
+    ),
 
-        getTransactionReport(
-          transactionPeriod.startDate,
-          transactionPeriod.endDate
-        ),
+    getSegmentationReport(analysisRunId),
+  ]);
 
-        getSegmentationReport(
-          analysisRunId
-        ),
-      ]);
+  // Campaign query
+  let campaigns = [];
 
-    // Campaign query
-    let campaigns =
-      [];
+  if (campaignPeriod) {
+    campaigns = await getCampaignReport(
+      campaignPeriod.startDate,
+      campaignPeriod.endDate,
+    );
+  }
 
+  return {
+    periods: {
+      transactions: transactionPeriod,
 
-    if (
-      campaignPeriod
-    ) {
+      campaigns: campaignPeriod,
+    },
 
-      campaigns =
-        await getCampaignReport(
-          campaignPeriod.startDate,
-          campaignPeriod.endDate
-        );
-    }
+    overview,
 
+    transactions,
 
-    return {
+    segmentation,
 
-      periods: {
-
-        transactions:
-          transactionPeriod,
-
-        campaigns:
-          campaignPeriod,
-      },
-
-      overview,
-
-      transactions,
-
-      segmentation,
-
-      campaigns,
-    };
+    campaigns,
   };
+};
 
 module.exports = {
   resolvePeriod,

@@ -1,48 +1,45 @@
 const express = require("express");
-
-const {
-  getTransactions,
-  getTransactionById,
-  createTransaction,
-  updateTransaction,
-  deleteTransaction,
-} = require("../controllers/transaction.controller");
-
 const { authenticate, authorize } = require("../middleware/auth.middleware");
-
 const {
   validateTransaction,
   validateTransactionId,
+  validateCancellation,
 } = require("../middleware/transaction.validation");
+const {
+  getTransactions,
+  getTransactionById,
+  getTransactionHistory,
+  createTransaction,
+  updateTransaction,
+  cancelTransaction,
+} = require("../controllers/transaction.controller");
 
 const router = express.Router();
-
 router.use(authenticate);
 
-// LIST
 router.get("/", getTransactions);
-
-// DETAIL
+router.get("/:id/history", validateTransactionId, getTransactionHistory);
 router.get("/:id", validateTransactionId, getTransactionById);
-
-// CREATE
 router.post("/", validateTransaction, createTransaction);
-
-// UPDATE
 router.put(
   "/:id",
   validateTransactionId,
   validateTransaction,
   updateTransaction,
 );
-
-// DELETE
-// owner only
+// Canonical cancellation endpoint and legacy DELETE alias. Neither hard-deletes.
+router.patch(
+  "/:id/cancel",
+  authorize("owner"),
+  validateTransactionId,
+  validateCancellation,
+  cancelTransaction,
+);
 router.delete(
   "/:id",
   authorize("owner"),
   validateTransactionId,
-  deleteTransaction,
+  validateCancellation,
+  cancelTransaction,
 );
-
 module.exports = router;
