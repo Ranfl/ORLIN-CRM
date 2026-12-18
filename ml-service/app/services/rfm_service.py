@@ -1,388 +1,88 @@
-from typing import Any
+from datetime import date
+from decimal import Decimal
+import math
 
+import numpy as np
 import pandas as pd
+from sklearn.metrics import silhouette_samples, davies_bouldin_score, calinski_harabasz_score
+from app.schemas.analysis import MAX_AMOUNT, MAX_CUSTOMERS, MAX_VISITS, TransactionRecord
 
-from sklearn.metrics import (
-    silhouette_samples,
-    silhouette_score,
-    davies_bouldin_score,
-    calinski_harabasz_score
-)
-
-from app.services.model_service import (
-    model_service
-)
+FEATURES = ["Recency", "Frequency", "Monetary"]
 
 
-class RFMService:
-
-    FEATURE_COLUMNS = [
-        "Recency",
-        "Frequency",
-        "Monetary"
+def aggregate_rfm(transactions, reference_date):
+    if not transactions or len(transactions) > MAX_VISITS:
+        raise ValueError(f"Jumlah transaksi harus 1-{MAX_VISITS}.")
+    if type(reference_date) is not date:
+        raise ValueError("reference_date tidak valid.")
+    seen = set()
+    customers = {}
+    for raw in transactions:
+        tx = raw if isinstance(raw, TransactionRecord) else TransactionRecord.model_validate(raw)
+        if tx.transaction_id in seen:
+            raise ValueError("ID transaksi duplikat. Data header harus unik.")
+        seen.add(tx.transaction_id)
+        if tx.transaction_date > reference_date:
+            raise ValueError("Terdapat transaksi setelah reference_date.")
+        row = customers.setdefault(tx.customer_id, {"last": tx.transaction_date, "frequency": 0, "money": Decimal(0)})
+        row["last"] = max(row["last"], tx.transaction_date)
+        row["frequency"] += 1
+        row["money"] += tx.total_amount
+        if row["money"] > MAX_AMOUNT:
+            raise ValueError("Total monetary pelanggan melebihi kapasitas database.")
+        if len(customers) > MAX_CUSTOMERS:
+            raise ValueError(f"Jumlah pelanggan melebihi batas {MAX_CUSTOMERS}.")
+    return [
+        {"customer_id": customer, "last_transaction_date": row["last"],
+         "recency": (reference_date - row["last"]).days, "frequency": row["frequency"],
+         "monetary": float(row["money"])}
+        for customer, row in sorted(customers.items())
     ]
 
 
-    def analyze(
-        self,
-        transactions: list[dict[str, Any]],
-        reference_date
-    ) -> dict[str, Any]:
+class RFMService:
+    def __init__(self, model=None):
+        self.model_service = model
 
-        if not transactions:
-            raise ValueError(
-                "Data transaksi tidak boleh kosong."
-            )
-
-        # Convert to DataFrame
-        df = pd.DataFrame(
-            transactions
+    def analyze(self, transactions, reference_date):
+        rows = aggregate_rfm(transactions, reference_date)
+        if self.model_service is None:
+            from app.services.model_service import model_service
+        else:
+            model_service = self.model_service
+        features = pd.DataFrame(
+            [[r["recency"], r["frequency"], r["monetary"]] for r in rows],
+            columns=FEATURES, dtype=float,
         )
-
-
-        required_columns = {
-            "transaction_id",
-            "customer_id",
-            "transaction_date",
-            "total_amount"
-        }
-
-
-        missing_columns = (
-            required_columns
-            - set(df.columns)
-        )
-
-
-        if missing_columns:
-
-            raise ValueError(
-                "Kolom transaksi tidak lengkap: "
-                + ", ".join(
-                    sorted(
-                        missing_columns
-                    )
-                )
-            )
-
-
-        # Remove accidental duplicate transaction
-        df = (
-            df
-            .drop_duplicates(
-                subset=[
-                    "transaction_id"
-                ]
-            )
-            .copy()
-        )
-
-        # Parse types
-        df["transaction_date"] = (
-            pd.to_datetime(
-                df["transaction_date"]
-            )
-        )
-
-
-        df["total_amount"] = (
-            pd.to_numeric(
-                df["total_amount"],
-                errors="raise"
-            )
-        )
-
-
-        reference_timestamp = (
-            pd.Timestamp(
-                reference_date
-            )
-        )
-
-        # Validate future transaction
-        future_rows = df[
-            df["transaction_date"]
-            >
-            reference_timestamp
-        ]
-
-
-        if not future_rows.empty:
-
-            raise ValueError(
-                "Terdapat transaksi setelah "
-                "reference_date."
-            )
-
-        # RFM Aggregation
-        rfm = (
-            df
-            .groupby(
-                "customer_id"
-            )
-            .agg(
-                Transaksi_Terakhir=(
-                    "transaction_date",
-                    "max"
-                ),
-
-                Frequency=(
-                    "transaction_id",
-                    "nunique"
-                ),
-
-                Monetary=(
-                    "total_amount",
-                    "sum"
-                )
-            )
-            .reset_index()
-        )
-
-        # RECENCY
-        rfm["Recency"] = (
-            reference_timestamp
-            -
-            rfm[
-                "Transaksi_Terakhir"
-            ]
-        ).dt.days
-
-        rfm = rfm.reset_index(
-    drop=True
-)
-
-
-        if (
-            rfm["Recency"] < 0
-        ).any():
-
-            raise ValueError(
-                "Recency negatif terdeteksi."
-            )
-
-
-        # Ensure feature order
-        feature_df = (
-            rfm[
-                self.FEATURE_COLUMNS
-            ]
-            .astype(float)
-        )
-
-
-        # StandardScaler
-        scaled_data = (
-            model_service
-            .scaler
-            .transform(
-                feature_df
-            )
-        )
-
-        # K-Means Prediction
-        clusters = (
-            model_service
-            .model
-            .predict(
-                scaled_data
-            )
-        )
-
-
-        rfm["Cluster"] = (
-            clusters.astype(int)
-        )
-
-        # Evaluation
-        unique_clusters = (
-            len(
-                set(
-                    clusters.tolist()
-                )
-            )
-        )
-
-        sample_count = (
-            len(rfm)
-        )
-
-
-        silhouette_values = [
-            None
-        ] * sample_count
-
-
-        silhouette_metric = None
-        dbi_metric = None
-        ch_metric = None
-
-
-        if (
-            unique_clusters >= 2
-            and
-            unique_clusters < sample_count
-        ):
-
-            silhouette_array = (
-                silhouette_samples(
-                    scaled_data,
-                    clusters
-                )
-            )
-
-
-            silhouette_values = [
-                float(value)
-                for value
-                in silhouette_array
-            ]
-
-
-            silhouette_metric = float(
-                silhouette_score(
-                    scaled_data,
-                    clusters
-                )
-            )
-
-
-            dbi_metric = float(
-                davies_bouldin_score(
-                    scaled_data,
-                    clusters
-                )
-            )
-
-
-            ch_metric = float(
-                calinski_harabasz_score(
-                    scaled_data,
-                    clusters
-                )
-            )
-
-        # Cluster Business Segment
-        mapping = (
-            model_service
-            .metadata[
-                "cluster_mapping"
-            ]
-        )
-
-
-        results = []
-
-
-        for index, row in (
-            rfm.iterrows()
-        ):
-
-            cluster = int(
-                row["Cluster"]
-            )
-
-
-            segment = (
-                mapping[
-                    str(cluster)
-                ]
-            )
-
-
-            results.append(
-                {
-                    "customer_id":
-                        int(
-                            row[
-                                "customer_id"
-                            ]
-                        ),
-
-                    "last_transaction_date":
-                        row[
-                            "Transaksi_Terakhir"
-                        ].date(),
-
-                    "recency":
-                        int(
-                            row[
-                                "Recency"
-                            ]
-                        ),
-
-                    "frequency":
-                        int(
-                            row[
-                                "Frequency"
-                            ]
-                        ),
-
-                    "monetary":
-                        float(
-                            row[
-                                "Monetary"
-                            ]
-                        ),
-
-                    "cluster":
-                        cluster,
-
-                    "segment_code":
-                        segment[
-                            "code"
-                        ],
-
-                    "segment_name":
-                        segment[
-                            "name"
-                        ],
-
-                    "silhouette_value":
-                        silhouette_values[
-                            index
-                        ]
-                }
-            )
-
-        # Stable output order
-        results.sort(
-            key=lambda item:
-                item[
-                    "customer_id"
-                ]
-        )
-
-
+        scaled = model_service.scaler.transform(features)
+        if not np.isfinite(scaled).all():
+            raise ValueError("Hasil preprocessing tidak finite.")
+        clusters = model_service.model.predict(scaled)
+        n_clusters = len(set(clusters.tolist()))
+        samples = [None] * len(rows)
+        metrics = {"silhouette_score": None, "davies_bouldin_index": None, "calinski_harabasz_score": None}
+        if 2 <= n_clusters < len(rows):
+            samples = np.asarray(
+    silhouette_samples(scaled, clusters),
+    dtype=float
+).tolist()
+            metrics = {
+                "silhouette_score": float(np.mean(samples)),
+                "davies_bouldin_index": float(davies_bouldin_score(scaled, clusters)),
+                "calinski_harabasz_score": float(calinski_harabasz_score(scaled, clusters)),
+            }
+            if not all(math.isfinite(v) for v in [*samples, *metrics.values()]):
+                raise ValueError("Metrik clustering tidak finite.")
+        mapping = model_service.metadata["cluster_mapping"]
+        for i, row in enumerate(rows):
+            cluster = int(clusters[i])
+            segment = mapping[str(cluster)]
+            row.update(cluster=cluster, segment_code=segment["code"], segment_name=segment["name"],
+                       silhouette_value=samples[i])
         return {
-            "reference_date":
-                reference_date,
-
-            "total_customers":
-                len(results),
-
-            "total_transactions":
-                len(df),
-
-            "model_version":
-                model_service
-                .metadata[
-                    "model_version"
-                ],
-
-            "metrics": {
-                "silhouette_score":
-                    silhouette_metric,
-
-                "davies_bouldin_index":
-                    dbi_metric,
-
-                "calinski_harabasz_score":
-                    ch_metric
-            },
-
-            "results":
-                results
+            "reference_date": reference_date, "total_customers": len(rows), "total_transactions": len(transactions),
+            "model_version": model_service.metadata["model_version"], "artifact_fingerprint": model_service.fingerprint,
+            "preprocessing": "StandardScaler", "k": 4, "metrics": metrics, "results": rows,
         }
 
 
