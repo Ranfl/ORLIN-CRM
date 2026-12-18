@@ -17,6 +17,14 @@ info:
     - Campaign Management
     - Campaign Targeting
     - Campaign Delivery Simulation/Test
+    - Campaign Lifecycle
+    - Notifications
+    - CRM Insight Engine
+    - Dashboard Analytics
+    - Reporting
+    - AI Promotion Advisor
+    - Email Integration Test
+    - WhatsApp Webhook
 
     Authentication menggunakan JWT yang disimpan dalam HttpOnly cookie `orlin_token`.
     Jalankan endpoint Login terlebih dahulu. Cookie login kemudian digunakan oleh request
@@ -35,6 +43,13 @@ tags:
   - name: Analysis
   - name: Promotion Strategies
   - name: Campaigns
+  - name: Notifications
+  - name: CRM Insights
+  - name: Dashboard
+  - name: Reports
+  - name: AI Advisor
+  - name: Email Test
+  - name: WhatsApp
 
 security:
   - cookieAuth: []
@@ -609,6 +624,400 @@ paths:
       responses:
         '200':
           description: Delivery logs dan pagination
+
+  /api/campaigns/{id}/schedule:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      tags: [Campaigns]
+      summary: Jadwalkan campaign
+      description: Owner only. Mengubah campaign draft menjadi scheduled.
+      responses:
+        '200':
+          description: Campaign berhasil dijadwalkan
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/campaigns/{id}/start:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      tags: [Campaigns]
+      summary: Mulai campaign
+      description: Owner only. Mengubah campaign menjadi active dan membuat notifikasi campaign dimulai.
+      responses:
+        '200':
+          description: Campaign berhasil dimulai
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/campaigns/{id}/complete:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      tags: [Campaigns]
+      summary: Selesaikan campaign
+      description: Owner only. Mengubah campaign active menjadi completed dan membuat notifikasi campaign selesai.
+      responses:
+        '200':
+          description: Campaign berhasil diselesaikan
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/campaigns/{id}/cancel:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      tags: [Campaigns]
+      summary: Batalkan campaign
+      description: Owner only. Membatalkan campaign yang masih dapat dibatalkan.
+      responses:
+        '200':
+          description: Campaign berhasil dibatalkan
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/notifications:
+    get:
+      tags: [Notifications]
+      summary: Daftar notifikasi user
+      responses:
+        '200':
+          description: Daftar notifikasi
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/notifications/unread-count:
+    get:
+      tags: [Notifications]
+      summary: Jumlah notifikasi yang belum dibaca
+      responses:
+        '200':
+          description: Jumlah notifikasi belum dibaca
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/notifications/{id}/read:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    patch:
+      tags: [Notifications]
+      summary: Tandai satu notifikasi sudah dibaca
+      responses:
+        '200':
+          description: Notifikasi berhasil ditandai sudah dibaca
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/notifications/read-all:
+    patch:
+      tags: [Notifications]
+      summary: Tandai semua notifikasi sudah dibaca
+      responses:
+        '200':
+          description: Semua notifikasi berhasil ditandai sudah dibaca
+
+  /api/crm-insights/{analysisRunId}:
+    parameters:
+      - name: analysisRunId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    get:
+      tags: [CRM Insights]
+      summary: Preview snapshot CRM insight berdasarkan analysis run
+      responses:
+        '200':
+          description: Snapshot CRM insight
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/crm-insights/{analysisRunId}/generate-notifications:
+    parameters:
+      - name: analysisRunId
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+    post:
+      tags: [CRM Insights]
+      summary: Generate notifikasi dari CRM Insight Engine
+      description: Owner only. Membuat notifikasi insight dengan proteksi duplikasi.
+      responses:
+        '200':
+          description: Proses generate insight notification selesai
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/dashboard/summary:
+    get:
+      tags: [Dashboard]
+      summary: Ringkasan dashboard CRM
+      description: KPI, latest analysis, distribusi segmen, top service, trend 12 bulan, campaign terbaru, dan notifikasi terbaru.
+      responses:
+        '200':
+          description: Dashboard summary
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/reports/summary:
+    get:
+      tags: [Reports]
+      summary: Ringkasan reporting CRM
+      responses:
+        '200':
+          description: Report summary
+
+  /api/reports/overview:
+    get:
+      tags: [Reports]
+      summary: Overview report
+      responses:
+        '200':
+          description: Overview report
+
+  /api/reports/transactions:
+    get:
+      tags: [Reports]
+      summary: Transaction report
+      parameters:
+        - name: startDate
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: endDate
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Transaction report
+
+  /api/reports/segmentation:
+    get:
+      tags: [Reports]
+      summary: RFM dan clustering report
+      responses:
+        '200':
+          description: Segmentation report
+
+  /api/reports/campaigns:
+    get:
+      tags: [Reports]
+      summary: Campaign report
+      parameters:
+        - name: startDate
+          in: query
+          schema:
+            type: string
+            format: date
+        - name: endDate
+          in: query
+          schema:
+            type: string
+            format: date
+      responses:
+        '200':
+          description: Campaign report
+
+  /api/ai-advisor/ask:
+    post:
+      tags: [AI Advisor]
+      summary: Tanya AI CRM Advisor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [message]
+              properties:
+                message:
+                  type: string
+                sessionId:
+                  type: integer
+                  nullable: true
+            example:
+              message: Segmen mana yang perlu diprioritaskan untuk campaign minggu ini?
+              sessionId: 1
+      responses:
+        '200':
+          description: Jawaban AI Advisor
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
+  /api/ai-advisor/sessions:
+    get:
+      tags: [AI Advisor]
+      summary: Daftar chat session milik user
+      responses:
+        '200':
+          description: Daftar chat session
+    post:
+      tags: [AI Advisor]
+      summary: Buat chat session baru
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+      responses:
+        '201':
+          description: Chat session berhasil dibuat
+
+  /api/ai-advisor/sessions/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [AI Advisor]
+      summary: Detail chat session
+      responses:
+        '200':
+          description: Detail chat session
+        '404':
+          $ref: '#/components/responses/NotFound'
+    patch:
+      tags: [AI Advisor]
+      summary: Ubah judul chat session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title]
+              properties:
+                title:
+                  type: string
+      responses:
+        '200':
+          description: Chat session berhasil diperbarui
+    delete:
+      tags: [AI Advisor]
+      summary: Hapus chat session
+      responses:
+        '200':
+          description: Chat session berhasil dihapus
+
+  /api/ai-advisor/sessions/{id}/messages:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [AI Advisor]
+      summary: Riwayat pesan dalam chat session
+      responses:
+        '200':
+          description: Riwayat pesan chat session
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/email-test/verify:
+    get:
+      tags: [Email Test]
+      summary: Verifikasi koneksi SMTP
+      description: Owner only. Endpoint operasional untuk memastikan konfigurasi SMTP dapat terhubung.
+      responses:
+        '200':
+          description: Koneksi SMTP valid
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/email-test/send:
+    post:
+      tags: [Email Test]
+      summary: Kirim email testing
+      description: Owner only. Recipient diambil dari EMAIL_TEST_RECIPIENT.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [subject, body]
+              properties:
+                subject:
+                  type: string
+                body:
+                  type: string
+            example:
+              subject: Test Email ORLIN CRM
+              body: Email testing dari ORLIN CRM.
+      responses:
+        '200':
+          description: Request pengiriman email berhasil diproses
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/whatsapp/webhook:
+    get:
+      tags: [WhatsApp]
+      summary: Verifikasi webhook Meta WhatsApp
+      description: Endpoint publik yang dipanggil Meta saat verifikasi callback URL.
+      security: []
+      parameters:
+        - name: hub.mode
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: hub.verify_token
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: hub.challenge
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Challenge Meta dikembalikan sebagai plain text
+        '403':
+          description: Verify token tidak cocok
+    post:
+      tags: [WhatsApp]
+      summary: Terima event webhook Meta WhatsApp
+      description: Menerima incoming message dan delivery status dari Meta.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        '200':
+          description: Event webhook diterima
+
 
 components:
   securitySchemes:

@@ -35,3 +35,13 @@ temp/
 # Private dataset
 data/*.xlsx
 data/*.xls
+
+
+# Additional
+build/
+dist/
+coverage/
+.DS_Store
+*.log
+.env*
+
