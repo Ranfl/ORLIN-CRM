@@ -21,7 +21,7 @@ import {
 const colors = {
   VVIP: "text-primary",
   LOYAL: "text-emerald-700",
-  AT_RISK: "text-secondary-container",
+  AT_RISK: "text-amber-800",
   INACTIVE: "text-outline",
 };
 const names = {
@@ -231,8 +231,7 @@ export default function DashboardPage({
     ),
   );
   const top = services.data?.topServices || [];
-  const items = insight.data?.insights || [],
-    alert = items.find((x) => x.severity === "warning") || items[0];
+  const items = insight.data?.insights || [];
   const exportDashboard = () => {
     if (!d) return;
     const rows = [
@@ -266,52 +265,9 @@ export default function DashboardPage({
   };
   return (
     <div className="space-y-6">
-      <Resource resource={dash}>
-        <div className="rounded-2xl bg-gradient-to-r from-[#2B1810] via-[#3A2218] to-primary text-white px-5 py-4 flex flex-col md:flex-row items-start md:items-center justify-between gap-4 shadow-md">
-          <div className="flex items-center gap-3.5">
-            <span className="material-symbols-outlined rounded-xl bg-white/15 p-3 text-secondary-container">
-              analytics
-            </span>
-            <div>
-              <span className="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-fixed text-[10px] font-bold uppercase">
-                CRM Insight
-              </span>
-              <p className="text-sm font-semibold mt-1">
-                {insight.status === "loading"
-                  ? "Memuat insight analisis..."
-                  : insight.status === "error"
-                    ? insight.error.message
-                    : alert?.message ||
-                      "Belum ada insight dari analisis yang tersedia."}
-              </p>
-              <p className="text-xs text-white/75">
-                {analysis
-                  ? "Snapshot #" + analysis.id + " · " + analysis.referenceDate
-                  : "Belum ada analisis selesai"}
-              </p>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            <button
-              type="button"
-              onClick={() => onNavigate("rfm-segmentasi", false, analysis?.id)}
-              className="rounded-full px-4 py-2 text-xs font-semibold bg-white/15"
-            >
-              Tinjau RFM
-            </button>
-            <button
-              type="button"
-              onClick={() => onNavigate("campaign")}
-              className="rounded-full px-4 py-2 text-xs font-bold bg-white text-primary"
-            >
-              Lihat Campaign
-            </button>
-          </div>
-        </div>
-      </Resource>
       <Header
-        title="Executive CRM Dashboard"
-        description="Ringkasan performa ORLIN Salon Banjarnegara berdasarkan tanggal referensi."
+        title="Dashboard"
+        description="Ringkasan bisnis ORLIN Salon berdasarkan tanggal referensi."
       >
         <form
           onSubmit={(e) => {
@@ -348,7 +304,7 @@ export default function DashboardPage({
           Refresh
         </Button>
         <Button icon="download" disabled={!d} onClick={exportDashboard}>
-          Export Ringkasan
+          Ekspor CSV
         </Button>
       </Header>
       <Resource resource={dash}>
@@ -387,64 +343,6 @@ export default function DashboardPage({
                 icon="person_add"
               />
             </div>
-            <section>
-              <div className="flex items-center justify-between gap-2 mb-3">
-                <h2 className="font-serif text-lg font-bold">
-                  CRM Insight & Rekomendasi Bisnis
-                </h2>
-                <span className="text-xs text-on-surface-variant">
-                  Berdasarkan aturan CRM · bukan keputusan otomatis
-                </span>
-              </div>
-              <Resource
-                resource={insight}
-                empty={!items.length}
-                message="Belum ada insight untuk hasil analisis ini."
-              >
-                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-                  {items.map((i, index) => (
-                    <div
-                      key={i.type}
-                      className={
-                        i.severity === "warning"
-                          ? "rounded-3xl bg-[#211713] text-white p-5 shadow-md"
-                          : "rounded-3xl bg-surface-container-lowest p-5 border border-outline-variant/25 shadow-xs"
-                      }
-                    >
-                      <span className="material-symbols-outlined text-terracotta-light">
-                        {i.severity === "warning" ? "warning" : "insights"}
-                      </span>
-                      <h3 className="font-serif text-lg font-bold mt-2">
-                        {i.title}
-                      </h3>
-                      <p className="text-xs opacity-80 mt-2 leading-relaxed">
-                        {i.message}
-                      </p>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onNavigate(
-                            "analysis-detail",
-                            false,
-                            analysis?.id,
-                            null,
-                            "insights",
-                          )
-                        }
-                        className="mt-4 font-semibold text-xs underline"
-                      >
-                        Lihat terkait →
-                      </button>
-                    </div>
-                  ))}
-                </div>
-              </Resource>
-              {!analysis && (
-                <p className="text-xs text-on-surface-variant">
-                  Jalankan analisis untuk menghasilkan insight.
-                </p>
-              )}
-            </section>
             <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
               <Trend points={d.transactionTrend || []} />
               <div className={card + " xl:col-span-4"}>
@@ -455,7 +353,7 @@ export default function DashboardPage({
                     </h2>
                     <p className="text-xs text-on-surface-variant">
                       {analysis
-                        ? `${analysis.totalCustomers} pelanggan · ${analysis.analysisMode || "baseline"} · ${analysis.referenceDate}`
+                        ? `${analysis.totalCustomers} pelanggan · ${analysis.analysisMode || "—"} · ${analysis.referenceDate}`
                         : "Belum ada analisis"}
                     </p>
                   </div>
@@ -477,12 +375,7 @@ export default function DashboardPage({
                     return (
                       <div
                         key={code}
-                        className={
-                          "rounded-2xl p-3.5 " +
-                          (code === "AT_RISK"
-                            ? "bg-[#211713] text-white"
-                            : "bg-surface-container-low")
-                        }
+                        className="rounded-xl p-3.5 bg-surface-container-low"
                       >
                         <div className="flex flex-wrap justify-between gap-1 text-[10px] font-bold">
                           <span className={colors[code]}>{names[code]}</span>
@@ -507,6 +400,68 @@ export default function DashboardPage({
                 </div>
               </div>
             </div>
+            <section className={card + " space-y-3"}>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="text-lg font-bold">CRM Insight</h2>
+                {analysis && (
+                  <Button
+                    onClick={() =>
+                      onNavigate(
+                        "analysis-detail",
+                        false,
+                        analysis.id,
+                        null,
+                        "insights",
+                      )
+                    }
+                  >
+                    Tinjau insight
+                  </Button>
+                )}
+              </div>
+              {analysis ? (
+                <>
+                  <p className="text-xs text-on-surface-variant">
+                    Analysis #{analysis.id} · Referensi {analysis.referenceDate}
+                  </p>
+                  <Resource
+                    resource={insight}
+                    empty={!items.length}
+                    message="Belum ada insight."
+                  >
+                    <div className="divide-y divide-outline-variant/20">
+                      {items.map((i) => (
+                        <article
+                          key={i.type}
+                          className="flex items-start gap-3 py-3"
+                        >
+                          <span
+                            className={
+                              "material-symbols-outlined mt-0.5 " +
+                              (i.severity === "warning"
+                                ? "text-primary"
+                                : "text-on-surface-variant")
+                            }
+                          >
+                            {i.severity === "warning" ? "warning" : "insights"}
+                          </span>
+                          <div className="min-w-0">
+                            <h3 className="font-semibold text-sm">{i.title}</h3>
+                            <p className="text-sm text-on-surface-variant mt-1 break-words">
+                              {i.message}
+                            </p>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                  </Resource>
+                </>
+              ) : (
+                <p className="text-sm text-on-surface-variant">
+                  Jalankan analisis untuk melihat insight.
+                </p>
+              )}
+            </section>
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
               <div className={card}>
                 <div className="flex justify-between gap-2">
@@ -559,7 +514,7 @@ export default function DashboardPage({
                     onClick={() => onNavigate("transaksi")}
                     className="text-primary font-bold text-xs"
                   >
-                    Buku Kas →
+                    Transaksi →
                   </button>
                 </div>
                 <p className="text-xs text-on-surface-variant mt-1">
@@ -595,14 +550,14 @@ export default function DashboardPage({
                     onClick={() => onNavigate("campaign")}
                     className="text-primary font-bold text-xs"
                   >
-                    Studio →
+                    Detail →
                   </button>
                 </div>
                 <p className="text-xs text-on-surface-variant mt-1">
                   Status saat ini (tidak mengikuti tanggal referensi)
                 </p>
                 <div className="grid grid-cols-2 gap-2.5 my-4">
-                  <div className="bg-gradient-to-br from-primary to-primary-container rounded-2xl p-3.5 text-white">
+                  <div className="bg-surface-container-low rounded-xl p-3.5 text-on-surface">
                     <p className="text-[10px] uppercase font-bold">Aktif</p>
                     <b className="font-serif text-xl">
                       {numberText(d.campaignCounts?.active)}

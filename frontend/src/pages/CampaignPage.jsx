@@ -10,7 +10,7 @@ import {
   Cell,
   Pagination,
   Status,
-  Kpi,
+  SummaryStrip,
   Field,
   ErrorNote,
   card,
@@ -111,8 +111,8 @@ export default function CampaignPage({
   return (
     <div className="space-y-5">
       <Header
-        title="Campaign Management"
-        description="Rencanakan, jalankan dan pantau campaign berdasarkan segmen RFM."
+        title="Campaign"
+        description="Kelola campaign dan pantau status pengirimannya."
       >
         <Button
           icon="auto_awesome"
@@ -129,46 +129,41 @@ export default function CampaignPage({
           </Button>
         )}
       </Header>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <Kpi
-          label="Campaign sesuai filter"
-          value={formatCount(list.data?.pagination?.totalData)}
-          icon="campaign"
-        />
-        <Kpi
-          label="Draft di halaman ini"
-          value={
-            list.data
+      <SummaryStrip
+        items={[
+          {
+            label: "Sesuai filter",
+            value: formatCount(list.data?.pagination?.totalData),
+            hint: "Total dari server",
+          },
+          {
+            label: "Draft",
+            value: list.data
               ? formatCount(rows.filter((c) => c.status === "draft").length)
-              : "—"
-          }
-          icon="edit_note"
-        />
-        <Kpi
-          label="Terjadwal/aktif di halaman ini"
-          value={
-            list.data
+              : "—",
+            hint: "Halaman ini",
+          },
+          {
+            label: "Terjadwal / aktif",
+            value: list.data
               ? formatCount(
                   rows.filter((c) => ["scheduled", "active"].includes(c.status))
                     .length,
                 )
-              : "—"
-          }
-          icon="event"
-        />
-        <Kpi
-          label="Selesai di halaman ini"
-          value={
-            list.data
+              : "—",
+            hint: "Halaman ini",
+          },
+          {
+            label: "Selesai",
+            value: list.data
               ? formatCount(rows.filter((c) => c.status === "completed").length)
-              : "—"
-          }
-          icon="check_circle"
-        />
-      </div>
+              : "—",
+            hint: "Halaman ini",
+          },
+        ]}
+      />
       <section className={card + " space-y-4"}>
         <div className="flex flex-wrap justify-between gap-3">
-          <h2 className="font-serif text-xl font-bold">Daftar campaign</h2>
           <Search
             value={search}
             onChange={(v) => filter(setSearch, v)}
@@ -250,7 +245,6 @@ export default function CampaignPage({
               headers={[
                 "Campaign",
                 "Segmen / analysis",
-                "Penawaran",
                 "Periode WIB",
                 "Channel / mode",
                 "Status",
@@ -261,8 +255,11 @@ export default function CampaignPage({
                 <tr key={c.id} className="hover:bg-surface-container-low/70">
                   <Cell>
                     <b>{c.campaignName}</b>
-                    <p className="text-on-surface-variant mt-1">
+                    <p className="text-xs text-on-surface-variant mt-1">
                       {c.campaignCode}
+                    </p>
+                    <p className="text-xs text-primary font-semibold mt-1">
+                      {promotionText(c)}
                     </p>
                   </Cell>
                   <Cell>
@@ -274,7 +271,6 @@ export default function CampaignPage({
                       #{c.analysisRunId}
                     </p>
                   </Cell>
-                  <Cell>{promotionText(c)}</Cell>
                   <Cell>
                     <div>{showDate(c.startDatetime)}</div>
                     <div>{showDate(c.endDatetime)}</div>

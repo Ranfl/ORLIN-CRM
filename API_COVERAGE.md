@@ -93,3 +93,5 @@ WhatsApp/email provider ditunda tanpa menghapus mode test/live/simulation.
 Perbarui status tiap tahap dan catat hasil E2E serta role yang diuji.
 
 **Ringkasan:** 75 dari 82 operasi terintegrasi ke UI (74 sebelumnya + 1 katalog publik). 7 operasi lainnya: 1 alias pembatalan transaksi, 2 monitoring, 2 diagnostic email, dan 2 webhook WhatsApp. Endpoint monitoring tetap dipakai melalui prosedur deployment, bukan tombol pengguna. Test/live provider masih dinonaktifkan; simulasi tetap tersedia. Tidak ada klaim browser E2E sudah selesai.
+
+**R4–R6:** kontrak tetap 82 operasi (75 terhubung UI). Referensi pemanggilan API dibandingkan melalui AST tanpa pemanggilan yang hilang. Tampilan internal disederhanakan tanpa menambah/mengganti endpoint; landing tidak diubah. E2E lokal masih menunggu.

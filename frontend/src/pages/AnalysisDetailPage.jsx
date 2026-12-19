@@ -36,8 +36,6 @@ import {
   RunState,
   RunMetadata,
   Metrics,
-  SegmentDistribution,
-  RfmStatistics,
 } from "../components/analysis/AnalysisShared.jsx";
 import {
   ScatterPlot,
@@ -316,45 +314,60 @@ function DetailWorkspace({
   initialTab,
   onShowToast,
   onNotificationsChanged,
+  onOpenStrategy,
 }) {
   const [tab, setTab] = useState(
     initialTab || (initialSegment ? "customers" : "overview"),
   );
   const [segment, setSegment] = useState(initialSegment || "all");
-  const viewSegment = (code) => {
-    setSegment(code);
-    setTab("customers");
-  };
   return (
     <div className="space-y-5">
-      <RunMetadata run={run} />
-      <Resource resource={summary}>
-        {summary.data && <Metrics metrics={summary.data.metrics} />}
-      </Resource>
+      <div
+        className={
+          card + " !py-3 flex flex-wrap items-center justify-between gap-2"
+        }
+      >
+        <div>
+          <b>
+            #{run.id} · {run.name}
+          </b>
+          <p className="text-xs text-on-surface-variant">
+            {modeLabel(run)} · Referensi {run.referenceDate}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2 items-center">
+          <Status value={run.status} />
+          <Button
+            icon="auto_awesome"
+            onClick={() =>
+              onOpenStrategy(run.id, segment === "all" ? null : segment)
+            }
+          >
+            {segment === "all"
+              ? "Strategi promosi"
+              : "Strategi " +
+                (SEGMENTS.find((s) => s.code === segment)?.label || segment)}
+          </Button>
+        </div>
+      </div>
       <Tabs
         value={tab}
         onChange={setTab}
         options={[
-          ["overview", "Ringkasan"],
-          ["customers", "Hasil Pelanggan"],
-          ["visualization", "Visualisasi & Profil"],
-          ["model", "Model & Centroid"],
+          ["overview", "Evaluasi & metadata"],
+          ["customers", "Hasil pelanggan"],
+          ["visualization", "Visualisasi & profil"],
+          ["model", "Model & centroid"],
           ["insights", "CRM Insight"],
         ]}
       />
       {tab === "overview" && (
-        <Resource resource={summary}>
-          {summary.data && (
-            <div className="space-y-5">
-              <SegmentDistribution
-                rows={summary.data.segmentDistribution}
-                total={summary.data.analysis.totalCustomers}
-                onSegment={viewSegment}
-              />
-              <RfmStatistics statistics={summary.data.rfmStatistics} />
-            </div>
-          )}
-        </Resource>
+        <>
+          <Resource resource={summary}>
+            {summary.data && <Metrics metrics={summary.data.metrics} />}
+          </Resource>
+          <RunMetadata run={run} showIdentity={false} />
+        </>
       )}
       {tab === "customers" && (
         <CustomerResults
@@ -397,22 +410,14 @@ export default function AnalysisDetailPage({
     <div className="space-y-6">
       <Header
         title="Analysis Detail"
-        description="Inspeksi hasil RFM, K-Means, metrik evaluasi, profil cluster dan insight per analysis run."
+        description="Periksa kualitas clustering, data pelanggan, model dan insight per run."
       >
         <Button icon="arrow_back" onClick={() => onOpenHistory(context.id)}>
-          Riwayat Analisis
+          RFM & Segmentasi
         </Button>
         <Button icon="refresh" onClick={context.reload}>
           Refresh Run
         </Button>
-        {context.complete && (
-          <Button
-            icon="auto_awesome"
-            onClick={() => onOpenStrategy(context.id, initialSegment)}
-          >
-            Strategi Promosi
-          </Button>
-        )}
       </Header>
       <RunState context={context} />
       {context.complete && (
@@ -431,6 +436,7 @@ export default function AnalysisDetailPage({
           initialTab={initialTab}
           onShowToast={onShowToast}
           onNotificationsChanged={onNotificationsChanged}
+          onOpenStrategy={onOpenStrategy}
         />
       )}
     </div>

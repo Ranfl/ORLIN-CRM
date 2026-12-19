@@ -16,18 +16,6 @@ import {
 } from "../components/marketing/MarketingShared.jsx";
 import { SEGMENTS, formatCount, percentText } from "../utils/analysisLogic.js";
 
-const variants = {
-  AT_RISK: "bg-espresso-card text-white",
-  LOYAL: "bg-surface-container-lowest text-on-surface",
-  VVIP: "bg-primary-fixed text-on-surface",
-  INACTIVE: "bg-[#e1ece5] text-on-surface",
-};
-const icons = {
-  AT_RISK: "sync_problem",
-  LOYAL: "workspace_premium",
-  VVIP: "diamond",
-  INACTIVE: "redeem",
-};
 export default function StrategiPromosiPage({
   user,
   onCreateCampaign,
@@ -74,8 +62,8 @@ export default function StrategiPromosiPage({
   return (
     <div className="space-y-6">
       <Header
-        title="Playbook Strategi Promosi"
-        description="Strategi CRM berdasarkan karakteristik empat segmen pelanggan."
+        title="Strategi Promosi"
+        description="Pilih hasil analisis dan strategi CRM untuk menyiapkan campaign."
       >
         <Button icon="campaign" onClick={() => onNavigate("campaign")}>
           Campaign
@@ -91,43 +79,46 @@ export default function StrategiPromosiPage({
           Muat ulang
         </Button>
       </Header>
-      <div className="rounded-3xl bg-espresso-card text-white p-6 sm:p-8 flex flex-col lg:flex-row gap-5 justify-between">
-        <div className="max-w-xl">
-          <span className="material-symbols-outlined text-terracotta-light text-3xl">
-            auto_awesome
-          </span>
-          <h2 className="font-serif text-2xl sm:text-3xl font-bold mt-2">
-            Dari segmentasi ke strategi
-          </h2>
-          <p className="text-sm text-white/75 mt-3">
-            K-Means menentukan kelompok pelanggan, bukan besaran promosi. Pilih
-            hasil analisis sebagai dasar strategi; keputusan penawaran, periode
-            dan channel tetap di tangan Owner.
-          </p>
-        </div>
-        <div className="bg-surface-container-lowest text-on-surface rounded-2xl p-4 w-full lg:max-w-md">
+      <section className={card + " space-y-3"}>
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-4 items-start">
           <RunPicker value={runId} onChange={setRunId} context={context} />
-        </div>
-      </div>
-      {!!runId && context.run?.status === "completed" && (
-        <Resource resource={context.summary}>
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-            {SEGMENTS.map((s) => {
-              const row = distribution?.find((r) => r.code === s.code);
-              return (
-                <div key={s.code} className={card + " !p-4"}>
-                  <SegmentBadge code={s.code} />
-                  <p className="font-serif text-2xl font-bold mt-2">
-                    {formatCount(row?.total)}
-                  </p>
-                  <p className="text-[11px] text-on-surface-variant">
-                    {percentText(row?.percentage)} · pelanggan dalam snapshot
-                  </p>
-                </div>
-              );
-            })}
+          <div className="bg-surface-container-low rounded-xl p-4 text-sm">
+            <p className="font-semibold">
+              Keputusan promosi tetap di tangan Owner.
+            </p>
+            <p className="text-on-surface-variant mt-1">
+              Segmentasi menunjukkan kelompok pelanggan; pilih penawaran,
+              periode dan channel secara manual.
+            </p>
           </div>
-        </Resource>
+        </div>
+        {!!runId && context.run?.status === "completed" && (
+          <Resource resource={context.summary}>
+            <div className="flex flex-wrap gap-x-5 gap-y-2 border-t border-outline-variant/20 pt-3 text-sm">
+              {SEGMENTS.map((s) => {
+                const row = distribution?.find((r) => r.code === s.code);
+                return (
+                  <span key={s.code} className="inline-flex gap-2 items-center">
+                    <SegmentBadge code={s.code} />
+                    <b>
+                      {formatCount(row?.total ?? (distribution ? 0 : null))}
+                    </b>
+                    <span className="text-xs text-on-surface-variant">
+                      {percentText(
+                        row?.percentage ?? (distribution ? 0 : null),
+                      )}
+                    </span>
+                  </span>
+                );
+              })}
+            </div>
+          </Resource>
+        )}
+      </section>
+      {user.role === "owner" && !runId && (
+        <p className="text-xs text-on-surface-variant">
+          Pilih analysis run untuk mengaktifkan Buat campaign.
+        </p>
       )}
       <Tabs
         value={segment}
@@ -140,56 +131,29 @@ export default function StrategiPromosiPage({
       <Resource
         resource={list}
         empty={!list.data?.strategies?.length}
-        message="Tidak ada strategi aktif untuk segment ini."
+        message="Tidak ada strategi aktif untuk segmen ini."
       >
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {list.data?.strategies?.map((s) => {
-            const code = s.segment?.code,
-              row = distribution?.find((r) => r.code === code),
-              dark = code === "AT_RISK";
+            const code = s.segment?.code;
             return (
-              <article
-                key={s.id}
-                className={
-                  "rounded-3xl p-6 border border-outline-variant/20 shadow-xs space-y-4 " +
-                  (variants[code] || variants.LOYAL)
-                }
-              >
+              <article key={s.id} className={card + " flex flex-col gap-3"}>
                 <div className="flex justify-between items-start gap-3">
-                  <span className="material-symbols-outlined text-3xl">
-                    {icons[code] || "campaign"}
-                  </span>
                   <SegmentBadge code={code} name={s.segment?.name} />
-                </div>
-                <div>
-                  <p
-                    className={
-                      "text-xs font-semibold " +
-                      (dark ? "text-white/70" : "text-on-surface-variant")
-                    }
-                  >
+                  <span className="text-xs text-on-surface-variant">
                     {s.objective}
-                  </p>
-                  <h2 className="font-serif text-2xl font-bold mt-1">
-                    {s.strategyName}
-                  </h2>
+                  </span>
                 </div>
-                <p className="text-sm whitespace-pre-wrap break-words">
+                <h2 className="text-lg font-bold">{s.strategyName}</h2>
+                <p className="text-sm text-on-surface-variant whitespace-pre-wrap break-words flex-1">
                   {s.description || "Deskripsi belum tersedia."}
                 </p>
-                <p className="text-xs font-semibold">
-                  {runId
-                    ? formatCount(row?.total) +
-                      " pelanggan dalam analysis #" +
-                      runId
-                    : "Pilih analysis run untuk melihat jumlah pelanggan"}
-                </p>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-2 pt-3 border-t border-outline-variant/20">
                   <Button
                     icon="visibility"
                     onClick={() => setSelected(String(s.id))}
                   >
-                    Detail strategi
+                    Detail
                   </Button>
                   {user.role === "owner" && (
                     <Button

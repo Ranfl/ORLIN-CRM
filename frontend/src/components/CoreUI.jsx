@@ -37,8 +37,8 @@ export function IconAction({ icon, title, ...props }) {
 export function Header({ title, description, children }) {
   return (
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <div>
-        <h1 className="text-2xl sm:text-[28px] font-bold text-on-surface">
+      <div className="min-w-0">
+        <h1 className="text-2xl sm:text-[28px] font-bold text-on-surface break-words">
           {title}
         </h1>
         <p className="text-sm text-on-surface-variant mt-1">{description}</p>
@@ -69,6 +69,58 @@ export function Kpi({ label, value, hint, icon }) {
         <div className="text-[11px] text-on-surface-variant mt-2">{hint}</div>
       )}
     </div>
+  );
+}
+export function SummaryStrip({ items }) {
+  const columns =
+    items.length <= 2
+      ? "sm:grid-cols-2"
+      : items.length === 3
+        ? "sm:grid-cols-3"
+        : "sm:grid-cols-2 lg:grid-cols-4";
+  return (
+    <dl
+      className={
+        card +
+        " !p-0 grid grid-cols-1 " +
+        columns +
+        " divide-y sm:divide-y-0 gap-0"
+      }
+    >
+      {items.map(({ label, value, hint }) => (
+        <div key={label} className="px-4 py-3 min-w-0">
+          <dt className="text-xs font-semibold text-on-surface-variant">
+            {label}
+          </dt>
+          <dd className="text-lg font-bold tabular-nums break-words mt-1">
+            {value}
+          </dd>
+          {hint && (
+            <dd className="text-xs text-on-surface-variant mt-1">{hint}</dd>
+          )}
+        </div>
+      ))}
+    </dl>
+  );
+}
+export function Disclosure({
+  title,
+  children,
+  className = "",
+  initialOpen = false,
+}) {
+  return (
+    <details
+      open={initialOpen || undefined}
+      className={card + " !p-0 " + className}
+    >
+      <summary className="cursor-pointer select-none px-4 py-3 text-sm font-semibold text-on-surface hover:text-primary">
+        {title}
+      </summary>
+      <div className="px-4 pb-4 pt-3 border-t border-outline-variant/20 space-y-3">
+        {children}
+      </div>
+    </details>
   );
 }
 export function Status({ value }) {
@@ -164,7 +216,16 @@ export function Resource({
 export function Table({ headers, children }) {
   return (
     <div className="overflow-x-auto rounded-2xl border border-outline-variant/20">
-      <table className="w-full text-left border-collapse min-w-[700px]">
+      <table
+        className={
+          "w-full text-left border-collapse " +
+          (headers.length <= 4
+            ? "min-w-[420px]"
+            : headers.length === 5
+              ? "min-w-[560px]"
+              : "min-w-[700px]")
+        }
+      >
         <thead>
           <tr className="bg-surface-container-low/90 border-b border-outline-variant/25 text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
             {headers.map((h) => (

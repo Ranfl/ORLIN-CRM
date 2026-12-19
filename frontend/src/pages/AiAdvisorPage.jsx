@@ -182,8 +182,8 @@ export default function AiAdvisorPage({ onShowToast, onNavigate }) {
   return (
     <div className="space-y-5">
       <Header
-        title="ORLINA AI Advisor"
-        description="Konsultasi strategi promosi berbasis data CRM, dengan keputusan tetap di tangan Owner."
+        title="AI Advisor"
+        description="Konsultasi promosi dan CRM. Keputusan tetap di tangan Owner."
       >
         <Button
           icon="refresh"
@@ -199,10 +199,10 @@ export default function AiAdvisorPage({ onShowToast, onNavigate }) {
           Sesi baru
         </Button>
       </Header>
-      <div className="grid grid-cols-1 xl:grid-cols-[300px_minmax(0,1fr)] gap-5">
-        <aside className={card + " min-w-0 space-y-3"}>
+      <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)] gap-5">
+        <aside className={card + " min-w-0 space-y-3 self-start !p-4"}>
           <div className="flex justify-between items-center">
-            <h2 className="font-serif font-bold text-lg">Riwayat percakapan</h2>
+            <h2 className="font-bold text-base">Percakapan</h2>
             <IconAction
               icon="edit_square"
               title="Mulai percakapan tanpa menyimpan sesi kosong"
@@ -215,7 +215,7 @@ export default function AiAdvisorPage({ onShowToast, onNavigate }) {
             empty={!rows.length}
             message="Belum ada sesi tersimpan."
           >
-            <div className="space-y-2 max-h-[420px] overflow-y-auto">
+            <div className="space-y-2 max-h-[220px] lg:max-h-[460px] overflow-y-auto">
               {rows.map((s) => (
                 <button
                   type="button"
@@ -247,19 +247,18 @@ export default function AiAdvisorPage({ onShowToast, onNavigate }) {
             onChange={setSessionPage}
           />
         </aside>
-        <section className="bg-surface-container-lowest rounded-3xl border border-outline-variant/25 shadow-xs min-w-0 overflow-hidden flex flex-col">
-          <div className="bg-espresso-card p-5 text-white flex flex-wrap justify-between gap-3 items-start">
+        <section className="bg-surface-container-lowest rounded-2xl border border-outline-variant/25 shadow-xs min-w-0 overflow-hidden flex flex-col">
+          <div className="bg-surface-container-low p-4 border-b border-outline-variant/20 flex flex-wrap justify-between gap-3 items-start">
             <div className="min-w-0">
               <div className="flex gap-2 items-center">
-                <span className="material-symbols-outlined text-terracotta-light">
+                <span className="material-symbols-outlined text-primary">
                   auto_awesome
                 </span>
-                <h2 className="font-serif text-xl font-bold">ORLINA AI</h2>
+                <h2 className="text-base font-bold break-words [overflow-wrap:anywhere]">
+                  {current?.title ||
+                    (selected ? "Sesi #" + selected : "Percakapan baru")}
+                </h2>
               </div>
-              <p className="text-xs text-white/75 mt-1 break-words">
-                {current?.title ||
-                  (selected ? "Sesi #" + selected : "Percakapan baru")}
-              </p>
             </div>
             {current && (
               <div className="flex gap-2">
@@ -290,12 +289,12 @@ export default function AiAdvisorPage({ onShowToast, onNavigate }) {
           <div className="p-4 sm:p-6 space-y-4 min-h-[340px] max-h-[560px] overflow-y-auto">
             {!selected && (
               <div className="space-y-4">
-                <h3 className="font-serif text-2xl font-bold">
+                <h3 className="text-lg font-bold">
                   Apa yang ingin Anda analisis?
                 </h3>
                 <p className="text-sm text-on-surface-variant">
-                  Tanyakan hasil RFM, tren transaksi, segmen atau ide promosi.
-                  AI menyarankan; tidak membuat maupun mengirim campaign.
+                  Tanyakan RFM, tren transaksi, atau strategi promosi. AI tidak
+                  membuat atau mengirim campaign.
                 </p>
                 <div className="grid sm:grid-cols-2 gap-2">
                   {suggestions.map((q) => (
@@ -307,7 +306,7 @@ export default function AiAdvisorPage({ onShowToast, onNavigate }) {
                         setDraft(q);
                         composer.current?.focus();
                       }}
-                      className="rounded-2xl border border-outline-variant/25 p-3 text-sm text-left hover:bg-primary-fixed/30"
+                      className="rounded-xl border border-outline-variant/25 p-3 text-sm text-left hover:bg-primary-fixed/30"
                     >
                       {q}
                     </button>
@@ -344,10 +343,12 @@ export default function AiAdvisorPage({ onShowToast, onNavigate }) {
             <div ref={end} />
           </div>
           {context?.id === selected && (
-            <div className="bg-surface-container-low px-5 py-3 text-xs text-on-surface-variant space-y-1">
+            <details className="bg-surface-container-low px-4 py-2 text-xs text-on-surface-variant space-y-1">
+              <summary className="font-semibold cursor-pointer">
+                Konteks & model jawaban terakhir
+              </summary>
               <p>
-                <b>Konteks jawaban terakhir:</b> referensi{" "}
-                {context.context?.referenceDate || "—"} · analysis #
+                Referensi: {context.context?.referenceDate || "—"} · analysis #
                 {context.context?.analysisRunId ?? "—"} ·{" "}
                 {context.context?.analysisMode || "—"}
               </p>
@@ -371,7 +372,7 @@ export default function AiAdvisorPage({ onShowToast, onNavigate }) {
                   Tinjau analysis run →
                 </button>
               )}
-            </div>
+            </details>
           )}
           <form
             onSubmit={send}

@@ -14,7 +14,7 @@ import {
   Button,
   IconAction,
   Header,
-  Kpi,
+  SummaryStrip,
   Status,
   Tabs,
   Search,
@@ -83,7 +83,8 @@ export default function ServicesPage({
   const owner = user.role === "owner";
   const [search, setSearch] = useState(""),
     [status, setStatus] = useState("all"),
-    [modal, setModal] = useState(null);
+    [modal, setModal] = useState(null),
+    [view, setView] = useState("master");
   const term = useDebounced(search);
   const task = useTask(),
     exporting = useTask();
@@ -162,237 +163,221 @@ export default function ServicesPage({
   return (
     <div className="space-y-6">
       <Header
-        title="Katalog Layanan & Treatment"
-        description="Kelola menu perawatan, harga satuan, dan performa layanan berdasarkan transaksi."
+        title="Layanan"
+        description="Kelola katalog, harga master, dan performa layanan."
       >
-        <Button
-          icon="download"
-          disabled={exporting.busy || search !== term}
-          onClick={exportList}
-        >
-          Export CSV
-        </Button>
+        {view === "master" && (
+          <Button
+            icon="download"
+            disabled={exporting.busy || search !== term}
+            onClick={exportList}
+          >
+            Ekspor CSV
+          </Button>
+        )}
         {owner && (
           <Button primary icon="add" onClick={() => open("create")}>
-            Tambah Layanan Baru
+            Tambah layanan
           </Button>
         )}
       </Header>
       <ErrorNote error={exporting.error} />
       <Resource resource={all}>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <Kpi label="Total Menu" value={numberText(master.length)} />
-          <Kpi label="Layanan Aktif" value={numberText(counts)} />
-          <Kpi
-            label="Layanan Nonaktif"
-            value={numberText(master.length - counts)}
-          />
-          <Kpi
-            label="Layanan Terpopuler"
-            value={
-              performance.status === "ready" ? top[0]?.serviceName || "—" : "—"
-            }
-            hint="Quantity tertinggi periode terpilih"
-          />
-        </div>
+        <SummaryStrip
+          items={[
+            { label: "Total layanan", value: numberText(master.length) },
+            { label: "Aktif", value: numberText(counts) },
+            { label: "Nonaktif", value: numberText(master.length - counts) },
+            {
+              label: "Terlaris pada periode",
+              value:
+                performance.status === "ready"
+                  ? top[0]?.serviceName || "—"
+                  : "—",
+              hint: dates.startDate + " – " + dates.endDate,
+            },
+          ]}
+        />
       </Resource>
-      <form
-        className="flex flex-wrap items-end gap-2 text-xs"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (periodForm.startDate <= periodForm.endDate)
-            setDates({ ...periodForm });
-        }}
-      >
-        <Field label="Performa mulai">
-          <input
-            type="date"
-            className={input}
-            required
-            max={periodForm.endDate || todayWib()}
-            value={periodForm.startDate}
-            onChange={(e) =>
-              setPeriodForm((p) => ({ ...p, startDate: e.target.value }))
-            }
-          />
-        </Field>
-        <Field label="Sampai">
-          <input
-            type="date"
-            className={input}
-            required
-            min={periodForm.startDate}
-            max={todayWib()}
-            value={periodForm.endDate}
-            onChange={(e) =>
-              setPeriodForm((p) => ({ ...p, endDate: e.target.value }))
-            }
-          />
-        </Field>
-        <Button type="submit">Terapkan periode</Button>
-        <Button
-          onClick={() => {
-            const current = { startDate: monthStart(), endDate: todayWib() };
-            setPeriodForm(current);
-            setDates(current);
-          }}
-        >
-          Bulan ini
-        </Button>
-      </form>
-      <Resource
-        resource={performance}
-        empty={!top.length}
-        message="Belum ada layanan pada transaksi selesai di periode ini."
-      >
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {top.slice(0, 3).map((s, i) => (
-            <div
-              key={s.id}
-              style={{ borderRadius: "40px 40px 40px 10px" }}
-              className={
-                i === 0
-                  ? "bg-gradient-to-br from-primary to-primary-container text-white p-6 shadow-lg"
-                  : "bg-[#fffaf5] border border-outline-variant/25 p-6 shadow-xs"
-              }
-            >
-              <span className="inline-block rounded-full px-3 py-1 text-[10px] font-bold bg-white/25">
-                Terpopuler #{i + 1}
-              </span>
-              <h2 className="font-serif text-2xl font-bold mt-3">
-                {s.serviceName}
-              </h2>
-              <p className="text-xs mt-2">
-                {dates.startDate} – {dates.endDate}
-              </p>
-              <div className="flex justify-between gap-2 pt-4 mt-4 border-t border-outline-variant/25 text-xs">
-                <b>{money(s.revenue)}</b>
-                <b>{numberText(s.totalQuantity)} unit</b>
-              </div>
-            </div>
-          ))}
-        </div>
-      </Resource>
-      <div className={card + " space-y-4"}>
-        <div className="flex flex-wrap justify-between gap-3">
-          <Tabs
-            value={status}
-            onChange={setStatus}
-            options={[
-              ["all", "Semua"],
-              ["active", "Aktif"],
-              ["inactive", "Nonaktif"],
-            ]}
-          />
-          <div className="flex flex-wrap gap-2">
-            <Search
-              value={search}
-              onChange={setSearch}
-              placeholder="Cari nama atau kode layanan..."
-            />
+      <Tabs
+        value={view}
+        onChange={setView}
+        options={[
+          ["master", "Daftar layanan"],
+          ["performance", "Performa layanan"],
+        ]}
+      />
+      {view === "performance" && (
+        <section className={card + " space-y-4"}>
+          <form
+            className="flex flex-wrap items-end gap-2 text-xs"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (periodForm.startDate <= periodForm.endDate)
+                setDates({ ...periodForm });
+            }}
+          >
+            <Field label="Performa mulai">
+              <input
+                type="date"
+                className={input}
+                required
+                max={periodForm.endDate || todayWib()}
+                value={periodForm.startDate}
+                onChange={(e) =>
+                  setPeriodForm((p) => ({ ...p, startDate: e.target.value }))
+                }
+              />
+            </Field>
+            <Field label="Sampai">
+              <input
+                type="date"
+                className={input}
+                required
+                min={periodForm.startDate}
+                max={todayWib()}
+                value={periodForm.endDate}
+                onChange={(e) =>
+                  setPeriodForm((p) => ({ ...p, endDate: e.target.value }))
+                }
+              />
+            </Field>
+            <Button type="submit">Terapkan periode</Button>
             <Button
               onClick={() => {
-                setSearch("");
-                setStatus("all");
-                list.reload();
+                const current = {
+                  startDate: monthStart(),
+                  endDate: todayWib(),
+                };
+                setPeriodForm(current);
+                setDates(current);
               }}
             >
-              Reset
+              Bulan ini
             </Button>
-          </div>
-        </div>
-        <Resource resource={list} empty={!list.data?.services?.length}>
-          <Table
-            headers={[
-              "Nama Layanan",
-              "Kode",
-              "Harga Satuan",
-              "Performa Periode",
-              "Status",
-              "Aksi",
-            ]}
+          </form>
+          <Resource
+            resource={performance}
+            empty={!top.length}
+            message="Belum ada layanan pada transaksi selesai di periode ini."
           >
-            {list.data?.services?.map((s) => {
-              const rank = top.find((t) => String(t.id) === String(s.id));
-              return (
-                <tr key={s.id} className="hover:bg-surface-container-low/40">
+            <Table
+              headers={[
+                "Peringkat",
+                "Layanan",
+                "Jumlah",
+                "Transaksi",
+                "Pendapatan",
+              ]}
+            >
+              {top.map((row, index) => (
+                <tr key={row.id}>
+                  <Cell>{index + 1}</Cell>
                   <Cell>
-                    <div className="flex items-center gap-3">
-                      <span className="material-symbols-outlined rounded-xl bg-primary-fixed text-primary p-2">
-                        spa
-                      </span>
-                      <b>{s.serviceName}</b>
-                    </div>
+                    <b>{row.serviceName}</b>
                   </Cell>
-                  <Cell className="font-mono">{s.serviceCode}</Cell>
-                  <Cell className="font-bold text-primary">
-                    {money(s.price)}
-                  </Cell>
-                  <Cell>
-                    {rank ? (
-                      <>
-                        <b>{numberText(rank.totalQuantity)} unit</b>
-                        <div className="text-on-surface-variant">
-                          {numberText(rank.totalTransactions)} transaksi
-                        </div>
-                        <div className="h-1.5 bg-surface-container-high rounded-full mt-2">
-                          <div
-                            className="h-full bg-primary rounded-full"
-                            style={{
-                              width:
-                                (top[0]?.totalQuantity
-                                  ? (100 * rank.totalQuantity) /
-                                    top[0].totalQuantity
-                                  : 0) + "%",
-                            }}
-                          />
-                        </div>
-                      </>
-                    ) : performance.status === "ready" ? (
-                      "Di luar top 10 / belum ada"
-                    ) : (
-                      "—"
-                    )}
-                  </Cell>
-                  <Cell>
-                    <Status value={active(s) ? "active" : "inactive"} />
-                  </Cell>
-                  <Cell>
-                    <div className="flex">
-                      <IconAction
-                        icon="visibility"
-                        title="Detail layanan"
-                        onClick={() => open("detail", s.id)}
-                      />
-                      {owner && (
-                        <>
-                          <IconAction
-                            icon="edit"
-                            title="Edit layanan"
-                            onClick={() => open("edit", s.id)}
-                          />
-                          <IconAction
-                            icon={active(s) ? "block" : "check_circle"}
-                            title={
-                              active(s) ? "Nonaktifkan" : "Aktifkan kembali"
-                            }
-                            onClick={() => open("status", s.id)}
-                          />
-                        </>
-                      )}
-                    </div>
+                  <Cell>{numberText(row.totalQuantity)} unit</Cell>
+                  <Cell>{numberText(row.totalTransactions)}</Cell>
+                  <Cell className="font-semibold text-primary">
+                    {money(row.revenue)}
                   </Cell>
                 </tr>
-              );
-            })}
-          </Table>
-        </Resource>
-        <p className="text-xs text-on-surface-variant">
-          Performa menampilkan top 10 berdasarkan quantity dari laporan
-          transaksi selesai pada periode terpilih; di luar top 10 bukan berarti
-          nol.
-        </p>
-      </div>
+              ))}
+            </Table>
+            <p className="text-xs text-on-surface-variant">
+              Top 10 berdasarkan jumlah layanan pada transaksi selesai,{" "}
+              {dates.startDate} – {dates.endDate}. Di luar top 10 bukan berarti
+              nol.
+            </p>
+          </Resource>
+        </section>
+      )}
+      {view === "master" && (
+        <div className={card + " space-y-4"}>
+          <div className="flex flex-wrap justify-between gap-3">
+            <Tabs
+              value={status}
+              onChange={setStatus}
+              options={[
+                ["all", "Semua"],
+                ["active", "Aktif"],
+                ["inactive", "Nonaktif"],
+              ]}
+            />
+            <div className="flex flex-wrap gap-2">
+              <Search
+                value={search}
+                onChange={setSearch}
+                placeholder="Cari nama atau kode layanan..."
+              />
+              <Button
+                onClick={() => {
+                  setSearch("");
+                  setStatus("all");
+                  list.reload();
+                }}
+              >
+                Reset
+              </Button>
+            </div>
+          </div>
+          <Resource resource={list} empty={!list.data?.services?.length}>
+            <Table
+              headers={["Layanan", "Kode", "Harga satuan", "Status", "Aksi"]}
+            >
+              {list.data?.services?.map((s) => {
+                return (
+                  <tr key={s.id} className="hover:bg-surface-container-low/40">
+                    <Cell>
+                      <div className="flex items-center gap-3">
+                        <span className="material-symbols-outlined rounded-xl bg-primary-fixed text-primary p-2">
+                          spa
+                        </span>
+                        <b>{s.serviceName}</b>
+                      </div>
+                    </Cell>
+                    <Cell className="font-mono">{s.serviceCode}</Cell>
+                    <Cell className="font-bold text-primary">
+                      {money(s.price)}
+                    </Cell>
+                    <Cell>
+                      <Status value={active(s) ? "active" : "inactive"} />
+                    </Cell>
+                    <Cell>
+                      <div className="flex">
+                        <IconAction
+                          icon="visibility"
+                          title="Detail layanan"
+                          onClick={() => open("detail", s.id)}
+                        />
+                        {owner && (
+                          <>
+                            <IconAction
+                              icon="edit"
+                              title="Edit layanan"
+                              onClick={() => open("edit", s.id)}
+                            />
+                            <IconAction
+                              icon={active(s) ? "block" : "check_circle"}
+                              title={
+                                active(s) ? "Nonaktifkan" : "Aktifkan kembali"
+                              }
+                              onClick={() => open("status", s.id)}
+                            />
+                          </>
+                        )}
+                      </div>
+                    </Cell>
+                  </tr>
+                );
+              })}
+            </Table>
+          </Resource>
+          <p className="text-xs text-on-surface-variant">
+            Layanan aktif dan harga master ditampilkan otomatis di landing page.
+          </p>
+        </div>
+      )}
       {modal && (
         <Dialog
           title={

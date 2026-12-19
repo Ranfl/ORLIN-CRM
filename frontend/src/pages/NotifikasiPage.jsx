@@ -4,7 +4,7 @@ import { useResource } from "../hooks/useResource.js";
 import {
   Header,
   Button,
-  Kpi,
+  SummaryStrip,
   Tabs,
   Resource,
   Field,
@@ -101,8 +101,8 @@ export default function NotifikasiPage({
   return (
     <div className="space-y-5">
       <Header
-        title="Pusat Notifikasi"
-        description="Aktivitas CRM, hasil analisis, pelanggan baru mingguan dan lifecycle campaign."
+        title="Notifikasi"
+        description="Pelanggan baru, insight, dan aktivitas campaign."
       >
         <Button icon="refresh" onClick={refresh} disabled={task.busy}>
           Segarkan feed
@@ -133,20 +133,20 @@ export default function NotifikasiPage({
           Tandai semua dibaca
         </Button>
       </Header>
-      <div className="grid sm:grid-cols-2 gap-4">
-        <Kpi
-          label="Belum dibaca"
-          value={numberText(unread.data?.unreadCount)}
-          hint="Seluruh notifikasi akun ini"
-          icon="notifications_active"
-        />
-        <Kpi
-          label="Notifikasi sesuai filter"
-          value={numberText(list.data?.pagination?.totalData)}
-          hint="Total dari server, bukan jumlah pada halaman"
-          icon="inbox"
-        />
-      </div>
+      <SummaryStrip
+        items={[
+          {
+            label: "Belum dibaca",
+            value: numberText(unread.data?.unreadCount),
+            hint: "Seluruh notifikasi akun ini",
+          },
+          {
+            label: "Sesuai filter",
+            value: numberText(list.data?.pagination?.totalData),
+            hint: "Total dari server",
+          },
+        ]}
+      />
       {unread.status === "error" && <Resource resource={unread} />}
       {weekly && (
         <section className="bg-primary-fixed/30 rounded-2xl p-4 text-sm space-y-1">
@@ -205,7 +205,7 @@ export default function NotifikasiPage({
           empty={!rows.length}
           message="Tidak ada notifikasi sesuai filter."
         >
-          <div className="space-y-3">
+          <div className="divide-y divide-outline-variant/20">
             {rows.map((n) => {
               const read = readFlag(n),
                 ref = notificationTarget(n);
@@ -213,10 +213,8 @@ export default function NotifikasiPage({
                 <article
                   key={n.id}
                   className={
-                    "rounded-2xl border p-4 flex gap-3 " +
-                    (read
-                      ? "border-outline-variant/20 bg-surface-container-lowest"
-                      : "border-primary/25 bg-primary-fixed/20")
+                    "px-2 py-4 sm:px-3 flex gap-3 " +
+                    (read ? "" : "bg-primary-fixed/20 rounded-lg")
                   }
                 >
                   <div className="rounded-xl bg-surface-container-low w-10 h-10 flex items-center justify-center shrink-0">
@@ -224,7 +222,7 @@ export default function NotifikasiPage({
                       {notificationIcon(n)}
                     </span>
                   </div>
-                  <div className="flex-1 min-w-0 space-y-2">
+                  <div className="flex-1 min-w-0 space-y-1.5">
                     <div className="flex flex-wrap gap-2 items-center justify-between">
                       <h3 className="font-bold text-sm break-words">
                         {n.title}

@@ -19,6 +19,7 @@ import {
   Button,
   IconAction,
   Header,
+  Disclosure,
   Kpi,
   Status,
   Tabs,
@@ -680,32 +681,21 @@ export default function TransaksiPage({
   return (
     <div className="space-y-6">
       <Header
-        title="Buku Kas & Riwayat Transaksi"
-        description="Pencatatan transaksi multi-layanan, koreksi, dan riwayat perubahan."
+        title="Transaksi"
+        description="Catat transaksi, periksa riwayat, dan lakukan koreksi."
       >
         <Button
           icon="download"
           disabled={exporting.busy || !validRange || search !== term}
           onClick={exportList}
         >
-          Export CSV
+          Ekspor CSV
         </Button>
         <Button primary icon="add_circle" onClick={() => open("create")}>
-          Catat Transaksi Baru
+          Catat transaksi
         </Button>
       </Header>
       <ErrorNote error={exporting.error} />
-      <p className="text-xs text-on-surface-variant">
-        Grafik: transaksi selesai, semua sumber, periode{" "}
-        {overview.data?.period?.startDate || rq.startDate || "awal data"} –{" "}
-        {overview.data?.period?.endDate || rq.endDate || "akhir data"}. Filter
-        pencarian/status/sumber/pelanggan hanya berlaku untuk tabel.
-      </p>
-      {reportValid ? (
-        <PeriodCharts overview={overview} report={report} />
-      ) : (
-        <ErrorNote error="Periode grafik tidak valid. Isi kedua tanggal yang sesuai." />
-      )}
       <div className={card + " space-y-4"}>
         <div className="flex flex-wrap gap-3 justify-between">
           <Tabs
@@ -807,7 +797,6 @@ export default function TransaksiPage({
                 "Kode / Sumber",
                 "Pelanggan",
                 "Tanggal WIB",
-                "Layanan",
                 "Nominal",
                 "Status",
                 "Aksi",
@@ -823,13 +812,20 @@ export default function TransaksiPage({
                       {t.source === "manual" ? "Manual" : "Historical import"}
                     </div>
                   </Cell>
-                  <Cell>{t.customer?.name || "—"}</Cell>
-                  <Cell>{showDate(t.transactionDate)}</Cell>
                   <Cell>
-                    {t.items
-                      ?.map((i) => i.service?.serviceName || i.serviceId)
-                      .join(", ") || "—"}
+                    <b>{t.customer?.name || "—"}</b>
+                    <p
+                      className="text-xs text-on-surface-variant max-w-48 truncate"
+                      title={t.items
+                        ?.map((i) => i.service?.serviceName || i.serviceId)
+                        .join(", ")}
+                    >
+                      {t.items
+                        ?.map((i) => i.service?.serviceName || i.serviceId)
+                        .join(", ") || "—"}
+                    </p>
                   </Cell>
+                  <Cell>{showDate(t.transactionDate)}</Cell>
                   <Cell className="font-bold text-primary">
                     {money(t.totalAmount)}
                   </Cell>
@@ -884,6 +880,19 @@ export default function TransaksiPage({
         </div>
         <Pagination p={p} page={page} onChange={setPage} />
       </div>
+      <Disclosure title="Ringkasan transaksi & grafik">
+        <p className="text-xs text-on-surface-variant">
+          Grafik: transaksi selesai, semua sumber, periode{" "}
+          {overview.data?.period?.startDate || rq.startDate || "awal data"} –{" "}
+          {overview.data?.period?.endDate || rq.endDate || "akhir data"}. Filter
+          pencarian/status/sumber/pelanggan hanya berlaku untuk tabel.
+        </p>
+        {reportValid ? (
+          <PeriodCharts overview={overview} report={report} />
+        ) : (
+          <ErrorNote error="Periode grafik tidak valid. Isi kedua tanggal yang sesuai." />
+        )}
+      </Disclosure>
       {modal && (
         <Dialog
           title={

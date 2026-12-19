@@ -14,7 +14,7 @@ import {
   Button,
   IconAction,
   Header,
-  Kpi,
+  SummaryStrip,
   Status,
   Tabs,
   Search,
@@ -322,46 +322,43 @@ export default function CustomersPage({
   return (
     <div className="space-y-6">
       <Header
-        title="Database Pelanggan & CRM"
-        description="Kelola direktori pelanggan, kontak, status administratif, dan snapshot RFM."
+        title="Pelanggan"
+        description="Kelola data pelanggan dan riwayat kunjungannya."
       >
         <Button
           icon="download"
           disabled={exporting.busy || search !== term}
           onClick={exportAll}
         >
-          {exporting.busy ? "Mengekspor..." : "Export CSV"}
+          {exporting.busy ? "Mengekspor..." : "Ekspor CSV"}
         </Button>
         <Button icon="person_add" primary onClick={() => open("create")}>
-          Tambah Customer Baru
+          Tambah pelanggan
         </Button>
       </Header>
       <ErrorNote error={exporting.error} />
       <Resource resource={dash}>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <Kpi
-            label="Total Database"
-            value={numberText(kpi?.totalCustomers)}
-            hint="Master pelanggan saat ini"
-          />
-          <Kpi
-            label="Status Aktif"
-            value={numberText(kpi?.activeCustomers)}
-            hint="Status administratif"
-          />
-          <Kpi
-            label="Status Nonaktif"
-            value={
-              kpi ? numberText(kpi.totalCustomers - kpi.activeCustomers) : "—"
-            }
-            hint="Bukan cluster Inactive"
-          />
-          <Kpi
-            label="Pelanggan Baru"
-            value={numberText(kpi?.newCustomersThisWeek)}
-            hint="Kunjungan pertama 7 hari terakhir"
-          />
-        </div>
+        <SummaryStrip
+          items={[
+            {
+              label: "Total pelanggan",
+              value: numberText(kpi?.totalCustomers),
+            },
+            { label: "Aktif", value: numberText(kpi?.activeCustomers) },
+            {
+              label: "Nonaktif",
+              value: kpi
+                ? numberText(kpi.totalCustomers - kpi.activeCustomers)
+                : "—",
+              hint: "Status administratif",
+            },
+            {
+              label: "Baru (7 hari)",
+              value: numberText(kpi?.newCustomersThisWeek),
+              hint: "Kunjungan pertama",
+            },
+          ]}
+        />
       </Resource>
       <div className={card + " space-y-4"}>
         <div className="flex flex-wrap justify-between gap-3">
@@ -404,26 +401,21 @@ export default function CustomersPage({
           message="Tidak ada pelanggan sesuai filter."
         >
           <Table
-            headers={[
-              "Kode",
-              "Profil & Nama Pelanggan",
-              "Kontak",
-              "Terdaftar",
-              "Status",
-              "Aksi",
-            ]}
+            headers={["Pelanggan", "Kontak", "Terdaftar", "Status", "Aksi"]}
           >
             {list.data?.customers?.map((c) => (
               <tr key={c.id} className="hover:bg-surface-container-low/40">
-                <Cell className="font-mono font-bold text-primary">
-                  {c.customerCode}
-                </Cell>
                 <Cell>
                   <div className="flex gap-3 items-center">
                     <span className="w-9 h-9 shrink-0 rounded-full bg-gradient-to-br from-primary to-primary-container text-white flex items-center justify-center font-bold">
                       {getInitials(c.name)}
                     </span>
-                    <b>{c.name}</b>
+                    <div className="min-w-0">
+                      <b>{c.name}</b>
+                      <p className="text-xs text-on-surface-variant">
+                        {c.customerCode}
+                      </p>
+                    </div>
                   </div>
                 </Cell>
                 <Cell>

@@ -29,8 +29,6 @@ import {
 import {
   useRunContext,
   RunState,
-  RunMetadata,
-  Metrics,
   SegmentDistribution,
   RfmStatistics,
 } from "../components/analysis/AnalysisShared.jsx";
@@ -227,7 +225,8 @@ export default function RfmSegmentasiPage({
     [status, setStatus] = useState("all"),
     [mode, setMode] = useState("all"),
     [limit, setLimit] = useState(10),
-    [modal, setModal] = useState(false);
+    [modal, setModal] = useState(false),
+    [compare, setCompare] = useState(false);
   const owner = user.role === "owner",
     task = useTask();
   const query = { page, limit, status, mode };
@@ -287,8 +286,8 @@ export default function RfmSegmentasiPage({
   return (
     <div className="space-y-6">
       <Header
-        title="RFM & K-Means Segmentasi"
-        description="Analisis perilaku pelanggan dan riwayat clustering dengan model terlatih."
+        title="RFM & Segmentasi"
+        description="Jalankan analisis, pilih riwayat, dan lihat distribusi pelanggan."
       >
         <Button icon="refresh" onClick={refresh}>
           Refresh
@@ -314,18 +313,14 @@ export default function RfmSegmentasiPage({
           </Button>
         )}
       </Header>
-      <div className="bg-gradient-to-r from-[#2B1810] to-primary text-white rounded-3xl p-5 sm:p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+      <div
+        className={
+          card + " !py-3 flex flex-wrap items-center justify-between gap-3"
+        }
+      >
         <div>
-          <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-secondary-container">
-              analytics
-            </span>
-            <h2 className="font-serif text-xl font-bold">Model segmentasi</h2>
-          </div>
-          <p className="text-xs text-white/80 mt-2">
-            Recency · Frequency · Monetary → StandardScaler → K-Means
-          </p>
-          <p className="text-xs mt-2">
+          <h2 className="font-semibold text-sm">K-Means · StandardScaler</h2>
+          <p className="text-xs text-on-surface-variant mt-1">
             {model.status === "ready"
               ? model.data?.model_version +
                 " · K=" +
@@ -333,26 +328,36 @@ export default function RfmSegmentasiPage({
                 " · scikit-learn " +
                 model.data?.sklearn_version
               : model.status === "error"
-                ? "ML service belum dapat diverifikasi. Histori tetap bisa dibuka."
-                : "Memverifikasi model..."}
+                ? "ML service belum terverifikasi; riwayat tetap tersedia."
+                : "Memeriksa model…"}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={model.reload}
-          className="text-xs font-bold bg-white/15 py-2 px-4 rounded-full"
-        >
+        <Button onClick={model.reload} icon="refresh">
           Cek model
-        </button>
+        </Button>
       </div>
       <RunState context={context} />
       {context.complete && (
         <>
-          <RunMetadata run={run} />
+          <div
+            className={
+              card + " !py-4 flex flex-wrap items-center justify-between gap-3"
+            }
+          >
+            <div>
+              <div className="text-xs font-semibold text-primary">
+                Analysis #{run.id} · {modeLabel(run)}
+              </div>
+              <h2 className="text-lg font-bold mt-1">{run.name}</h2>
+              <p className="text-xs text-on-surface-variant mt-1">
+                {run.startDate} – {run.endDate} · Referensi {run.referenceDate}
+              </p>
+            </div>
+            <Status value={run.status} />
+          </div>
           <Resource resource={summary}>
             {summary.data && (
               <>
-                <Metrics metrics={summary.data.metrics} />
                 <SegmentDistribution
                   rows={summary.data.segmentDistribution}
                   total={summary.data.analysis.totalCustomers}
@@ -371,13 +376,21 @@ export default function RfmSegmentasiPage({
               Riwayat Analysis Run
             </h2>
             <p className="text-xs text-on-surface-variant mt-1">
-              Pilih run tertentu untuk melihat snapshot hasilnya. Tidak ada
-              perubahan data saat membuka riwayat.
+              Pilih run untuk melihat hasil segmentasi atau buka detail
+              evaluasinya.
             </p>
           </div>
-          <Button onClick={() => onSelectRun(null)}>
-            Run completed terbaru
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button
+              aria-pressed={compare}
+              onClick={() => setCompare((v) => !v)}
+            >
+              {compare ? "Sembunyikan metrik" : "Bandingkan metrik"}
+            </Button>
+            <Button onClick={() => onSelectRun(null)}>
+              Run completed terbaru
+            </Button>
+          </div>
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 items-end gap-3">
           <Field label="Status">
@@ -438,15 +451,19 @@ export default function RfmSegmentasiPage({
             </select>
           </Field>
         </div>
+        {compare && (
+          <p className="text-xs text-on-surface-variant">
+            Bandingkan metrik hanya pada data dan periode yang sebanding; bukan
+            akurasi klasifikasi.
+          </p>
+        )}
         <Resource resource={history} empty={!rows.length}>
           <Table
             headers={[
-              "Run / Mode",
-              "Periode & Referensi",
-              "Jumlah",
-              "Silhouette",
-              "DB Index",
-              "CH Score",
+              "Run / mode",
+              "Periode & referensi",
+              "Pelanggan",
+              ...(compare ? ["Silhouette", "DB Index", "CH Score"] : []),
               "Status",
               "Aksi",
             ]}
@@ -473,9 +490,13 @@ export default function RfmSegmentasiPage({
                   <p className="text-on-surface-variant">{r.referenceDate}</p>
                 </Cell>
                 <Cell>{formatCount(r.totalCustomers)}</Cell>
-                <Cell>{metricText(r.silhouetteScore, 4)}</Cell>
-                <Cell>{metricText(r.daviesBouldinIndex, 4)}</Cell>
-                <Cell>{metricText(r.calinskiHarabaszScore, 2)}</Cell>
+                {compare && (
+                  <>
+                    <Cell>{metricText(r.silhouetteScore, 4)}</Cell>
+                    <Cell>{metricText(r.daviesBouldinIndex, 4)}</Cell>
+                    <Cell>{metricText(r.calinskiHarabaszScore, 2)}</Cell>
+                  </>
+                )}
                 <Cell>
                   <Status value={r.status} />
                 </Cell>
