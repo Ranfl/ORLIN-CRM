@@ -40,7 +40,7 @@ export default function LoginPage({ onNavigate, onLogin, busy, notice }) {
           <div className="absolute -bottom-24 right-10 w-72 h-72 rounded-full bg-espresso/20 blur-2xl pointer-events-none" />
 
           <div className="relative z-10 space-y-5 lg:pr-20">
-            <h1 className="font-serif text-4xl sm:text-5xl font-bold tracking-tight">SIGN IN.</h1>
+            <h1 className="font-serif text-4xl sm:text-5xl font-bold tracking-tight">LOG IN.</h1>
 
             <p className="text-sm sm:text-base text-white/90 leading-relaxed max-w-sm">Welcome to ORLIN Salon Banjarnegara. Akses sistem manajemen pelanggan, analitik RFM, dan kendali campaign eksklusif Anda.</p>
 
@@ -81,7 +81,7 @@ export default function LoginPage({ onNavigate, onLogin, busy, notice }) {
           {/* Login Form */}
           <form onSubmit={handleSubmit} className="space-y-5 my-auto py-4">
             <div>
-              <h2 className="font-serif text-2xl font-bold text-white">Portal Atelier</h2>
+              <h2 className="font-serif text-2xl font-bold text-white">Portal Login</h2>
               <p className="text-xs text-white/60 mt-1">Masukkan username dan password Owner atau Staff ORLIN.</p>
             </div>
 

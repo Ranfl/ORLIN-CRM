@@ -35,6 +35,7 @@ export async function request(
     signal,
     sessionEvents = true,
     timeoutMs = 30000,
+    credentials = "include",
   } = {},
 ) {
   // Reject absolute URLs and path traversal so credentials never go to external hosts.
@@ -62,7 +63,7 @@ export async function request(
   try {
     const response = await fetch(url, {
       method,
-      credentials: "include",
+      credentials,
       cache: "no-store",
       redirect: "error",
       headers: {

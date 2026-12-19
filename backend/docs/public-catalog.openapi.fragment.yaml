@@ -1,0 +1,52 @@
+  /api/public/services:
+    get:
+      tags:
+      - public
+      summary: Daftar layanan aktif untuk landing page
+      description: Mengambil nama dan harga master layanan aktif. Tidak membutuhkan login; tidak memuat data internal.
+      operationId: get_public_services
+      security: []
+      responses:
+        '200':
+          description: Daftar layanan aktif, termasuk daftar kosong
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success, data]
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    required: [services]
+                    properties:
+                      services:
+                        type: array
+                        items:
+                          type: object
+                          required: [serviceName, price]
+                          properties:
+                            serviceName:
+                              type: string
+                            price:
+                              type: string
+                              description: Harga master DECIMAL (rupiah)
+              example:
+                success: true
+                data:
+                  services: []
+        '429':
+          description: Rate limit
+          content:
+            application/json:
+              example:
+                success: false
+                message: Terlalu banyak permintaan.
+        '500':
+          description: Gangguan server
+          content:
+            application/json:
+              example:
+                success: false
+                message: Internal server error

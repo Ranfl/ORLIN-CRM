@@ -3,7 +3,7 @@ const fs=require("node:fs"),path=require("node:path"),assert=require("node:asser
 process.env.JWT_SECRET="contract-check-only-not-a-real-password-"+ "x".repeat(32);
 process.env.DB_NAME="contract_check";process.env.DB_USER="contract_check";process.env.DB_HOST="127.0.0.1";process.env.DB_PORT="3306";
 process.env.JWT_EXPIRES_IN="8h";process.env.NODE_ENV="test";
-const mounts={health:"/api",auth:"/api/auth",user:"/api/users",customer:"/api/customers",service:"/api/services",transaction:"/api/transactions",analysis:"/api/analysis",promotion:"/api/promotion-strategies",campaign:"/api/campaigns",notification:"/api/notifications",crmInsight:"/api/crm-insights",dashboard:"/api/dashboard",report:"/api/reports",aiAdvisor:"/api/ai-advisor",emailTest:"/api/email-test",whatsapp:"/api/whatsapp"};
+const mounts={health:"/api",auth:"/api/auth",user:"/api/users",customer:"/api/customers",service:"/api/services",public:'/api/public',transaction:"/api/transactions",analysis:"/api/analysis",promotion:"/api/promotion-strategies",campaign:"/api/campaigns",notification:"/api/notifications",crmInsight:"/api/crm-insights",dashboard:"/api/dashboard",report:"/api/reports",aiAdvisor:"/api/ai-advisor",emailTest:"/api/email-test",whatsapp:"/api/whatsapp"};
 const routes=[];
 for(const [name,prefix] of Object.entries(mounts)){
   const routeModule = require("../src/routes/" + name + ".routes");

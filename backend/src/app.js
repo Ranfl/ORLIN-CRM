@@ -9,6 +9,7 @@ const healthRoutes = require("./routes/health.routes");
 const authRoutes = require("./routes/auth.routes");
 const customerRoutes = require("./routes/customer.routes");
 const serviceRoutes = require("./routes/service.routes");
+const publicRoutes = require('./routes/public.routes');
 const transactionRoutes = require("./routes/transaction.routes");
 const analysisRoutes = require("./routes/analysis.routes");
 const promotionRoutes = require("./routes/promotion.routes");
@@ -166,6 +167,7 @@ app.use("/api/users", userRoutes);
 app.use("/api/customers", customerRoutes);
 
 app.use("/api/services", serviceRoutes);
+app.use('/api/public', publicRoutes);
 
 app.use("/api/transactions", transactionRoutes);
 

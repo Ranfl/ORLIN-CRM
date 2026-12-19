@@ -1,8 +1,8 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 export const card =
-  "bg-surface-container-lowest rounded-3xl p-5 sm:p-6 border border-outline-variant/25 shadow-xs";
+  "bg-surface-container-lowest rounded-2xl p-5 sm:p-6 border border-outline-variant/25 shadow-xs";
 export const input =
-  "w-full rounded-xl bg-surface-container-lowest border border-outline-variant/40 px-3.5 py-2.5 text-sm text-on-surface focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15";
+  "w-full min-h-10 rounded-lg bg-surface-container-lowest border border-outline-variant/40 px-3.5 py-2.5 text-sm text-on-surface focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15";
 const primary =
   "bg-gradient-to-r from-primary to-primary-container text-white hover:opacity-95 shadow-sm";
 const secondary =
@@ -11,7 +11,7 @@ export function Button({ children, icon, primary: solid = false, ...props }) {
   return (
     <button
       type="button"
-      className={`inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-full text-xs font-bold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${solid ? primary : secondary}`}
+      className={`inline-flex items-center justify-center gap-1.5 min-h-10 px-4 py-2 rounded-lg text-sm font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${solid ? primary : secondary}`}
       {...props}
     >
       {icon && (
@@ -38,7 +38,7 @@ export function Header({ title, description, children }) {
   return (
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div>
-        <h1 className="font-serif text-2xl sm:text-3xl font-bold text-on-surface">
+        <h1 className="text-2xl sm:text-[28px] font-bold text-on-surface">
           {title}
         </h1>
         <p className="text-sm text-on-surface-variant mt-1">{description}</p>
@@ -55,7 +55,7 @@ export function Kpi({ label, value, hint, icon }) {
           <div className="text-xs font-semibold text-on-surface-variant">
             {label}
           </div>
-          <div className="font-serif text-xl sm:text-2xl font-bold text-on-surface mt-1 break-words">
+          <div className="text-xl sm:text-2xl font-bold tabular-nums text-on-surface mt-1 break-words">
             {value}
           </div>
         </div>
@@ -102,7 +102,7 @@ export function Tabs({ value, onChange, options }) {
           aria-pressed={id === value}
           key={id}
           onClick={() => onChange(id)}
-          className={`rounded-full px-4 py-2 text-xs font-semibold cursor-pointer ${id === value ? "bg-primary text-white" : "bg-surface-container-low text-on-surface-variant hover:bg-surface-container"}`}
+          className={`rounded-lg min-h-9 px-4 py-2 text-sm font-semibold cursor-pointer ${id === value ? "bg-primary text-white" : "bg-surface-container-low text-on-surface-variant hover:bg-surface-container"}`}
         >
           {label}
         </button>
@@ -112,7 +112,7 @@ export function Tabs({ value, onChange, options }) {
 }
 export function Search({ value, onChange, placeholder }) {
   return (
-    <div className="flex items-center gap-2 bg-surface-container-low border border-outline-variant/25 rounded-full px-3.5 py-2 min-w-0 w-full sm:w-64">
+    <div className="flex items-center gap-2 bg-surface-container-low border border-outline-variant/25 rounded-lg min-h-10 px-3.5 py-2 min-w-0 w-full sm:w-64">
       <span className="material-symbols-outlined text-outline text-[18px]">
         search
       </span>
@@ -122,7 +122,7 @@ export function Search({ value, onChange, placeholder }) {
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         aria-label={placeholder}
-        className="bg-transparent outline-none text-xs w-full"
+        className="bg-transparent outline-none text-sm w-full"
       />
     </div>
   );
@@ -168,13 +168,13 @@ export function Table({ headers, children }) {
         <thead>
           <tr className="bg-surface-container-low/90 border-b border-outline-variant/25 text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
             {headers.map((h) => (
-              <th key={h} scope="col" className="py-3.5 px-4">
+              <th key={h} scope="col" className="py-3 px-4">
                 {h}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-outline-variant/15 text-xs">
+        <tbody className="divide-y divide-outline-variant/15 text-sm">
           {children}
         </tbody>
       </table>
@@ -182,7 +182,7 @@ export function Table({ headers, children }) {
   );
 }
 export const Cell = ({ children, className = "" }) => (
-  <td className={"py-3.5 px-4 " + className}>{children}</td>
+  <td className={"py-3 px-4 " + className}>{children}</td>
 );
 export function Pagination({ p, page, onChange }) {
   if (!p) return null;
@@ -239,10 +239,10 @@ export function Dialog({
         e.preventDefault();
         if (!busy) onClose();
       }}
-      className={`m-auto w-[calc(100%_-_2rem)] ${wide ? "max-w-4xl" : "max-w-lg"} max-h-[90vh] overflow-auto rounded-[24px] border border-outline-variant/30 bg-surface-container-lowest p-5 sm:p-6 text-on-surface shadow-2xl backdrop:bg-[#211713]/50 backdrop:backdrop-blur-sm`}
+      className={`m-auto w-[calc(100%_-_2rem)] ${wide ? "max-w-4xl" : "max-w-lg"} max-h-[90vh] overflow-auto rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5 sm:p-6 text-on-surface shadow-2xl backdrop:bg-[#211713]/50 backdrop:backdrop-blur-sm`}
     >
       <div className="flex items-center justify-between gap-3 border-b border-outline-variant/20 pb-4 mb-4">
-        <h2 id={titleId} className="font-serif text-xl font-bold">
+        <h2 id={titleId} className="text-xl font-bold">
           {title}
         </h2>
         <IconAction

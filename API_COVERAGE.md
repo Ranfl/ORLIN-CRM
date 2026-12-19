@@ -1,5 +1,5 @@
 # ORLIN CRM — API Coverage Matrix
-Baseline kontrak: 81 operasi API dari dokumentasi Step 12. Backend tetap menjadi sumber kebenaran;
+Baseline kontrak: 82 operasi API (81 dari Step 12 + 1 katalog publik R1). Backend tetap menjadi sumber kebenaran;
 verifikasi respons runtime di setiap tahap. Status **Terpasang** = source frontend telah memanggil
 endpoint, bukan klaim browser E2E sudah lulus. Endpoint internal, webhook, dan monitoring tetap berfungsi
 di lapisan yang tepat, bukan dipaksa menjadi tombol UI. ML Service dipanggil melalui backend.
@@ -41,6 +41,7 @@ WhatsApp/email provider ditunda tanpa menghapus mode test/live/simulation.
 | GET | `/api/notifications/unread-count` | 3, 14 | Terpasang; E2E menunggu |
 | GET | `/api/promotion-strategies` | 10 | Terpasang; E2E menunggu |
 | GET | `/api/promotion-strategies/{id}` | 10 | Terpasang; E2E menunggu |
+| GET | `/api/public/services` | R1–R2 | Katalog publik aktif; 4 tes backend mock/HTTP lulus; E2E MySQL menunggu |
 | GET | `/api/reports/campaigns` | 15 | Terpasang; E2E menunggu |
 | GET | `/api/reports/overview` | 15 | Terpasang; E2E menunggu |
 | GET | `/api/reports/segmentation` | 15 | Terpasang; E2E menunggu |
@@ -91,4 +92,4 @@ WhatsApp/email provider ditunda tanpa menghapus mode test/live/simulation.
 
 Perbarui status tiap tahap dan catat hasil E2E serta role yang diuji.
 
-**Ringkasan:** 74 dari 81 operasi terintegrasi ke UI (69 sebelumnya + 5 user management). 7 operasi lainnya: 1 alias pembatalan transaksi, 2 monitoring, 2 diagnostic email, dan 2 webhook WhatsApp. Endpoint monitoring tetap dipakai melalui prosedur deployment, bukan tombol pengguna. Test/live provider masih dinonaktifkan; simulasi tetap tersedia. Tidak ada klaim browser E2E sudah selesai.
+**Ringkasan:** 75 dari 82 operasi terintegrasi ke UI (74 sebelumnya + 1 katalog publik). 7 operasi lainnya: 1 alias pembatalan transaksi, 2 monitoring, 2 diagnostic email, dan 2 webhook WhatsApp. Endpoint monitoring tetap dipakai melalui prosedur deployment, bukan tombol pengguna. Test/live provider masih dinonaktifkan; simulasi tetap tersedia. Tidak ada klaim browser E2E sudah selesai.
