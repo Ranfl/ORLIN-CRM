@@ -1,530 +1,974 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { TRANSACTIONS_DATA } from '../data/mockData';
-import { filterTransactions, formatRupiah } from '../utils/crmLogic';
+import React, { useEffect, useState } from "react";
+import { coreApi } from "../api/core.js";
+import { useResource, useDebounced } from "../hooks/useResource.js";
+import {
+  active,
+  money,
+  numberText,
+  todayWib,
+  wibLocal,
+  showDate,
+  monthStart,
+  editableTransaction,
+  transactionPayload,
+  estimatedTotal,
+  downloadCsv,
+  collectPages,
+} from "../utils/coreLogic.js";
+import {
+  Button,
+  IconAction,
+  Header,
+  Kpi,
+  Status,
+  Tabs,
+  Search,
+  Resource,
+  Table,
+  Cell,
+  Pagination,
+  Dialog,
+  Field,
+  ErrorNote,
+  useTask,
+  card,
+  input,
+} from "../components/CoreUI.jsx";
 
-const REVENUE_BREAKDOWN = [
-  { label: 'Hair Care & Spa', pct: '38%', value: 'Rp 106,4 Jt', color: '#2a9d8f' },
-  { label: 'Scalp & Detox', pct: '26%', value: 'Rp 72,8 Jt', color: '#e9c46a' },
-  { label: 'Coloring & Gloss', pct: '21%', value: 'Rp 58,8 Jt', color: '#f4a261' },
-  { label: 'Facial & Estetika', pct: '10%', value: 'Rp 28,0 Jt', color: '#e76f51' },
-  { label: 'Retail & Homecare', pct: '5%', value: 'Rp 14,0 Jt', color: '#264653' },
-];
-
-export default function TransaksiPage({
-  globalSearch = '',
-  onShowToast,
-  quickCreateCounter = 0,
+function CustomerPicker({
+  value,
+  selected,
+  onChange,
+  disabled,
+  allStatuses = false,
 }) {
-  const [transactions, setTransactions] = useState(TRANSACTIONS_DATA);
-  const [searchQuery, setSearchQuery] = useState('');
-  const [startDate, setStartDate] = useState('2026-11-01');
-  const [endDate, setEndDate] = useState('2026-11-30');
-  const [createModalOpen, setCreateModalOpen] = useState(false);
-  const [detailTrx, setDetailTrx] = useState(null);
-  const [newTrx, setNewTrx] = useState({
-    customerName: '',
-    serviceItem: 'Hair Spa & Keratin',
-    total: 350000,
-    source: 'POS',
-  });
-
-  useEffect(() => {
-    if (quickCreateCounter > 0) {
-      setCreateModalOpen(true);
-    }
-  }, [quickCreateCounter]);
-
-  const effectiveSearch = searchQuery || globalSearch;
-
-  const filtered = useMemo(
-    () =>
-      filterTransactions(transactions, {
-        searchQuery: effectiveSearch,
-        startDate,
-        endDate,
-      }),
-    [transactions, effectiveSearch, startDate, endDate]
+  const [search, setSearch] = useState(""),
+    [page, setPage] = useState(1);
+  const term = useDebounced(search);
+  const customers = useResource(["picker", term, page, allStatuses], (signal) =>
+    coreApi.customers(
+      { search: term, page, limit: 10, status: allStatuses ? "all" : "active" },
+      signal,
+    ),
   );
-
-  const handleCreateTransaction = (e) => {
-    e.preventDefault();
-    if (!newTrx.customerName.trim()) return;
-    const todayStr = '2026-11-09';
-    const created = {
-      code: `TRX20261109${String(transactions.length + 10).padStart(4, '0')}`,
-      date: todayStr,
-      time: 'Baru saja',
-      customerCode: `CUS${String(transactions.length + 15).padStart(6, '0')}`,
-      customerName: newTrx.customerName.trim(),
-      items: [newTrx.serviceItem],
-      total: Number(newTrx.total) || 250000,
-      source: newTrx.source,
-      cashier: 'Owner ORLIN',
-    };
-    setTransactions((prev) => [created, ...prev]);
-    setCreateModalOpen(false);
-    setNewTrx({
-      customerName: '',
-      serviceItem: 'Hair Spa & Keratin',
-      total: 350000,
-      source: 'POS',
-    });
-    onShowToast?.(`Transaksi ${created.code} berhasil dicatat.`);
-  };
-
-  const handleDelete = (code) => {
-    setTransactions((prev) => prev.filter((t) => t.code !== code));
-    onShowToast?.(`Transaksi ${code} telah dihapus dari daftar aktif.`);
-  };
-
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+    <div className="space-y-2">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-bold text-on-surface-variant">
+          Pelanggan
+        </span>
+        {selected && (
+          <span className="text-xs font-bold text-primary">
+            {selected.name} · {selected.customerCode}
+            {!active(selected) ? " (nonaktif, pelanggan lama)" : ""}
+          </span>
+        )}
+      </div>
+      <Search
+        value={search}
+        onChange={(v) => {
+          setSearch(v);
+          setPage(1);
+        }}
+        placeholder={
+          allStatuses ? "Cari pelanggan..." : "Cari pelanggan aktif..."
+        }
+      />
+      <Resource resource={customers} empty={!customers.data?.customers?.length}>
+        <div className="max-h-32 overflow-y-auto rounded-xl border border-outline-variant/25">
+          {customers.data?.customers?.map((c) => (
+            <button
+              key={c.id}
+              disabled={disabled}
+              type="button"
+              onClick={() => onChange(c)}
+              className={
+                "w-full text-left px-3 py-2 text-xs border-b border-outline-variant/15 " +
+                (String(value) === String(c.id)
+                  ? "bg-primary-fixed text-primary font-bold"
+                  : "hover:bg-surface-container-low")
+              }
+            >
+              {c.name} · {c.customerCode}
+            </button>
+          ))}
+        </div>
+        <Pagination
+          p={customers.data?.pagination}
+          page={page}
+          onChange={setPage}
+        />
+      </Resource>
+    </div>
+  );
+}
+function TransactionForm({ original, onSave, busy, error, initialCustomer }) {
+  const [selected, setSelected] = useState(
+    original?.customer || initialCustomer || null,
+  );
+  const [form, setForm] = useState({
+    customerId: String(original?.customerId || initialCustomer?.id || ""),
+    transactionDate: original ? wibLocal(original.transactionDate) : wibLocal(),
+    items: original?.items?.map((x) => ({
+      serviceId: String(x.serviceId),
+      quantity: String(x.quantity),
+    })) || [{ serviceId: "", quantity: "1" }],
+  });
+  const [localError, setLocalError] = useState(null);
+  const services = useResource("transaction-service-options", (signal) =>
+    coreApi.services({ status: "active" }, signal),
+  );
+  const masters = services.data?.services || [];
+  const choices = new Map(masters.map((s) => [String(s.id), s]));
+  for (const item of original?.items || [])
+    if (!choices.has(String(item.serviceId)))
+      choices.set(String(item.serviceId), {
+        id: item.serviceId,
+        serviceName: item.service?.serviceName || "Layanan #" + item.serviceId,
+        price: item.unitPrice,
+        isActive: false,
+      });
+  const update = (idx, key, value) =>
+    setForm((f) => ({
+      ...f,
+      items: f.items.map((x, i) => (i === idx ? { ...x, [key]: value } : x)),
+    }));
+  const estimate = estimatedTotal(form.items, masters, original);
+  return (
+    <form
+      className="space-y-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        setLocalError(null);
+        try {
+          onSave(transactionPayload(form, original));
+        } catch (err) {
+          setLocalError(err);
+        }
+      }}
+    >
+      <CustomerPicker
+        value={form.customerId}
+        selected={selected}
+        disabled={busy}
+        onChange={(c) => {
+          setSelected(c);
+          setForm((f) => ({ ...f, customerId: String(c.id) }));
+        }}
+      />
+      <Field label="Tanggal & waktu transaksi (WIB)">
+        <input
+          type="datetime-local"
+          step="1"
+          max={wibLocal()}
+          value={form.transactionDate}
+          onChange={(e) =>
+            setForm((f) => ({ ...f, transactionDate: e.target.value }))
+          }
+          required
+          disabled={busy}
+          className={input}
+        />
+      </Field>
+      {original && (
+        <p className="text-xs text-on-surface-variant">
+          Koreksi revision {original.revision}. Layanan yang dipertahankan
+          menggunakan harga snapshot sebelumnya.
+        </p>
+      )}
+      <Resource resource={services}>
+        <div className="space-y-2">
+          <div className="flex justify-between items-center">
+            <h3 className="font-serif font-bold">Item layanan</h3>
+            <Button
+              icon="add"
+              disabled={busy || form.items.length >= 100}
+              onClick={() =>
+                setForm((f) => ({
+                  ...f,
+                  items: [...f.items, { serviceId: "", quantity: "1" }],
+                }))
+              }
+            >
+              Tambah item
+            </Button>
+          </div>
+          {form.items.map((item, i) => {
+            const retained = original?.items?.find(
+              (x) => String(x.serviceId) === item.serviceId,
+            );
+            const s = choices.get(item.serviceId);
+            return (
+              <div
+                key={i}
+                className="grid grid-cols-[minmax(0,1fr)_78px_36px] gap-2 items-end bg-surface-container-low p-3 rounded-xl"
+              >
+                <Field label={"Layanan " + (i + 1)}>
+                  <select
+                    required
+                    disabled={busy}
+                    className={input}
+                    value={item.serviceId}
+                    onChange={(e) => update(i, "serviceId", e.target.value)}
+                  >
+                    <option value="">Pilih layanan</option>
+                    {[...choices.values()].map((x) => (
+                      <option
+                        key={x.id}
+                        value={x.id}
+                        disabled={form.items.some(
+                          (y, j) => j !== i && y.serviceId === String(x.id),
+                        )}
+                      >
+                        {x.serviceName}
+                        {!active(x) ? " (snapshot lama)" : ""}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="Qty">
+                  <input
+                    type="number"
+                    min="1"
+                    max="1000"
+                    step="1"
+                    required
+                    disabled={busy}
+                    className={input}
+                    value={item.quantity}
+                    onChange={(e) => update(i, "quantity", e.target.value)}
+                  />
+                </Field>
+                <IconAction
+                  icon="delete"
+                  title="Hapus item"
+                  disabled={busy || form.items.length === 1}
+                  onClick={() =>
+                    setForm((f) => ({
+                      ...f,
+                      items: f.items.filter((_, idx) => idx !== i),
+                    }))
+                  }
+                />
+                <span className="col-span-3 text-xs text-on-surface-variant">
+                  Harga satuan {money(retained?.unitPrice ?? s?.price)}
+                  {retained ? " · snapshot" : ""}
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      </Resource>
+      <div className="flex justify-between items-center gap-4 py-4 border-t border-outline-variant/20">
         <div>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-on-surface">
-            Buku Kas &amp; Riwayat Transaksi
-          </h1>
-          <p className="text-sm text-on-surface-variant mt-1">
-            Monitor pendapatan harian POS salon, pencatatan manual, serta kontribusi layanan.
+          <b>Estimasi total</b>
+          <p className="text-xs text-on-surface-variant">
+            Total final dihitung backend saat disimpan.
           </p>
         </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => onShowToast?.('Data transaksi CSV berhasil diekspor.')}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-surface-container-lowest border border-outline-variant/30 text-xs font-semibold text-on-surface hover:border-primary/40 hover:text-primary cursor-pointer"
-          >
-            <span className="material-symbols-outlined text-[16px]">download</span>
-            <span>Export CSV</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setCreateModalOpen(true)}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-primary to-primary-container text-white text-xs font-bold shadow-sm hover:opacity-95 cursor-pointer"
-          >
-            <span className="material-symbols-outlined text-[18px]">add_circle</span>
-            <span>+ Catat Transaksi Baru</span>
-          </button>
-        </div>
+        <b className="text-primary font-serif text-2xl">{money(estimate)}</b>
       </div>
-
-      {/* Top Charts Grid */}
-      <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
-        {/* Volume Card */}
-        <div className="xl:col-span-5 bg-surface-container-lowest rounded-3xl p-6 border border-outline-variant/25 shadow-xs flex flex-col justify-between">
-          <div className="flex items-start justify-between gap-3">
-            <div>
-              <div className="text-xs font-semibold text-on-surface-variant">Total Volume Kas</div>
-              <div className="font-serif text-3xl font-bold text-on-surface mt-1">
-                5.007 Transaksi
-              </div>
-            </div>
-            <span className="px-3 py-1 rounded-full bg-primary-fixed text-on-primary-fixed-variant text-xs font-bold">
-              Hari Ini: 184 tx
-            </span>
-          </div>
-
-          <div className="grid grid-cols-7 gap-2 items-end h-36 pt-6">
-            {[
-              { d: 'Sen', h: 52 },
-              { d: 'Sel', h: 68 },
-              { d: 'Rab', h: 60 },
-              { d: 'Kam', h: 74 },
-              { d: 'Jum', h: 82 },
-              { d: 'Sab', h: 96, peak: true },
-              { d: 'Min', h: 78 },
-            ].map((b) => (
-              <div key={b.d} className="flex flex-col items-center gap-2 h-full justify-end">
+      <ErrorNote error={localError || error} />
+      <Button
+        primary
+        type="submit"
+        disabled={busy || services.status !== "ready"}
+      >
+        {busy
+          ? "Menyimpan..."
+          : original
+            ? "Simpan koreksi"
+            : "Simpan transaksi"}
+      </Button>
+    </form>
+  );
+}
+function TransactionDetail({ tx }) {
+  const [page, setPage] = useState(1);
+  const history = useResource(["revision", tx.id, page], (signal) =>
+    coreApi.history(tx.id, { page, limit: 10 }, signal),
+  );
+  return (
+    <div className="space-y-4">
+      <div className="flex justify-between gap-3">
+        <div>
+          <h3 className="font-serif text-xl font-bold">{tx.transactionCode}</h3>
+          <p className="text-sm">
+            {tx.customer?.name || "—"} · {showDate(tx.transactionDate)}
+          </p>
+          <p className="text-xs text-on-surface-variant">
+            {tx.source === "manual" ? "Manual" : "Historical import"} · Revision{" "}
+            {tx.revision} · Dicatat oleh {tx.creator?.name || "—"}
+          </p>
+        </div>
+        <Status value={tx.status} />
+      </div>
+      {tx.source === "historical_import" && (
+        <p className="rounded-xl p-3 bg-surface-container-low text-xs">
+          Transaksi historis dikunci untuk menjaga integritas penelitian.
+        </p>
+      )}
+      {tx.status === "cancelled" && (
+        <div className="rounded-xl bg-surface-container-low p-3 text-xs">
+          <b>Alasan pembatalan:</b> {tx.cancellationReason || "—"}
+          <p>{showDate(tx.cancelledAt)}</p>
+        </div>
+      )}
+      <Table headers={["Layanan", "Qty", "Harga snapshot", "Subtotal"]}>
+        {tx.items?.map((i) => (
+          <tr key={i.id || i.serviceId}>
+            <Cell>{i.service?.serviceName || i.serviceId}</Cell>
+            <Cell>{i.quantity}</Cell>
+            <Cell>{money(i.unitPrice)}</Cell>
+            <Cell>{money(i.subtotal)}</Cell>
+          </tr>
+        ))}
+      </Table>
+      <div className="flex justify-between font-bold">
+        <span>Total tercatat</span>
+        <span className="text-primary">{money(tx.totalAmount)}</span>
+      </div>
+      <h3 className="font-serif text-lg font-bold">
+        Riwayat koreksi & pembatalan
+      </h3>
+      <Resource
+        resource={history}
+        empty={!history.data?.revisions?.length}
+        message="Belum ada revisi."
+      >
+        {history.data?.revisions?.map((r) => (
+          <details
+            key={r.id}
+            className="rounded-xl border border-outline-variant/25 p-3 text-xs mb-2"
+          >
+            <summary className="cursor-pointer font-bold">
+              Revision {r.revision} ·{" "}
+              {r.action === "corrected" ? "Koreksi" : "Pembatalan"} ·{" "}
+              {showDate(r.created_at)}
+            </summary>
+            <p className="mt-2 text-on-surface-variant">
+              Actor ID: {r.actorUserId ?? "—"}
+            </p>
+            <div className="grid md:grid-cols-2 gap-2 mt-2">
+              {[
+                ["Sebelum", r.beforeData],
+                ["Sesudah", r.afterData],
+              ].map(([label, value]) => (
                 <div
-                  className={`w-full max-w-[28px] rounded-t-xl transition-all ${
-                    b.peak ? 'bg-primary shadow-sm' : 'bg-surface-container-high'
-                  }`}
-                  style={{ height: `${b.h}%` }}
+                  key={label}
+                  className="rounded-lg bg-surface-container-low p-3 min-w-0"
+                >
+                  <b>{label}</b>
+                  {value && typeof value === "object" ? (
+                    <div className="mt-2 space-y-1">
+                      <p>Pelanggan #{value.customerId}</p>
+                      <p>{showDate(value.transactionDate)}</p>
+                      <p>
+                        Status: {value.status} · Revision {value.revision}
+                      </p>
+                      <p className="font-bold">
+                        Total: {money(value.totalAmount)}
+                      </p>
+                      {value.cancellationReason && (
+                        <p>Alasan: {value.cancellationReason}</p>
+                      )}
+                      {value.items?.map((item) => (
+                        <div
+                          className="border-t border-outline-variant/20 pt-1"
+                          key={item.serviceId}
+                        >
+                          Layanan #{item.serviceId} × {item.quantity} ·{" "}
+                          {money(item.unitPrice)} = {money(item.subtotal)}
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="mt-2">{String(value ?? "—")}</p>
+                  )}
+                </div>
+              ))}
+            </div>
+          </details>
+        ))}
+        <Pagination
+          p={history.data?.pagination}
+          page={page}
+          onChange={setPage}
+        />
+      </Resource>
+    </div>
+  );
+}
+const txColumns = [
+  ["Kode", (r) => r.transactionCode],
+  ["Pelanggan", (r) => r.customer?.name],
+  ["Waktu WIB", (r) => showDate(r.transactionDate)],
+  [
+    "Layanan",
+    (r) =>
+      r.items
+        ?.map(
+          (i) => (i.service?.serviceName || i.serviceId) + " × " + i.quantity,
+        )
+        .join("; "),
+  ],
+  ["Total", (r) => r.totalAmount],
+  ["Status", (r) => r.status],
+  ["Source", (r) => r.source],
+  ["Revision", (r) => r.revision],
+];
+function PeriodCharts({ overview, report }) {
+  const o = overview.data?.overview,
+    period = overview.data?.period,
+    trend = report.data?.monthlyTrend || [],
+    services = report.data?.topServices || [];
+  const max = Math.max(1, ...trend.map((t) => t.totalTransactions));
+  const revenue = Number(o?.totalRevenue || 0),
+    top = services
+      .slice(0, 5)
+      .map((s) => ({ name: s.serviceName, value: Number(s.revenue || 0) }));
+  const other = Math.max(0, revenue - top.reduce((n, s) => n + s.value, 0));
+  if (other > 0) top.push({ name: "Layanan lainnya", value: other });
+  const palette = [
+    "#94451a",
+    "#d89b72",
+    "#65452e",
+    "#e9c46a",
+    "#63836a",
+    "#d7cec8",
+  ];
+  let offset = 0;
+  return (
+    <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
+      <div className={card + " xl:col-span-5"}>
+        <Resource resource={overview}>
+          <p className="text-xs font-semibold">Volume transaksi selesai</p>
+          <h2 className="font-serif font-bold text-3xl">
+            {numberText(o?.totalTransactions)}
+          </h2>
+          <p className="text-xs text-on-surface-variant">
+            {period?.startDate} – {period?.endDate} ·{" "}
+            {numberText(o?.uniqueCustomers)} pelanggan unik
+          </p>
+        </Resource>
+        <Resource resource={report}>
+          <div className="flex gap-2 items-end min-h-36 mt-5 overflow-x-auto">
+            {trend.slice(-12).map((t) => (
+              <div
+                key={t.month}
+                className="flex flex-col flex-1 min-w-9 items-center justify-end gap-1 h-36"
+              >
+                <span className="text-[10px]">
+                  {numberText(t.totalTransactions)}
+                </span>
+                <div
+                  className="w-5 bg-primary rounded-t-lg"
+                  style={{
+                    height:
+                      Math.max(0, (t.totalTransactions / max) * 90) + "px",
+                  }}
                 />
-                <span className="text-[11px] font-semibold text-on-surface-variant">{b.d}</span>
+                <span className="text-[10px]">{t.month.slice(2)}</span>
               </div>
             ))}
           </div>
-        </div>
-
-        {/* Revenue & SVG Donut Breakdown */}
-        <div className="xl:col-span-7 bg-surface-container-lowest rounded-3xl p-6 border border-outline-variant/25 shadow-xs">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
-            <div>
-              <div className="text-xs font-semibold text-on-surface-variant">
-                Total Omzet Terverifikasi
-              </div>
-              <div className="font-serif text-3xl font-bold text-on-surface mt-0.5">
-                Rp 280.000.000
-              </div>
-            </div>
-            <span className="text-xs font-semibold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full self-start sm:self-auto">
-              +18.2% vs Periode Sebelumnya
-            </span>
-          </div>
-
-          <div className="flex flex-col sm:flex-row items-center gap-6">
-            <svg viewBox="0 0 120 120" className="w-36 h-36 shrink-0" aria-label="Proporsi pendapatan per kategori">
-              <circle cx="60" cy="60" r="42" fill="none" stroke="#f3e6d8" strokeWidth="16" />
-              <circle
-                cx="60"
-                cy="60"
-                r="42"
-                fill="none"
-                stroke="#2a9d8f"
-                strokeWidth="16"
-                strokeDasharray="100 164"
-                transform="rotate(-90 60 60)"
-              />
-              <circle
-                cx="60"
-                cy="60"
-                r="42"
-                fill="none"
-                stroke="#e9c46a"
-                strokeWidth="16"
-                strokeDasharray="68 196"
-                strokeDashoffset="-100"
-                transform="rotate(-90 60 60)"
-              />
-              <circle
-                cx="60"
-                cy="60"
-                r="42"
-                fill="none"
-                stroke="#f4a261"
-                strokeWidth="16"
-                strokeDasharray="55 209"
-                strokeDashoffset="-168"
-                transform="rotate(-90 60 60)"
-              />
-              <circle
-                cx="60"
-                cy="60"
-                r="42"
-                fill="none"
-                stroke="#e76f51"
-                strokeWidth="16"
-                strokeDasharray="26 238"
-                strokeDashoffset="-223"
-                transform="rotate(-90 60 60)"
-              />
-              <circle
-                cx="60"
-                cy="60"
-                r="42"
-                fill="none"
-                stroke="#264653"
-                strokeWidth="16"
-                strokeDasharray="15 249"
-                strokeDashoffset="-249"
-                transform="rotate(-90 60 60)"
-              />
-              <text x="60" y="57" textAnchor="middle" fontSize="11" fontWeight="700" fill="#211b12">
-                5 Kategori
-              </text>
-              <text x="60" y="70" textAnchor="middle" fontSize="8.5" fill="#55433b">
-                100% Sah
-              </text>
-            </svg>
-
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5 w-full">
-              {REVENUE_BREAKDOWN.map((item) => (
-                <div
-                  key={item.label}
-                  className="rounded-2xl bg-surface-container-low/70 p-3 border border-outline-variant/15"
-                >
-                  <div className="flex items-center gap-1.5 text-[11px] font-semibold text-on-surface-variant">
-                    <span
-                      className="w-2.5 h-2.5 rounded-full shrink-0"
-                      style={{ backgroundColor: item.color }}
-                    />
-                    <span className="truncate">{item.label}</span>
-                  </div>
-                  <div className="font-bold text-xs text-on-surface mt-1">{item.value}</div>
-                  <div className="text-[10.5px] text-primary font-semibold">{item.pct}</div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
+          <p className="text-xs text-on-surface-variant mt-2">
+            Tren maksimal 12 bulan terakhir pada periode laporan.
+          </p>
+        </Resource>
       </div>
-
-      {/* Filters & 7-Column Table */}
-      <div className="bg-surface-container-lowest rounded-3xl p-5 border border-outline-variant/25 shadow-xs space-y-4">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="flex items-center gap-2 bg-surface-container-low border border-outline-variant/25 rounded-full px-3.5 py-2 w-full sm:w-64">
-              <span className="material-symbols-outlined text-outline text-[18px]">search</span>
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari kode TRX, tamu, item..."
-                className="bg-transparent border-none outline-none text-xs text-on-surface w-full"
-                aria-label="Cari transaksi"
-              />
-            </div>
-
-            <div className="flex items-center gap-2 text-xs">
-              <input
-                type="date"
-                value={startDate}
-                onChange={(e) => setStartDate(e.target.value)}
-                aria-label="Tanggal mulai"
-                className="px-3 py-2 rounded-full bg-surface-container-low border border-outline-variant/25 text-on-surface outline-none"
-              />
-              <span className="text-on-surface-variant">s/d</span>
-              <input
-                type="date"
-                value={endDate}
-                onChange={(e) => setEndDate(e.target.value)}
-                aria-label="Tanggal akhir"
-                className="px-3 py-2 rounded-full bg-surface-container-low border border-outline-variant/25 text-on-surface outline-none"
-              />
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                setSearchQuery('');
-                setStartDate('2026-11-01');
-                setEndDate('2026-11-30');
-              }}
-              className="px-3.5 py-2 rounded-full border border-outline-variant/30 text-xs font-semibold text-on-surface-variant hover:text-primary cursor-pointer"
+      <div className={card + " xl:col-span-7"}>
+        <Resource resource={overview}>
+          <p className="text-xs font-semibold">Omzet transaksi selesai</p>
+          <h2 className="font-serif font-bold text-3xl">
+            {money(o?.totalRevenueExact ?? o?.totalRevenue)}
+          </h2>
+          <p className="text-xs">
+            Rata-rata transaksi {money(o?.averageTransactionValue)}
+          </p>
+        </Resource>
+        <Resource resource={report}>
+          <div className="flex flex-col sm:flex-row items-center gap-5 mt-5">
+            <svg
+              viewBox="0 0 120 120"
+              className="w-36 h-36 shrink-0"
+              role="img"
+              aria-label="Proporsi omzet layanan"
             >
-              Reset
-            </button>
-          </div>
-          <div className="text-xs text-on-surface-variant font-medium">
-            Menampilkan <span className="font-bold text-on-surface">{filtered.length}</span> transaksi
-          </div>
-        </div>
-
-        <div className="overflow-x-auto rounded-2xl border border-outline-variant/20">
-          <table className="w-full text-left border-collapse min-w-[900px]">
-            <thead>
-              <tr className="bg-surface-container-low/90 border-b border-outline-variant/25 text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
-                <th className="py-3.5 px-4">Kode Transaksi</th>
-                <th className="py-3.5 px-4">Tanggal &amp; Jam</th>
-                <th className="py-3.5 px-4">Pelanggan</th>
-                <th className="py-3.5 px-4">Layanan / Item</th>
-                <th className="py-3.5 px-4">Total Tagihan</th>
-                <th className="py-3.5 px-4">Kanal &amp; Kasir</th>
-                <th className="py-3.5 px-4 text-right">Aksi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-outline-variant/15 text-xs">
-              {filtered.map((trx) => (
-                <tr key={trx.code} className="hover:bg-surface-container-low/40 transition-colors">
-                  <td className="py-3.5 px-4 font-mono font-bold text-primary">{trx.code}</td>
-                  <td className="py-3.5 px-4">
-                    <div className="font-semibold text-on-surface">{trx.date}</div>
-                    <div className="text-[11px] text-on-surface-variant">{trx.time}</div>
-                  </td>
-                  <td className="py-3.5 px-4">
-                    <div className="font-bold text-on-surface">{trx.customerName}</div>
-                    <div className="text-[11px] text-on-surface-variant">{trx.customerCode}</div>
-                  </td>
-                  <td className="py-3.5 px-4">
-                    <div className="flex flex-wrap gap-1">
-                      {trx.items.map((item) => (
-                        <span
-                          key={item}
-                          className="px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant text-[11px]"
-                        >
-                          {item}
-                        </span>
-                      ))}
-                    </div>
-                  </td>
-                  <td className="py-3.5 px-4 font-bold text-on-surface">
-                    {formatRupiah(trx.total)}
-                  </td>
-                  <td className="py-3.5 px-4">
-                    <span
-                      className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold mr-1.5 ${
-                        trx.source === 'POS'
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : 'bg-amber-100 text-amber-800'
-                      }`}
-                    >
-                      {trx.source}
+              <circle
+                cx="60"
+                cy="60"
+                r="42"
+                stroke="#f3e6d8"
+                strokeWidth="16"
+                fill="none"
+              />
+              {top.map((s, i) => {
+                const pct =
+                  revenue > 0 ? Math.min(100, (s.value / revenue) * 100) : 0;
+                const start = offset;
+                offset += pct;
+                return (
+                  <circle
+                    key={s.name}
+                    cx="60"
+                    cy="60"
+                    r="42"
+                    pathLength="100"
+                    stroke={palette[i]}
+                    strokeWidth="16"
+                    fill="none"
+                    strokeDasharray={pct + " " + (100 - pct)}
+                    strokeDashoffset={-start}
+                    transform="rotate(-90 60 60)"
+                  />
+                );
+              })}
+            </svg>
+            <div className="flex-1 w-full space-y-2">
+              {top.length ? (
+                top.map((s, i) => (
+                  <div
+                    key={s.name}
+                    className="flex justify-between gap-2 text-xs"
+                  >
+                    <span className="flex items-center gap-2">
+                      <span
+                        className="w-3 h-3 rounded-full shrink-0"
+                        style={{ background: palette[i] }}
+                      />
+                      {s.name}
                     </span>
-                    <span className="text-on-surface-variant">{trx.cashier}</span>
-                  </td>
-                  <td className="py-3.5 px-4 text-right">
-                    <div className="inline-flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => setDetailTrx(trx)}
-                        aria-label={`Detail ${trx.code}`}
-                        className="p-1.5 rounded-lg hover:bg-surface-container text-on-surface-variant hover:text-primary cursor-pointer"
-                      >
-                        <span className="material-symbols-outlined text-[18px]">receipt_long</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(trx.code)}
-                        aria-label={`Hapus ${trx.code}`}
-                        className="p-1.5 rounded-lg hover:bg-error-container text-on-surface-variant hover:text-error cursor-pointer"
-                      >
-                        <span className="material-symbols-outlined text-[18px]">delete</span>
-                      </button>
+                    <b>{money(s.value)}</b>
+                  </div>
+                ))
+              ) : (
+                <p className="text-xs">Tidak ada omzet pada periode ini.</p>
+              )}
+            </div>
+          </div>
+        </Resource>
+      </div>
+    </div>
+  );
+}
+export default function TransaksiPage({
+  user,
+  onShowToast,
+  action = null,
+  onConsumeAction,
+  initialCustomer = null,
+}) {
+  const owner = user.role === "owner";
+  const [search, setSearch] = useState(""),
+    [status, setStatus] = useState("all"),
+    [source, setSource] = useState("all"),
+    [startDate, setStart] = useState(""),
+    [endDate, setEnd] = useState(""),
+    [customer, setCustomer] = useState(initialCustomer),
+    [page, setPage] = useState(1),
+    [limit, setLimit] = useState(10),
+    [modal, setModal] = useState(null),
+    [reason, setReason] = useState("");
+  const term = useDebounced(search);
+  const task = useTask(),
+    exporting = useTask();
+  const validRange = !startDate || !endDate || startDate <= endDate;
+  const query = {
+    search: term,
+    status,
+    source,
+    startDate,
+    endDate,
+    customerId: customer?.id,
+    page,
+    limit,
+  };
+  const list = useResource(
+    ["tx", query],
+    (signal) => coreApi.transactions(query, signal),
+    { enabled: validRange },
+  );
+  const rq =
+    !startDate && !endDate
+      ? { startDate: monthStart(), endDate: todayWib() }
+      : { startDate, endDate };
+  // Report applies only to completed transactions in date interval, independent of list source/status/customer/search.
+  const reportValid = validRange;
+  const overview = useResource(
+    ["overview", rq],
+    (signal) => coreApi.overview(rq, signal),
+    { enabled: reportValid },
+  );
+  const report = useResource(
+    ["report", rq],
+    (signal) => coreApi.transactionReport(rq, signal),
+    { enabled: reportValid },
+  );
+  const detail = useResource(
+    ["transaction", modal?.id],
+    (signal) => coreApi.transaction(modal.id, signal),
+    { enabled: !!modal?.id },
+  );
+  const p = list.data?.pagination;
+  const open = (mode, id = null) => {
+    setReason("");
+    task.clear();
+    setModal({ mode, id });
+  };
+  useEffect(() => {
+    if (action) {
+      open(action.mode, action.id);
+      onConsumeAction?.();
+    }
+  }, [action]);
+  useEffect(() => {
+    setCustomer(initialCustomer);
+    setPage(1);
+  }, [initialCustomer]);
+  useEffect(() => {
+    if (p && page > Math.max(1, p.totalPages))
+      setPage(Math.max(1, p.totalPages));
+  }, [p, page]);
+  const refresh = () => {
+    setPage(1);
+    list.reload();
+    overview.reload();
+    report.reload();
+  };
+  const save = (body) =>
+    task.run(async (signal) => {
+      const r = await coreApi.saveTransaction(modal.id, body);
+      if (signal.aborted) return;
+      setModal(null);
+      refresh();
+      onShowToast(r.message, "check_circle");
+    });
+  const cancel = () =>
+    task.run(async (signal) => {
+      const t = detail.data.transaction;
+      const r = await coreApi.cancelTransaction(t.id, {
+        reason: reason.trim(),
+        revision: Number(t.revision),
+      });
+      if (signal.aborted) return;
+      setModal(null);
+      refresh();
+      onShowToast(r.message, "check_circle");
+    });
+  const exportList = () =>
+    exporting.run(async (signal) => {
+      const rows = await collectPages(
+        (page, limit, signal) =>
+          coreApi.transactions({ ...query, page, limit }, signal),
+        "transactions",
+        signal,
+      );
+      if (signal.aborted) return;
+      downloadCsv("transaksi-orlin.csv", txColumns, rows);
+      onShowToast("CSV transaksi disiapkan.", "check_circle");
+    });
+  const reset = () => {
+    setSearch("");
+    setStatus("all");
+    setSource("all");
+    setStart("");
+    setEnd("");
+    setCustomer(null);
+    setPage(1);
+  };
+  return (
+    <div className="space-y-6">
+      <Header
+        title="Buku Kas & Riwayat Transaksi"
+        description="Pencatatan transaksi multi-layanan, koreksi, dan riwayat perubahan."
+      >
+        <Button
+          icon="download"
+          disabled={exporting.busy || !validRange || search !== term}
+          onClick={exportList}
+        >
+          Export CSV
+        </Button>
+        <Button primary icon="add_circle" onClick={() => open("create")}>
+          Catat Transaksi Baru
+        </Button>
+      </Header>
+      <ErrorNote error={exporting.error} />
+      <p className="text-xs text-on-surface-variant">
+        Grafik: transaksi selesai, semua sumber, periode{" "}
+        {overview.data?.period?.startDate || rq.startDate || "awal data"} –{" "}
+        {overview.data?.period?.endDate || rq.endDate || "akhir data"}. Filter
+        pencarian/status/sumber/pelanggan hanya berlaku untuk tabel.
+      </p>
+      {reportValid ? (
+        <PeriodCharts overview={overview} report={report} />
+      ) : (
+        <ErrorNote error="Periode grafik tidak valid. Isi kedua tanggal yang sesuai." />
+      )}
+      <div className={card + " space-y-4"}>
+        <div className="flex flex-wrap gap-3 justify-between">
+          <Tabs
+            value={status}
+            onChange={(v) => {
+              setStatus(v);
+              setPage(1);
+            }}
+            options={[
+              ["all", "Semua"],
+              ["completed", "Selesai"],
+              ["cancelled", "Dibatalkan"],
+            ]}
+          />
+          <Search
+            value={search}
+            onChange={(v) => {
+              setSearch(v);
+              setPage(1);
+            }}
+            placeholder="Cari kode transaksi..."
+          />
+        </div>
+        <div className="grid sm:grid-cols-2 xl:grid-cols-4 gap-3 items-end">
+          <Field label="Tanggal mulai">
+            <input
+              type="date"
+              max={todayWib()}
+              className={input}
+              value={startDate}
+              onChange={(e) => {
+                setStart(e.target.value);
+                setPage(1);
+              }}
+            />
+          </Field>
+          <Field label="Tanggal akhir">
+            <input
+              type="date"
+              max={todayWib()}
+              className={input}
+              value={endDate}
+              onChange={(e) => {
+                setEnd(e.target.value);
+                setPage(1);
+              }}
+            />
+          </Field>
+          <Field label="Sumber">
+            <select
+              className={input}
+              value={source}
+              onChange={(e) => {
+                setSource(e.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="all">Semua</option>
+              <option value="manual">Manual</option>
+              <option value="historical_import">Historical import</option>
+            </select>
+          </Field>
+          <Button onClick={reset}>Reset filter</Button>
+        </div>
+        <details className="rounded-xl border border-outline-variant/25 p-3 text-sm">
+          <summary className="cursor-pointer font-semibold">
+            {customer ? "Pelanggan: " + customer.name : "Filter pelanggan"}
+          </summary>
+          <div className="pt-3">
+            <CustomerPicker
+              value={customer?.id}
+              selected={customer}
+              allStatuses
+              onChange={(c) => {
+                setCustomer(c);
+                setPage(1);
+              }}
+            />
+            <Button
+              onClick={() => {
+                setCustomer(null);
+                setPage(1);
+              }}
+            >
+              Semua pelanggan
+            </Button>
+          </div>
+        </details>
+        {!validRange ? (
+          <ErrorNote error="Tanggal mulai tidak boleh setelah tanggal akhir." />
+        ) : (
+          <Resource
+            resource={list}
+            empty={!list.data?.transactions?.length}
+            message="Tidak ada transaksi yang sesuai."
+          >
+            <Table
+              headers={[
+                "Kode / Sumber",
+                "Pelanggan",
+                "Tanggal WIB",
+                "Layanan",
+                "Nominal",
+                "Status",
+                "Aksi",
+              ]}
+            >
+              {list.data?.transactions?.map((t) => (
+                <tr key={t.id} className="hover:bg-surface-container-low/40">
+                  <Cell>
+                    <b className="font-mono text-primary">
+                      {t.transactionCode}
+                    </b>
+                    <div className="text-on-surface-variant">
+                      {t.source === "manual" ? "Manual" : "Historical import"}
                     </div>
-                  </td>
+                  </Cell>
+                  <Cell>{t.customer?.name || "—"}</Cell>
+                  <Cell>{showDate(t.transactionDate)}</Cell>
+                  <Cell>
+                    {t.items
+                      ?.map((i) => i.service?.serviceName || i.serviceId)
+                      .join(", ") || "—"}
+                  </Cell>
+                  <Cell className="font-bold text-primary">
+                    {money(t.totalAmount)}
+                  </Cell>
+                  <Cell>
+                    <Status value={t.status} />
+                  </Cell>
+                  <Cell>
+                    <div className="flex">
+                      <IconAction
+                        icon="visibility"
+                        title="Detail & riwayat"
+                        onClick={() => open("detail", t.id)}
+                      />
+                      {editableTransaction(t) && (
+                        <>
+                          <IconAction
+                            icon="edit"
+                            title="Koreksi transaksi"
+                            onClick={() => open("edit", t.id)}
+                          />
+                          {owner && (
+                            <IconAction
+                              icon="cancel"
+                              title="Batalkan transaksi"
+                              onClick={() => open("cancel", t.id)}
+                            />
+                          )}
+                        </>
+                      )}
+                    </div>
+                  </Cell>
                 </tr>
               ))}
-            </tbody>
-          </table>
+            </Table>
+          </Resource>
+        )}
+        <div className="flex items-center gap-2 text-xs">
+          Baris per halaman{" "}
+          <select
+            aria-label="Baris per halaman"
+            value={limit}
+            onChange={(e) => {
+              setLimit(+e.target.value);
+              setPage(1);
+            }}
+            className="border border-outline-variant/25 rounded-lg p-1"
+          >
+            {[10, 25, 50, 100].map((n) => (
+              <option key={n}>{n}</option>
+            ))}
+          </select>
         </div>
+        <Pagination p={p} page={page} onChange={setPage} />
       </div>
-
-      {/* Create Transaction Modal */}
-      {createModalOpen && (
-        <div
-          className="fixed inset-0 z-50 bg-on-surface/50 backdrop-blur-xs flex items-center justify-center p-4"
-          role="dialog"
-          aria-modal="true"
+      {modal && (
+        <Dialog
+          title={
+            {
+              create: "Catat Transaksi",
+              edit: "Koreksi Transaksi",
+              detail: "Detail & Riwayat Transaksi",
+              cancel: "Batalkan Transaksi",
+            }[modal.mode]
+          }
+          busy={task.busy}
+          onClose={() => setModal(null)}
+          wide={modal.mode !== "cancel"}
         >
-          <div className="bg-surface-container-lowest rounded-3xl max-w-md w-full p-6 shadow-2xl border border-outline-variant/25 space-y-4">
-            <div className="flex items-center justify-between border-b border-outline-variant/20 pb-3">
-              <h2 className="font-serif text-xl font-bold text-on-surface">Catat Transaksi Baru</h2>
-              <button
-                type="button"
-                onClick={() => setCreateModalOpen(false)}
-                className="p-1.5 rounded-full hover:bg-surface-container-low cursor-pointer"
-                aria-label="Tutup modal transaksi"
-              >
-                <span className="material-symbols-outlined">close</span>
-              </button>
-            </div>
-            <form onSubmit={handleCreateTransaction} className="space-y-3.5 text-xs">
-              <div>
-                <label className="block font-bold text-on-surface-variant mb-1">Nama Pelanggan</label>
-                <input
-                  type="text"
-                  required
-                  value={newTrx.customerName}
-                  onChange={(e) => setNewTrx((s) => ({ ...s, customerName: e.target.value }))}
-                  placeholder="Contoh: Ayu Lestari"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30 outline-none focus:border-primary"
-                />
-              </div>
-              <div>
-                <label className="block font-bold text-on-surface-variant mb-1">Layanan Utama</label>
-                <input
-                  type="text"
-                  required
-                  value={newTrx.serviceItem}
-                  onChange={(e) => setNewTrx((s) => ({ ...s, serviceItem: e.target.value }))}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30 outline-none focus:border-primary"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-on-surface-variant mb-1">Total (Rp)</label>
-                  <input
-                    type="number"
-                    required
-                    value={newTrx.total}
-                    onChange={(e) => setNewTrx((s) => ({ ...s, total: e.target.value }))}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30 outline-none focus:border-primary"
+          {modal.mode === "create" ? (
+            <TransactionForm
+              initialCustomer={active(customer) ? customer : null}
+              onSave={save}
+              busy={task.busy}
+              error={task.error}
+            />
+          ) : (
+            <Resource resource={detail}>
+              {detail.data?.transaction &&
+                (modal.mode === "detail" ? (
+                  <TransactionDetail tx={detail.data.transaction} />
+                ) : !editableTransaction(detail.data.transaction) ? (
+                  <ErrorNote error="Transaksi tidak dapat diubah/dibatalkan." />
+                ) : modal.mode === "edit" ? (
+                  <TransactionForm
+                    original={detail.data.transaction}
+                    onSave={save}
+                    busy={task.busy}
+                    error={task.error}
                   />
-                </div>
-                <div>
-                  <label className="block font-bold text-on-surface-variant mb-1">Sumber</label>
-                  <select
-                    value={newTrx.source}
-                    onChange={(e) => setNewTrx((s) => ({ ...s, source: e.target.value }))}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30 outline-none focus:border-primary"
+                ) : (
+                  <form
+                    className="space-y-4"
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      cancel();
+                    }}
                   >
-                    <option value="POS">POS</option>
-                    <option value="Manual">Manual</option>
-                  </select>
-                </div>
-              </div>
-              <div className="flex justify-end gap-2 pt-2 border-t border-outline-variant/20">
-                <button
-                  type="button"
-                  onClick={() => setCreateModalOpen(false)}
-                  className="px-4 py-2 rounded-full border border-outline-variant/30 font-semibold cursor-pointer"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 rounded-full bg-primary text-white font-bold cursor-pointer"
-                >
-                  Simpan Transaksi
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Detail Transaction Modal */}
-      {detailTrx && (
-        <div
-          className="fixed inset-0 z-50 bg-on-surface/50 backdrop-blur-xs flex items-center justify-center p-4"
-          role="dialog"
-          aria-modal="true"
-        >
-          <div className="bg-surface-container-lowest rounded-3xl max-w-md w-full p-6 shadow-2xl border border-outline-variant/25 space-y-4">
-            <div className="flex items-center justify-between border-b border-outline-variant/20 pb-3">
-              <div>
-                <h2 className="font-serif text-xl font-bold text-on-surface">Struk Transaksi</h2>
-                <p className="text-xs font-mono text-primary font-bold">{detailTrx.code}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setDetailTrx(null)}
-                className="p-1.5 rounded-full hover:bg-surface-container-low cursor-pointer"
-                aria-label="Tutup detail struk"
-              >
-                <span className="material-symbols-outlined">close</span>
-              </button>
-            </div>
-            <div className="space-y-3 text-xs">
-              <div className="flex justify-between">
-                <span className="text-on-surface-variant">Pelanggan</span>
-                <span className="font-bold text-on-surface">
-                  {detailTrx.customerName} ({detailTrx.customerCode})
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-on-surface-variant">Waktu</span>
-                <span className="font-semibold text-on-surface">
-                  {detailTrx.date} · {detailTrx.time}
-                </span>
-              </div>
-              <div className="flex justify-between">
-                <span className="text-on-surface-variant">Kasir / Sumber</span>
-                <span className="font-semibold text-on-surface">
-                  {detailTrx.cashier} ({detailTrx.source})
-                </span>
-              </div>
-              <div className="p-3 rounded-2xl bg-surface-container-low space-y-1.5">
-                <div className="font-bold text-on-surface-variant">Rincian Item:</div>
-                {detailTrx.items.map((item) => (
-                  <div key={item} className="font-semibold text-on-surface">
-                    • {item}
-                  </div>
+                    <p className="text-sm">
+                      Batalkan transaksi{" "}
+                      <b>{detail.data.transaction.transactionCode}</b>? Riwayat
+                      tetap tersimpan dan nominal tidak lagi dihitung sebagai
+                      transaksi selesai.
+                    </p>
+                    <Field label="Alasan (3–255 karakter)">
+                      <textarea
+                        className={input}
+                        minLength={3}
+                        maxLength={255}
+                        required
+                        value={reason}
+                        onChange={(e) => setReason(e.target.value)}
+                        disabled={task.busy}
+                      />
+                    </Field>
+                    <ErrorNote error={task.error} />
+                    <Button
+                      primary
+                      type="submit"
+                      disabled={!owner || task.busy || reason.trim().length < 3}
+                    >
+                      Konfirmasi pembatalan
+                    </Button>
+                  </form>
                 ))}
-              </div>
-              <div className="flex justify-between items-center pt-2 border-t border-outline-variant/20 text-sm">
-                <span className="font-bold text-on-surface">Total Pembayaran</span>
-                <span className="font-serif text-lg font-bold text-primary">
-                  {formatRupiah(detailTrx.total)}
-                </span>
-              </div>
+            </Resource>
+          )}
+          {task.error?.status === 409 && (
+            <div className="mt-3">
+              <Button
+                onClick={() => {
+                  task.clear();
+                  detail.reload();
+                }}
+              >
+                Muat ulang data transaksi
+              </Button>
             </div>
-          </div>
-        </div>
+          )}
+        </Dialog>
       )}
     </div>
   );

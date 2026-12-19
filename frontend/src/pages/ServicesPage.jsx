@@ -1,501 +1,463 @@
-import React, { useMemo, useState } from 'react';
-import { SERVICES_DATA } from '../data/mockData';
-import { computeServiceKpis, filterServices, formatRupiah } from '../utils/crmLogic';
+import React, { useEffect, useState } from "react";
+import { coreApi } from "../api/core.js";
+import { useResource, useDebounced } from "../hooks/useResource.js";
+import {
+  active,
+  money,
+  numberText,
+  todayWib,
+  monthStart,
+  showDate,
+  downloadCsv,
+} from "../utils/coreLogic.js";
+import {
+  Button,
+  IconAction,
+  Header,
+  Kpi,
+  Status,
+  Tabs,
+  Search,
+  Resource,
+  Table,
+  Cell,
+  Dialog,
+  Field,
+  ErrorNote,
+  useTask,
+  card,
+  input,
+} from "../components/CoreUI.jsx";
 
-export default function ServicesPage({ globalSearch = '', onShowToast }) {
-  const [services, setServices] = useState(SERVICES_DATA);
-  const [statusTab, setStatusTab] = useState('all');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [modalMode, setModalMode] = useState(null); // null | 'create' | 'edit' | 'detail'
-  const [selectedService, setSelectedService] = useState(null);
-  const [formState, setFormState] = useState({
-    name: '',
-    category: 'Hair Ritual',
-    description: '',
-    duration: '60 Menit',
-    price: 150000,
-    status: 'active',
-  });
-
-  const kpis = useMemo(() => computeServiceKpis(services), [services]);
-  const effectiveSearch = searchQuery || globalSearch;
-
-  const filtered = useMemo(
-    () => filterServices(services, statusTab, effectiveSearch),
-    [services, statusTab, effectiveSearch]
+function ServiceForm({ service, onSave, busy, error }) {
+  const [name, setName] = useState(service?.serviceName || ""),
+    [price, setPrice] = useState(service?.price ?? "");
+  return (
+    <form
+      className="space-y-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSave({ serviceName: name.trim(), price: String(price) });
+      }}
+    >
+      <Field label="Nama layanan">
+        <input
+          className={input}
+          value={name}
+          maxLength={150}
+          required
+          disabled={busy}
+          onChange={(e) => setName(e.target.value)}
+        />
+      </Field>
+      <Field label="Harga satuan (Rp)">
+        <input
+          className={input}
+          type="number"
+          min="0"
+          max="9999999999999.99"
+          step="0.01"
+          required
+          value={price}
+          disabled={busy}
+          onChange={(e) => setPrice(e.target.value)}
+        />
+      </Field>
+      <p className="text-xs text-on-surface-variant">
+        Perubahan harga master tidak mengubah harga transaksi yang sudah
+        tercatat.
+      </p>
+      <ErrorNote error={error} />
+      <Button primary type="submit" disabled={busy}>
+        {busy ? "Menyimpan..." : "Simpan layanan"}
+      </Button>
+    </form>
   );
-
-  const toggleStatus = (srv) => {
-    const nextStatus = srv.status === 'active' ? 'inactive' : 'active';
-    setServices((prev) =>
-      prev.map((s) => (s.id === srv.id ? { ...s, status: nextStatus } : s))
-    );
-    onShowToast?.(
-      `Layanan "${srv.name}" diubah menjadi ${nextStatus === 'active' ? 'Active' : 'Inactive'}.`
-    );
+}
+export default function ServicesPage({
+  user,
+  onShowToast,
+  action = null,
+  onConsumeAction,
+}) {
+  const owner = user.role === "owner";
+  const [search, setSearch] = useState(""),
+    [status, setStatus] = useState("all"),
+    [modal, setModal] = useState(null);
+  const term = useDebounced(search);
+  const task = useTask(),
+    exporting = useTask();
+  const list = useResource(["services", term, status], (signal) =>
+    coreApi.services({ search: term, status }, signal),
+  );
+  const all = useResource("all-services", (signal) =>
+    coreApi.services({ status: "all" }, signal),
+  );
+  const [dates, setDates] = useState(() => ({
+    startDate: monthStart(),
+    endDate: todayWib(),
+  }));
+  const [periodForm, setPeriodForm] = useState(dates);
+  const performance = useResource(["service-report", dates], (signal) =>
+    coreApi.transactionReport(dates, signal),
+  );
+  const detail = useResource(
+    ["service", modal?.id],
+    (signal) => coreApi.service(modal.id, signal),
+    { enabled: !!modal?.id },
+  );
+  const master = all.data?.services || [],
+    top = performance.data?.topServices || [];
+  const counts = master.filter(active).length;
+  const open = (mode, id = null) => {
+    task.clear();
+    setModal({ mode, id });
   };
-
-  const openCreate = () => {
-    setFormState({
-      name: '',
-      category: 'Hair Ritual',
-      description: '',
-      duration: '60 Menit',
-      price: 180000,
-      status: 'active',
-    });
-    setSelectedService(null);
-    setModalMode('create');
-  };
-
-  const openEdit = (srv) => {
-    setSelectedService(srv);
-    setFormState({
-      name: srv.name,
-      category: srv.category,
-      description: srv.description,
-      duration: srv.duration,
-      price: srv.price,
-      status: srv.status,
-    });
-    setModalMode('edit');
-  };
-
-  const handleSave = (e) => {
-    e.preventDefault();
-    if (!formState.name.trim()) return;
-    if (modalMode === 'create') {
-      const newSrv = {
-        id: `SRV${String(services.length + 1).padStart(6, '0')}`,
-        name: formState.name.trim(),
-        category: formState.category,
-        description: formState.description || 'Perawatan atelier signature ORLIN Salon',
-        duration: formState.duration,
-        price: Number(formState.price) || 150000,
-        status: formState.status,
-        transactions: 1,
-        icon: 'spa',
-        iconBg: 'bg-primary text-white',
-      };
-      setServices((prev) => [newSrv, ...prev]);
-      onShowToast?.(`Layanan baru "${newSrv.name}" berhasil ditambahkan.`);
-    } else if (modalMode === 'edit' && selectedService) {
-      setServices((prev) =>
-        prev.map((s) =>
-          s.id === selectedService.id
-            ? { ...s, ...formState, price: Number(formState.price) || s.price }
-            : s
-        )
-      );
-      onShowToast?.(`Layanan "${formState.name}" berhasil diperbarui.`);
+  useEffect(() => {
+    if (action?.mode === "detail") {
+      open("detail", action.id);
+      onConsumeAction?.();
     }
-    setModalMode(null);
+  }, [action]);
+  const refresh = () => {
+    list.reload();
+    all.reload();
+    performance.reload();
   };
-
+  const save = (body) =>
+    task.run(async (signal) => {
+      const r = await coreApi.saveService(modal.id, body);
+      if (signal.aborted) return;
+      setModal(null);
+      refresh();
+      onShowToast(r.message, "check_circle");
+    });
+  const toggle = () =>
+    task.run(async (signal) => {
+      const r = await coreApi.serviceStatus(
+        modal.id,
+        !active(detail.data.service),
+      );
+      if (signal.aborted) return;
+      setModal(null);
+      refresh();
+      onShowToast(r.message, "check_circle");
+    });
+  const exportList = () =>
+    exporting.run(async (signal) => {
+      const result = await coreApi.services({ search: term, status }, signal);
+      if (signal.aborted) return;
+      downloadCsv(
+        "layanan-orlin.csv",
+        [
+          ["Kode", (s) => s.serviceCode],
+          ["Nama", (s) => s.serviceName],
+          ["Harga", (s) => s.price],
+          ["Status", (s) => (active(s) ? "Aktif" : "Nonaktif")],
+        ],
+        result.services,
+      );
+      onShowToast("CSV layanan disiapkan.", "check_circle");
+    });
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-on-surface">
-            Katalog Layanan &amp; Treatment
-          </h1>
-          <p className="text-sm text-on-surface-variant mt-1">
-            Atur menu perawatan, harga satuan, estimasi durasi, dan pantau popularitas pesanan.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={openCreate}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-primary to-primary-container text-white text-xs font-bold shadow-sm hover:opacity-95 cursor-pointer self-start sm:self-auto"
+      <Header
+        title="Katalog Layanan & Treatment"
+        description="Kelola menu perawatan, harga satuan, dan performa layanan berdasarkan transaksi."
+      >
+        <Button
+          icon="download"
+          disabled={exporting.busy || search !== term}
+          onClick={exportList}
         >
-          <span className="material-symbols-outlined text-[18px]">add</span>
-          <span>+ Tambah Layanan Baru</span>
-        </button>
-      </div>
-
-      {/* 4 Dynamic KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-surface-container-lowest rounded-2xl p-4 border border-outline-variant/20 shadow-xs">
-          <div className="text-xs font-medium text-on-surface-variant">Total Menu Layanan</div>
-          <div id="kpi-total-menu" className="font-serif text-2xl font-bold text-on-surface mt-1">
-            {kpis.total} Layanan
-          </div>
-          <span
-            id="kpi-active-badge"
-            className="inline-block mt-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10.5px] font-bold"
-          >
-            {kpis.activeCount} Aktif · {kpis.inactiveCount} Nonaktif
-          </span>
+          Export CSV
+        </Button>
+        {owner && (
+          <Button primary icon="add" onClick={() => open("create")}>
+            Tambah Layanan Baru
+          </Button>
+        )}
+      </Header>
+      <ErrorNote error={exporting.error} />
+      <Resource resource={all}>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+          <Kpi label="Total Menu" value={numberText(master.length)} />
+          <Kpi label="Layanan Aktif" value={numberText(counts)} />
+          <Kpi
+            label="Layanan Nonaktif"
+            value={numberText(master.length - counts)}
+          />
+          <Kpi
+            label="Layanan Terpopuler"
+            value={
+              performance.status === "ready" ? top[0]?.serviceName || "—" : "—"
+            }
+            hint="Quantity tertinggi periode terpilih"
+          />
         </div>
-
-        <div className="bg-surface-container-lowest rounded-2xl p-4 border border-outline-variant/20 shadow-xs">
-          <div className="text-xs font-medium text-on-surface-variant">Total Order Layanan</div>
-          <div className="font-serif text-2xl font-bold text-primary mt-1">1.284 Order</div>
-          <div className="text-[11px] text-on-surface-variant mt-1">Akumulasi kuartal berjalan</div>
-        </div>
-
-        <div className="bg-surface-container-lowest rounded-2xl p-4 border border-outline-variant/20 shadow-xs">
-          <div className="text-xs font-medium text-on-surface-variant">Layanan Terpopuler</div>
-          <div className="font-serif text-2xl font-bold text-on-surface mt-1">Hair Spa</div>
-          <div className="text-[11px] text-emerald-700 font-semibold mt-1">342 transaksi selesai</div>
-        </div>
-
-        <div className="bg-surface-container-lowest rounded-2xl p-4 border border-outline-variant/20 shadow-xs">
-          <div className="text-xs font-medium text-on-surface-variant">Rata-rata Durasi Sesi</div>
-          <div className="font-serif text-2xl font-bold text-on-surface mt-1">65 Menit</div>
-          <div className="text-[11px] text-on-surface-variant mt-1">Efisiensi kursi 91%</div>
-        </div>
-      </div>
-
-      {/* 3 Featured Signature Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-        <div
-          className="bg-gradient-to-br from-primary to-primary-container text-white p-6 shadow-lg flex flex-col justify-between"
-          style={{ borderRadius: '40px 40px 40px 10px' }}
+      </Resource>
+      <form
+        className="flex flex-wrap items-end gap-2 text-xs"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (periodForm.startDate <= periodForm.endDate)
+            setDates({ ...periodForm });
+        }}
+      >
+        <Field label="Performa mulai">
+          <input
+            type="date"
+            className={input}
+            required
+            max={periodForm.endDate || todayWib()}
+            value={periodForm.startDate}
+            onChange={(e) =>
+              setPeriodForm((p) => ({ ...p, startDate: e.target.value }))
+            }
+          />
+        </Field>
+        <Field label="Sampai">
+          <input
+            type="date"
+            className={input}
+            required
+            min={periodForm.startDate}
+            max={todayWib()}
+            value={periodForm.endDate}
+            onChange={(e) =>
+              setPeriodForm((p) => ({ ...p, endDate: e.target.value }))
+            }
+          />
+        </Field>
+        <Button type="submit">Terapkan periode</Button>
+        <Button
+          onClick={() => {
+            const current = { startDate: monthStart(), endDate: todayWib() };
+            setPeriodForm(current);
+            setDates(current);
+          }}
         >
-          <div>
-            <span className="inline-block px-3 py-1 rounded-full bg-white/20 text-[10px] font-bold uppercase tracking-wider mb-3">
-              Best Seller #1
-            </span>
-            <h2 className="font-serif text-2xl font-bold">Hair Spa</h2>
-            <p className="text-xs text-white/85 mt-1.5 leading-relaxed">
-              Essential botanical oil therapy &amp; deep scalp nutrition untuk relaksasi maksimal.
-            </p>
-          </div>
-          <div className="mt-5 pt-4 border-t border-white/20 flex items-center justify-between text-xs">
-            <span className="font-bold text-base">Rp 150.000</span>
-            <span className="px-2.5 py-1 rounded-full bg-white text-primary font-bold">342 Orders</span>
-          </div>
-        </div>
-
-        <div
-          className="bg-[#fffaf5] border border-outline-variant/25 p-6 shadow-xs flex flex-col justify-between"
-          style={{ borderRadius: '40px 40px 40px 10px' }}
-        >
-          <div>
-            <span className="inline-block px-3 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant text-[10px] font-bold uppercase tracking-wider mb-3">
-              Top Scalp Care
-            </span>
-            <h2 className="font-serif text-2xl font-bold text-on-surface">Korean Scalp Treatment</h2>
-            <p className="text-xs text-on-surface-variant mt-1.5 leading-relaxed">
-              Deep herbal steaming, oxygen exfoliation &amp; follicle serum eksklusif Korea.
-            </p>
-          </div>
-          <div className="mt-5 pt-4 border-t border-outline-variant/20 flex items-center justify-between text-xs">
-            <span className="font-bold text-base text-primary">Rp 250.000</span>
-            <span className="px-2.5 py-1 rounded-full bg-surface-container text-on-surface font-bold">
-              268 Orders
-            </span>
-          </div>
-        </div>
-
-        <div
-          className="bg-[#fffaf5] border border-outline-variant/25 p-6 shadow-xs flex flex-col justify-between"
-          style={{ borderRadius: '40px 40px 40px 10px' }}
-        >
-          <div>
-            <span className="inline-block px-3 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed-variant text-[10px] font-bold uppercase tracking-wider mb-3">
-              Signature Color
-            </span>
-            <h2 className="font-serif text-2xl font-bold text-on-surface">Hair Coloring &amp; Gloss</h2>
-            <p className="text-xs text-on-surface-variant mt-1.5 leading-relaxed">
-              Premium plex glossing with luminous ammonia-free tint untuk kilau sehat alami.
-            </p>
-          </div>
-          <div className="mt-5 pt-4 border-t border-outline-variant/20 flex items-center justify-between text-xs">
-            <span className="font-bold text-base text-primary">Rp 350.000</span>
-            <span className="px-2.5 py-1 rounded-full bg-surface-container text-on-surface font-bold">
-              194 Orders
-            </span>
-          </div>
-        </div>
-      </div>
-
-      {/* Filter & 6-Column Service Table */}
-      <div className="bg-surface-container-lowest rounded-3xl p-5 border border-outline-variant/25 shadow-xs space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex flex-wrap gap-2">
-            {[
-              { id: 'all', label: `All (${kpis.total})` },
-              { id: 'active', label: `Active (${kpis.activeCount})` },
-              { id: 'inactive', label: `Inactive (${kpis.inactiveCount})` },
-            ].map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setStatusTab(tab.id)}
-                className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
-                  statusTab === tab.id
-                    ? 'bg-primary text-white'
-                    : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-2 bg-surface-container-low border border-outline-variant/25 rounded-full px-3.5 py-2 w-full sm:w-64">
-              <span className="material-symbols-outlined text-outline text-[18px]">search</span>
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari layanan atau kategori..."
-                className="bg-transparent border-none outline-none text-xs text-on-surface w-full"
-                aria-label="Cari layanan"
-              />
+          Bulan ini
+        </Button>
+      </form>
+      <Resource
+        resource={performance}
+        empty={!top.length}
+        message="Belum ada layanan pada transaksi selesai di periode ini."
+      >
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          {top.slice(0, 3).map((s, i) => (
+            <div
+              key={s.id}
+              style={{ borderRadius: "40px 40px 40px 10px" }}
+              className={
+                i === 0
+                  ? "bg-gradient-to-br from-primary to-primary-container text-white p-6 shadow-lg"
+                  : "bg-[#fffaf5] border border-outline-variant/25 p-6 shadow-xs"
+              }
+            >
+              <span className="inline-block rounded-full px-3 py-1 text-[10px] font-bold bg-white/25">
+                Terpopuler #{i + 1}
+              </span>
+              <h2 className="font-serif text-2xl font-bold mt-3">
+                {s.serviceName}
+              </h2>
+              <p className="text-xs mt-2">
+                {dates.startDate} – {dates.endDate}
+              </p>
+              <div className="flex justify-between gap-2 pt-4 mt-4 border-t border-outline-variant/25 text-xs">
+                <b>{money(s.revenue)}</b>
+                <b>{numberText(s.totalQuantity)} unit</b>
+              </div>
             </div>
-            {(searchQuery || statusTab !== 'all') && (
-              <button
-                type="button"
-                onClick={() => {
-                  setSearchQuery('');
-                  setStatusTab('all');
-                }}
-                className="px-3.5 py-2 rounded-full border border-outline-variant/30 text-xs font-semibold text-on-surface-variant hover:text-primary cursor-pointer"
-              >
-                Reset
-              </button>
-            )}
+          ))}
+        </div>
+      </Resource>
+      <div className={card + " space-y-4"}>
+        <div className="flex flex-wrap justify-between gap-3">
+          <Tabs
+            value={status}
+            onChange={setStatus}
+            options={[
+              ["all", "Semua"],
+              ["active", "Aktif"],
+              ["inactive", "Nonaktif"],
+            ]}
+          />
+          <div className="flex flex-wrap gap-2">
+            <Search
+              value={search}
+              onChange={setSearch}
+              placeholder="Cari nama atau kode layanan..."
+            />
+            <Button
+              onClick={() => {
+                setSearch("");
+                setStatus("all");
+                list.reload();
+              }}
+            >
+              Reset
+            </Button>
           </div>
         </div>
-
-        <div className="overflow-x-auto rounded-2xl border border-outline-variant/20">
-          <table className="w-full text-left border-collapse min-w-[820px]">
-            <thead>
-              <tr className="bg-surface-container-low/90 border-b border-outline-variant/25 text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
-                <th className="py-3.5 px-4">Nama Layanan &amp; Deskripsi</th>
-                <th className="py-3.5 px-4">Kategori</th>
-                <th className="py-3.5 px-4">Durasi</th>
-                <th className="py-3.5 px-4">Harga Satuan</th>
-                <th className="py-3.5 px-4">Performa &amp; Transaksi</th>
-                <th className="py-3.5 px-4 text-right">Status &amp; Aksi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-outline-variant/15 text-xs">
-              {filtered.map((srv) => {
-                const barPct = Math.round((srv.transactions / kpis.maxTx) * 100);
-                return (
-                  <tr key={srv.id} className="hover:bg-surface-container-low/40 transition-colors">
-                    <td className="py-3.5 px-4">
-                      <div className="flex items-center gap-3">
-                        <div
-                          className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${srv.iconBg}`}
-                        >
-                          <span className="material-symbols-outlined text-[20px]">{srv.icon}</span>
-                        </div>
-                        <div>
-                          <div className="font-bold text-on-surface text-[13px]">{srv.name}</div>
-                          <div className="text-[11px] text-on-surface-variant max-w-xs truncate">
-                            {srv.description}
-                          </div>
-                        </div>
-                      </div>
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <span className="px-2.5 py-1 rounded-full bg-surface-container text-on-surface-variant font-medium">
-                        {srv.category}
+        <Resource resource={list} empty={!list.data?.services?.length}>
+          <Table
+            headers={[
+              "Nama Layanan",
+              "Kode",
+              "Harga Satuan",
+              "Performa Periode",
+              "Status",
+              "Aksi",
+            ]}
+          >
+            {list.data?.services?.map((s) => {
+              const rank = top.find((t) => String(t.id) === String(s.id));
+              return (
+                <tr key={s.id} className="hover:bg-surface-container-low/40">
+                  <Cell>
+                    <div className="flex items-center gap-3">
+                      <span className="material-symbols-outlined rounded-xl bg-primary-fixed text-primary p-2">
+                        spa
                       </span>
-                    </td>
-                    <td className="py-3.5 px-4 font-medium text-on-surface">{srv.duration}</td>
-                    <td className="py-3.5 px-4 font-bold text-primary">
-                      {formatRupiah(srv.price)}
-                    </td>
-                    <td className="py-3.5 px-4">
-                      <div className="w-36 space-y-1">
-                        <div className="flex justify-between text-[11px]">
-                          <span className="font-semibold text-on-surface">
-                            {srv.transactions} order
-                          </span>
-                          <span className="text-on-surface-variant">{barPct}%</span>
+                      <b>{s.serviceName}</b>
+                    </div>
+                  </Cell>
+                  <Cell className="font-mono">{s.serviceCode}</Cell>
+                  <Cell className="font-bold text-primary">
+                    {money(s.price)}
+                  </Cell>
+                  <Cell>
+                    {rank ? (
+                      <>
+                        <b>{numberText(rank.totalQuantity)} unit</b>
+                        <div className="text-on-surface-variant">
+                          {numberText(rank.totalTransactions)} transaksi
                         </div>
-                        <div className="w-full h-1.5 rounded-full bg-surface-container-high overflow-hidden">
+                        <div className="h-1.5 bg-surface-container-high rounded-full mt-2">
                           <div
-                            className="h-full rounded-full bg-primary"
-                            style={{ width: `${barPct}%` }}
+                            className="h-full bg-primary rounded-full"
+                            style={{
+                              width:
+                                (top[0]?.totalQuantity
+                                  ? (100 * rank.totalQuantity) /
+                                    top[0].totalQuantity
+                                  : 0) + "%",
+                            }}
                           />
                         </div>
-                      </div>
-                    </td>
-                    <td className="py-3.5 px-4 text-right">
-                      <div className="inline-flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => toggleStatus(srv)}
-                          className={`px-2.5 py-1 rounded-full text-[10.5px] font-bold cursor-pointer ${
-                            srv.status === 'active'
-                              ? 'bg-emerald-100 text-emerald-800'
-                              : 'bg-stone-200 text-stone-700'
-                          }`}
-                        >
-                          {srv.status === 'active' ? 'Active' : 'Inactive'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedService(srv);
-                            setModalMode('detail');
-                          }}
-                          aria-label={`Detail ${srv.name}`}
-                          className="p-1.5 rounded-lg hover:bg-surface-container text-on-surface-variant hover:text-primary cursor-pointer"
-                        >
-                          <span className="material-symbols-outlined text-[18px]">visibility</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => openEdit(srv)}
-                          aria-label={`Edit ${srv.name}`}
-                          className="p-1.5 rounded-lg hover:bg-surface-container text-on-surface-variant hover:text-primary cursor-pointer"
-                        >
-                          <span className="material-symbols-outlined text-[18px]">edit</span>
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                      </>
+                    ) : performance.status === "ready" ? (
+                      "Di luar top 10 / belum ada"
+                    ) : (
+                      "—"
+                    )}
+                  </Cell>
+                  <Cell>
+                    <Status value={active(s) ? "active" : "inactive"} />
+                  </Cell>
+                  <Cell>
+                    <div className="flex">
+                      <IconAction
+                        icon="visibility"
+                        title="Detail layanan"
+                        onClick={() => open("detail", s.id)}
+                      />
+                      {owner && (
+                        <>
+                          <IconAction
+                            icon="edit"
+                            title="Edit layanan"
+                            onClick={() => open("edit", s.id)}
+                          />
+                          <IconAction
+                            icon={active(s) ? "block" : "check_circle"}
+                            title={
+                              active(s) ? "Nonaktifkan" : "Aktifkan kembali"
+                            }
+                            onClick={() => open("status", s.id)}
+                          />
+                        </>
+                      )}
+                    </div>
+                  </Cell>
+                </tr>
+              );
+            })}
+          </Table>
+        </Resource>
+        <p className="text-xs text-on-surface-variant">
+          Performa menampilkan top 10 berdasarkan quantity dari laporan
+          transaksi selesai pada periode terpilih; di luar top 10 bukan berarti
+          nol.
+        </p>
       </div>
-
-      {/* Modal Detail / Create / Edit */}
-      {modalMode && (
-        <div
-          className="fixed inset-0 z-50 bg-on-surface/50 backdrop-blur-xs flex items-center justify-center p-4"
-          role="dialog"
-          aria-modal="true"
+      {modal && (
+        <Dialog
+          title={
+            {
+              create: "Tambah Layanan",
+              edit: "Edit Layanan",
+              detail: "Detail Layanan",
+              status: "Konfirmasi Status",
+            }[modal.mode]
+          }
+          onClose={() => setModal(null)}
+          busy={task.busy}
         >
-          <div className="bg-surface-container-lowest rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-outline-variant/25 space-y-4">
-            <div className="flex items-center justify-between border-b border-outline-variant/20 pb-3">
-              <h2 className="font-serif text-xl font-bold text-on-surface">
-                {modalMode === 'create'
-                  ? 'Tambah Layanan Baru'
-                  : modalMode === 'edit'
-                  ? 'Edit Layanan'
-                  : selectedService?.name}
-              </h2>
-              <button
-                type="button"
-                onClick={() => setModalMode(null)}
-                className="p-1.5 rounded-full hover:bg-surface-container-low cursor-pointer"
-                aria-label="Tutup modal"
-              >
-                <span className="material-symbols-outlined">close</span>
-              </button>
-            </div>
-
-            {modalMode === 'detail' && selectedService ? (
-              <div className="space-y-4 text-xs">
-                <p className="text-sm text-on-surface-variant">{selectedService.description}</p>
-                <div className="grid grid-cols-2 gap-3 bg-surface-container-low rounded-2xl p-4">
-                  <div>
-                    <span className="text-on-surface-variant block">Kategori</span>
-                    <span className="font-bold text-on-surface">{selectedService.category}</span>
-                  </div>
-                  <div>
-                    <span className="text-on-surface-variant block">Durasi</span>
-                    <span className="font-bold text-on-surface">{selectedService.duration}</span>
-                  </div>
-                  <div>
-                    <span className="text-on-surface-variant block">Harga Satuan</span>
-                    <span className="font-bold text-primary">
-                      {formatRupiah(selectedService.price)}
-                    </span>
-                  </div>
-                  <div>
-                    <span className="text-on-surface-variant block">Total Order</span>
-                    <span className="font-bold text-on-surface">
-                      {selectedService.transactions} Transaksi
-                    </span>
-                  </div>
-                </div>
-                <div className="flex justify-end">
-                  <button
-                    type="button"
-                    onClick={() => openEdit(selectedService)}
-                    className="px-5 py-2 rounded-full bg-primary text-white font-bold cursor-pointer"
-                  >
-                    Edit Layanan
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <form onSubmit={handleSave} className="space-y-3.5 text-xs">
-                <div>
-                  <label className="block font-bold text-on-surface-variant mb-1">Nama Layanan</label>
-                  <input
-                    type="text"
-                    required
-                    value={formState.name}
-                    onChange={(e) => setFormState((s) => ({ ...s, name: e.target.value }))}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30 outline-none focus:border-primary"
+          {modal.mode === "create" ? (
+            <ServiceForm onSave={save} busy={task.busy} error={task.error} />
+          ) : (
+            <Resource resource={detail}>
+              {detail.data?.service &&
+                (modal.mode === "edit" ? (
+                  <ServiceForm
+                    service={detail.data.service}
+                    onSave={save}
+                    busy={task.busy}
+                    error={task.error}
                   />
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block font-bold text-on-surface-variant mb-1">Kategori</label>
-                    <input
-                      type="text"
-                      value={formState.category}
-                      onChange={(e) => setFormState((s) => ({ ...s, category: e.target.value }))}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30 outline-none focus:border-primary"
+                ) : modal.mode === "detail" ? (
+                  <div className="space-y-3">
+                    <h3 className="font-serif text-2xl font-bold">
+                      {detail.data.service.serviceName}
+                    </h3>
+                    <p>{detail.data.service.serviceCode}</p>
+                    <p className="font-bold text-primary">
+                      {money(detail.data.service.price)}
+                    </p>
+                    <Status
+                      value={
+                        active(detail.data.service) ? "active" : "inactive"
+                      }
                     />
+                    <p className="text-xs">
+                      Diperbarui {showDate(detail.data.service.updated_at)}
+                    </p>
                   </div>
-                  <div>
-                    <label className="block font-bold text-on-surface-variant mb-1">Durasi</label>
-                    <input
-                      type="text"
-                      value={formState.duration}
-                      onChange={(e) => setFormState((s) => ({ ...s, duration: e.target.value }))}
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30 outline-none focus:border-primary"
-                    />
+                ) : (
+                  <div className="space-y-4">
+                    <p>
+                      {active(detail.data.service)
+                        ? "Nonaktifkan"
+                        : "Aktifkan kembali"}{" "}
+                      {detail.data.service.serviceName}? Riwayat transaksi tetap
+                      dipertahankan.
+                    </p>
+                    <ErrorNote error={task.error} />
+                    <Button
+                      primary
+                      onClick={toggle}
+                      disabled={task.busy || !owner}
+                    >
+                      Konfirmasi
+                    </Button>
                   </div>
-                </div>
-                <div>
-                  <label className="block font-bold text-on-surface-variant mb-1">
-                    Harga Satuan (Rp)
-                  </label>
-                  <input
-                    type="number"
-                    required
-                    value={formState.price}
-                    onChange={(e) => setFormState((s) => ({ ...s, price: e.target.value }))}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30 outline-none focus:border-primary"
-                  />
-                </div>
-                <div>
-                  <label className="block font-bold text-on-surface-variant mb-1">Deskripsi</label>
-                  <textarea
-                    rows={2}
-                    value={formState.description}
-                    onChange={(e) => setFormState((s) => ({ ...s, description: e.target.value }))}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30 outline-none focus:border-primary"
-                  />
-                </div>
-                <div className="flex justify-end gap-2 pt-2 border-t border-outline-variant/20">
-                  <button
-                    type="button"
-                    onClick={() => setModalMode(null)}
-                    className="px-4 py-2 rounded-full border border-outline-variant/30 font-semibold cursor-pointer"
-                  >
-                    Batal
-                  </button>
-                  <button
-                    type="submit"
-                    className="px-5 py-2 rounded-full bg-primary text-white font-bold cursor-pointer"
-                  >
-                    Simpan Layanan
-                  </button>
-                </div>
-              </form>
-            )}
-          </div>
-        </div>
+                ))}
+            </Resource>
+          )}
+        </Dialog>
       )}
     </div>
   );
