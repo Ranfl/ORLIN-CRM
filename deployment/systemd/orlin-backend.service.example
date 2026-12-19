@@ -1,0 +1,20 @@
+# Install only after reviewing paths, user permissions, env and loopback binding.
+[Unit]
+Description=ORLIN CRM Express
+After=network-online.target orlin-ml.service
+Wants=network-online.target
+Requires=orlin-ml.service
+
+[Service]
+Type=simple
+User=orlincrm
+Group=orlincrm
+WorkingDirectory=/opt/orlin-crm/backend
+ExecStart=/usr/bin/node /opt/orlin-crm/backend/server.js
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

@@ -5,7 +5,7 @@ endpoint, bukan klaim browser E2E sudah lulus. Endpoint internal, webhook, dan m
 di lapisan yang tepat, bukan dipaksa menjadi tombol UI. ML Service dipanggil melalui backend.
 WhatsApp/email provider ditunda tanpa menghapus mode test/live/simulation.
 
-| Method | Endpoint | Frontend step | Status checkpoint 1–15 |
+| Method | Endpoint | Frontend step | Status checkpoint 1–18 |
 |---|---|---|---|
 | DELETE | `/api/ai-advisor/sessions/{id}` | 13 | Terpasang; E2E menunggu |
 | DELETE | `/api/customers/{id}` | 5 | Terpasang; E2E menunggu |
@@ -51,7 +51,7 @@ WhatsApp/email provider ditunda tanpa menghapus mode test/live/simulation.
 | GET | `/api/transactions` | 6 | Terpasang; E2E menunggu |
 | GET | `/api/transactions/{id}` | 6 | Terpasang; E2E menunggu |
 | GET | `/api/transactions/{id}/history` | 6 | Terpasang; E2E menunggu |
-| GET | `/api/users` | 16 | Belum |
+| GET | `/api/users` | 16 | Terpasang; E2E menunggu |
 | GET | `/api/whatsapp/webhook` | Provider | Ditunda; webhook server-to-server |
 | PATCH | `/api/ai-advisor/sessions/{id}` | 13 | Terpasang; E2E menunggu |
 | PATCH | `/api/campaigns/{id}/cancel` | 12 | Terpasang; E2E menunggu |
@@ -63,8 +63,8 @@ WhatsApp/email provider ditunda tanpa menghapus mode test/live/simulation.
 | PATCH | `/api/notifications/{id}/read` | 14 | Terpasang; E2E menunggu |
 | PATCH | `/api/services/{id}/reactivate` | 5 | Terpasang; E2E menunggu |
 | PATCH | `/api/transactions/{id}/cancel` | 6 | Terpasang; E2E menunggu |
-| PATCH | `/api/users/{id}` | 16 | Belum |
-| PATCH | `/api/users/{id}/status` | 16 | Belum |
+| PATCH | `/api/users/{id}` | 16 | Terpasang; E2E menunggu |
+| PATCH | `/api/users/{id}/status` | 16 | Terpasang; E2E menunggu |
 | POST | `/api/ai-advisor/ask` | 13 | Terpasang; Groq/kuota backend, E2E menunggu |
 | POST | `/api/ai-advisor/sessions` | 13 | Terpasang; E2E menunggu |
 | POST | `/api/analysis/run` | 7–8 | Terpasang; E2E menunggu |
@@ -81,8 +81,8 @@ WhatsApp/email provider ditunda tanpa menghapus mode test/live/simulation.
 | POST | `/api/notifications/generate-weekly-customers` | 14 | Terpasang; Owner only, E2E menunggu |
 | POST | `/api/services` | 5 | Terpasang; E2E menunggu |
 | POST | `/api/transactions` | 6 | Terpasang; E2E menunggu |
-| POST | `/api/users` | 16 | Belum |
-| POST | `/api/users/{id}/reset-password` | 16 | Belum |
+| POST | `/api/users` | 16 | Terpasang; E2E menunggu |
+| POST | `/api/users/{id}/reset-password` | 16 | Terpasang; E2E menunggu |
 | POST | `/api/whatsapp/webhook` | Provider | Ditunda; webhook server-to-server |
 | PUT | `/api/campaigns/{id}` | 11 | Terpasang; E2E menunggu |
 | PUT | `/api/customers/{id}` | 5 | Terpasang; E2E menunggu |
@@ -91,4 +91,4 @@ WhatsApp/email provider ditunda tanpa menghapus mode test/live/simulation.
 
 Perbarui status tiap tahap dan catat hasil E2E serta role yang diuji.
 
-**Ringkasan:** 69 dari 81 operasi terintegrasi pada frontend (55 sebelumnya + 14 baru). Step 13–15 mencakup 17 operasi: 7 AI Advisor, 5 notifikasi, 5 laporan; 3 operasi sudah digunakan tahap sebelumnya (unread-count, reports/overview, reports/transactions). Test delivery tetap gated karena provider ditunda. Monitoring, webhook/diagnostic provider, dan alias cancel transaksi tidak perlu tombol end-user. 5 operasi user management menyusul Step 16.
+**Ringkasan:** 74 dari 81 operasi terintegrasi ke UI (69 sebelumnya + 5 user management). 7 operasi lainnya: 1 alias pembatalan transaksi, 2 monitoring, 2 diagnostic email, dan 2 webhook WhatsApp. Endpoint monitoring tetap dipakai melalui prosedur deployment, bukan tombol pengguna. Test/live provider masih dinonaktifkan; simulasi tetap tersedia. Tidak ada klaim browser E2E sudah selesai.

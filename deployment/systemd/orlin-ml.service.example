@@ -1,0 +1,18 @@
+[Unit]
+Description=ORLIN CRM FastAPI inference
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=orlincrm
+Group=orlincrm
+WorkingDirectory=/opt/orlin-crm/ml-service
+ExecStart=/opt/orlin-crm/ml-service/venv/bin/python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target
