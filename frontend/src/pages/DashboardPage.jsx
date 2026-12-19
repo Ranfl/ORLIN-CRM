@@ -290,7 +290,7 @@ export default function DashboardPage({ onNavigate, onShowToast }) {
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              onClick={() => onNavigate("rfm-segmentasi")}
+              onClick={() => onNavigate("rfm-segmentasi", false, analysis?.id)}
               className="rounded-full px-4 py-2 text-xs font-semibold bg-white/15"
             >
               Tinjau RFM
@@ -420,11 +420,11 @@ export default function DashboardPage({ onNavigate, onShowToast }) {
                         type="button"
                         onClick={() =>
                           onNavigate(
-                            i.type === "crm_top_service"
-                              ? "services"
-                              : i.type === "crm_at_risk_attention"
-                                ? "strategi-promosi"
-                                : "rfm-segmentasi",
+                            "analysis-detail",
+                            false,
+                            analysis?.id,
+                            null,
+                            "insights",
                           )
                         }
                         className="mt-4 font-semibold text-xs underline"
@@ -457,7 +457,9 @@ export default function DashboardPage({ onNavigate, onShowToast }) {
                   </div>
                   <button
                     type="button"
-                    onClick={() => onNavigate("rfm-segmentasi")}
+                    onClick={() =>
+                      onNavigate("rfm-segmentasi", false, analysis?.id)
+                    }
                     className="text-xs font-bold text-primary"
                   >
                     Detail →

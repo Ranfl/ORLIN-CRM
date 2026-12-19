@@ -1,327 +1,428 @@
-import React, { useMemo, useState } from 'react';
-import { ANALYSIS_DETAIL_CUSTOMERS } from '../data/mockData';
-import { filterAnalysisCustomers } from '../utils/crmLogic';
+import React, { useEffect, useState } from "react";
+import { analysisApi } from "../api/analysis.js";
+import { useResource, useDebounced } from "../hooks/useResource.js";
+import {
+  SEGMENTS,
+  analysisCustomerColumns,
+  formatCount,
+  metricText,
+  modeLabel,
+} from "../utils/analysisLogic.js";
+import {
+  active,
+  money,
+  downloadCsv,
+  collectPages,
+} from "../utils/coreLogic.js";
+import {
+  Button,
+  Header,
+  Resource,
+  Table,
+  Cell,
+  Field,
+  Search,
+  Pagination,
+  Status,
+  Tabs,
+  Dialog,
+  ErrorNote,
+  useTask,
+  card,
+  input,
+} from "../components/CoreUI.jsx";
+import {
+  useRunContext,
+  RunState,
+  RunMetadata,
+  Metrics,
+  SegmentDistribution,
+  RfmStatistics,
+} from "../components/analysis/AnalysisShared.jsx";
+import {
+  ScatterPlot,
+  ClusterProfiles,
+  ModelInformation,
+} from "../components/analysis/AnalysisCharts.jsx";
+import CRMInsight from "../components/analysis/CRMInsight.jsx";
 
-const SEGMENT_TABS = [
-  { id: 'ALL', label: 'Semua (200)' },
-  { id: 'VVIP', label: 'VVIP (9)' },
-  { id: 'LOYAL', label: 'LOYAL (101)' },
-  { id: 'AT_RISK', label: 'AT_RISK (82)' },
-  { id: 'INACTIVE', label: 'INACTIVE (8)' },
-];
-
-export default function AnalysisDetailPage({ globalSearch = '', onNavigate, onShowToast }) {
-  const [segment, setSegment] = useState('ALL');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [drawerCustomer, setDrawerCustomer] = useState(null);
-
-  const effectiveSearch = searchQuery || globalSearch;
-
-  const filtered = useMemo(
-    () => filterAnalysisCustomers(ANALYSIS_DETAIL_CUSTOMERS, segment, effectiveSearch),
-    [segment, effectiveSearch]
+function CustomerResult({ run, customerId, onClose }) {
+  const detail = useResource(
+    ["analysis-customer", run.id, customerId],
+    (signal) => analysisApi.customer(run.id, customerId, signal),
   );
-
-  const segmentChipClass = (seg) => {
-    if (seg === 'VVIP') return 'bg-primary text-white';
-    if (seg === 'LOYAL') return 'bg-emerald-100 text-emerald-800';
-    if (seg === 'AT_RISK') return 'bg-orange-100 text-orange-800';
-    return 'bg-stone-200 text-stone-700';
-  };
-
+  const d = detail.data,
+    r = d?.rfm,
+    c = d?.clustering,
+    s = c?.segment;
+  const meta = SEGMENTS.find((m) => m.code === s?.code);
   return (
-    <div className="space-y-6 relative">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="text-xs font-bold uppercase tracking-wider text-primary mb-1">
-            #ANL-2025-041 · Baseline Klasterisasi
+    <Dialog
+      title={"Detail RFM pelanggan · Run #" + run.id}
+      wide
+      onClose={onClose}
+    >
+      <Resource resource={detail}>
+        {d && (
+          <div className="space-y-4">
+            <div className="flex justify-between gap-2">
+              <div>
+                <h3 className="font-serif text-xl font-bold">
+                  {d.customer?.name}
+                </h3>
+                <p className="text-xs text-on-surface-variant">
+                  {d.customer?.customerCode} · Referensi {run.referenceDate}
+                </p>
+              </div>
+              <Status value={active(d.customer) ? "active" : "inactive"} />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              {[
+                ["Recency", formatCount(r?.recency) + " hari"],
+                ["Frequency", formatCount(r?.frequency) + " kunjungan"],
+                ["Monetary", money(r?.monetary)],
+              ].map(([label, value]) => (
+                <div
+                  className="rounded-xl bg-surface-container-low p-3"
+                  key={label}
+                >
+                  <p className="text-xs text-on-surface-variant">{label}</p>
+                  <b className="font-serif text-xl break-words">{value}</b>
+                </div>
+              ))}
+            </div>
+            <p className="text-xs">
+              Transaksi terakhir: {r?.lastTransactionDate || "—"}
+            </p>
+            <div className="rounded-2xl bg-surface-container-low p-4 space-y-2">
+              <p className="font-bold" style={{ color: meta?.color }}>
+                Cluster {c?.clusterNumber ?? "—"} · {s?.name || s?.code || "—"}
+              </p>
+              <p className="text-sm">{s?.description}</p>
+              <p className="text-xs">
+                Silhouette individu: <b>{metricText(c?.silhouetteValue)}</b> ·
+                Bukan jarak centroid atau persentase akurasi.
+              </p>
+              <p className="text-xs">
+                Tujuan CRM: {s?.defaultObjective || meta?.objective || "—"}
+              </p>
+              <p className="text-sm">{meta?.recommendation}</p>
+            </div>
+            <p className="text-xs text-on-surface-variant">
+              Status administratif adalah status pelanggan saat ini. Nilai RFM
+              dan cluster berasal dari analysis run terpilih.
+            </p>
           </div>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-on-surface">
-            Baseline RFM ORLIN 2023–2026
-          </h1>
-          <p className="text-sm text-on-surface-variant mt-1">
-            Inspeksi skor RFM per individu, jarak centroid, dan rekomendasi aksi CRM.
+        )}
+      </Resource>
+    </Dialog>
+  );
+}
+function CustomerResults({ run, segment, setSegment, onShowToast }) {
+  const [keyword, setKeyword] = useState(""),
+    [page, setPage] = useState(1),
+    [limit, setLimit] = useState(20),
+    [customerId, setCustomerId] = useState(null);
+  const exporting = useTask();
+  const term = useDebounced(keyword);
+  const query = { search: term, segment, page, limit };
+  const resource = useResource(
+    ["analysis-customers", run.id, query],
+    (signal) => analysisApi.customers(run.id, query, signal),
+  );
+  const rows = resource.data?.customers || [],
+    p = resource.data?.pagination;
+  useEffect(() => {
+    setPage(1);
+  }, [segment]);
+  useEffect(() => {
+    if (p && page > Math.max(1, p.totalPages))
+      setPage(Math.max(1, p.totalPages));
+  }, [p, page]);
+  const exportRows = () =>
+    exporting.run(async (signal) => {
+      const all = await collectPages(
+        (page, limit, s) =>
+          analysisApi.customers(
+            run.id,
+            { page, limit, search: term, segment },
+            s,
+          ),
+        "customers",
+        signal,
+        5000,
+      );
+      if (signal.aborted) return;
+      if (!all.length)
+        throw new Error("Tidak ada pelanggan sesuai filter untuk diekspor.");
+      downloadCsv(
+        "orlin-rfm-run-" + run.id + "-" + segment + ".csv",
+        analysisCustomerColumns(run),
+        all,
+      );
+      onShowToast(
+        formatCount(all.length) + " hasil RFM diekspor.",
+        "check_circle",
+      );
+    });
+  return (
+    <div className={card + " space-y-4"}>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="font-serif text-xl font-bold">
+            Dataset Hasil RFM & Clustering
+          </h2>
+          <p className="text-xs text-on-surface-variant">
+            Run #{run.id} · {run.referenceDate} · urutan Monetary tertinggi
+            sesuai backend.
           </p>
         </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => onShowToast?.('Dataset Analysis Detail CSV berhasil diekspor.')}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-surface-container-lowest border border-outline-variant/30 text-xs font-semibold text-on-surface hover:border-primary/40 cursor-pointer"
-          >
-            <span className="material-symbols-outlined text-[16px]">download</span>
-            <span>Ekspor CSV</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() =>
-              onShowToast?.('Sinkronisasi klaster RFM dengan transaksi terbaru berhasil.')
+        <div className="flex gap-2">
+          <Button icon="refresh" onClick={resource.reload}>
+            Refresh
+          </Button>
+          <Button
+            icon="download"
+            disabled={
+              exporting.busy ||
+              term !== keyword ||
+              resource.status !== "ready" ||
+              !rows.length
             }
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-primary to-primary-container text-white text-xs font-bold shadow-sm hover:opacity-95 cursor-pointer"
+            onClick={exportRows}
           >
-            <span className="material-symbols-outlined text-[18px]">sync</span>
-            <span>Jalankan / Sinkronisasi Klaster</span>
-          </button>
+            {exporting.busy ? "Mengekspor…" : "Ekspor CSV"}
+          </Button>
         </div>
       </div>
-
-      {/* 4/8 Summary Card */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-4 bg-gradient-to-br from-espresso to-primary text-white rounded-3xl p-6 shadow-md flex flex-col justify-between">
-          <div>
-            <div className="text-xs font-semibold text-white/75">Populasi Analisis Aktif</div>
-            <div className="font-serif text-3xl font-bold mt-1">200 Tamu Terdaftar</div>
-          </div>
-          <div className="mt-5 pt-4 border-t border-white/15 grid grid-cols-3 gap-2 text-xs">
-            <div>
-              <div className="text-white/70">Silhouette</div>
-              <div className="font-bold text-sm mt-0.5">0.4825</div>
-            </div>
-            <div>
-              <div className="text-white/70">DB Index</div>
-              <div className="font-bold text-sm mt-0.5">0.5721</div>
-            </div>
-            <div>
-              <div className="text-white/70">CH Index</div>
-              <div className="font-bold text-sm mt-0.5">430.41</div>
-            </div>
-          </div>
-        </div>
-
-        <div className="lg:col-span-8 grid grid-cols-2 sm:grid-cols-4 gap-4">
-          <div className="bg-surface-container-lowest rounded-2xl p-4 border border-outline-variant/20 border-l-4 border-l-emerald-600 shadow-xs">
-            <div className="text-[11px] font-bold uppercase text-emerald-700">LOYAL</div>
-            <div className="font-serif text-2xl font-bold text-on-surface mt-1">101 Tamu</div>
-            <div className="text-[11px] text-on-surface-variant mt-1">50.5% · Avg R 24 hr</div>
-          </div>
-          <div className="bg-surface-container-lowest rounded-2xl p-4 border border-outline-variant/20 border-l-4 border-l-orange-500 shadow-xs">
-            <div className="text-[11px] font-bold uppercase text-orange-700">AT_RISK</div>
-            <div className="font-serif text-2xl font-bold text-on-surface mt-1">82 Tamu</div>
-            <div className="text-[11px] text-on-surface-variant mt-1">41.0% · Avg R 118 hr</div>
-          </div>
-          <div className="bg-surface-container-lowest rounded-2xl p-4 border border-outline-variant/20 border-l-4 border-l-primary shadow-xs">
-            <div className="text-[11px] font-bold uppercase text-primary">VVIP</div>
-            <div className="font-serif text-2xl font-bold text-on-surface mt-1">9 Tamu</div>
-            <div className="text-[11px] text-on-surface-variant mt-1">4.5% · Avg F 16.5x</div>
-          </div>
-          <div className="bg-surface-container-lowest rounded-2xl p-4 border border-outline-variant/20 border-l-4 border-l-stone-500 shadow-xs">
-            <div className="text-[11px] font-bold uppercase text-stone-600">INACTIVE</div>
-            <div className="font-serif text-2xl font-bold text-on-surface mt-1">8 Tamu</div>
-            <div className="text-[11px] text-on-surface-variant mt-1">4.0% · Avg R 262 hr</div>
-          </div>
-        </div>
+      <ErrorNote error={exporting.error} />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Tabs
+          value={segment}
+          onChange={(v) => {
+            setSegment(v);
+            setPage(1);
+          }}
+          options={[
+            ["all", "Semua"],
+            ...SEGMENTS.map((s) => [s.code, s.label]),
+          ]}
+        />
+        <Search
+          value={keyword}
+          onChange={(v) => {
+            setKeyword(v);
+            setPage(1);
+          }}
+          placeholder="Cari kode atau nama pelanggan"
+        />
       </div>
-
-      {/* Tabs + Search + 9-Col Table */}
-      <div className="bg-surface-container-lowest rounded-3xl p-5 border border-outline-variant/25 shadow-xs space-y-4">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="flex flex-wrap gap-2">
-            {SEGMENT_TABS.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setSegment(tab.id)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
-                  segment === tab.id
-                    ? 'bg-primary text-white'
-                    : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex items-center gap-2 bg-surface-container-low border border-outline-variant/25 rounded-full px-3.5 py-2 w-full sm:w-64">
-            <span className="material-symbols-outlined text-outline text-[18px]">search</span>
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari nama, ID, telepon..."
-              className="bg-transparent border-none outline-none text-xs text-on-surface w-full"
-              aria-label="Cari anggota klaster"
-            />
-          </div>
-        </div>
-
-        <div className="overflow-x-auto rounded-2xl border border-outline-variant/20">
-          <table className="w-full text-left border-collapse min-w-[980px] text-xs">
-            <thead>
-              <tr className="bg-surface-container-low/90 border-b border-outline-variant/25 text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
-                <th className="py-3.5 px-4">ID Tamu</th>
-                <th className="py-3.5 px-4">Nama Pelanggan</th>
-                <th className="py-3.5 px-4">Transaksi Terakhir</th>
-                <th className="py-3.5 px-4">Recency</th>
-                <th className="py-3.5 px-4">Frequency</th>
-                <th className="py-3.5 px-4">Monetary</th>
-                <th className="py-3.5 px-4">Klaster</th>
-                <th className="py-3.5 px-4">Segmen</th>
-                <th className="py-3.5 px-4 text-right">Inspeksi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-outline-variant/15">
-              {filtered.map((cust) => (
-                <tr
-                  key={cust.id}
-                  onClick={() => setDrawerCustomer(cust)}
-                  className="hover:bg-surface-container-low/50 cursor-pointer transition-colors"
+      <Resource
+        resource={resource}
+        empty={!rows.length}
+        message="Tidak ada pelanggan pada filter ini."
+      >
+        <Table
+          headers={[
+            "Pelanggan",
+            "R (hari)",
+            "F (kunjungan)",
+            "M (Rp)",
+            "Cluster",
+            "Segmen",
+            "Silhouette individu",
+            "Aksi",
+          ]}
+        >
+          {rows.map((row) => (
+            <tr key={row.id} className="hover:bg-surface-container-low">
+              <Cell>
+                <b>{row.customer?.name}</b>
+                <p className="text-on-surface-variant">
+                  {row.customer?.customerCode}
+                </p>
+              </Cell>
+              <Cell>{formatCount(row.rfmResult?.recency)}</Cell>
+              <Cell>{formatCount(row.rfmResult?.frequency)}</Cell>
+              <Cell className="font-bold text-primary">
+                {money(row.rfmResult?.monetary)}
+              </Cell>
+              <Cell>{row.clusterNumber ?? "—"}</Cell>
+              <Cell>
+                <span
+                  className="font-semibold"
+                  style={{
+                    color: SEGMENTS.find((m) => m.code === row.segment?.code)
+                      ?.color,
+                  }}
                 >
-                  <td className="py-3.5 px-4 font-mono font-bold text-primary">{cust.id}</td>
-                  <td className="py-3.5 px-4">
-                    <div className="font-bold text-on-surface">{cust.name}</div>
-                    <div className="text-[11px] text-on-surface-variant">{cust.phone}</div>
-                  </td>
-                  <td className="py-3.5 px-4 text-on-surface-variant">{cust.lastTx}</td>
-                  <td className="py-3.5 px-4 font-semibold">{cust.recency} hr</td>
-                  <td className="py-3.5 px-4 font-semibold">{cust.frequency}x</td>
-                  <td className="py-3.5 px-4 font-bold text-on-surface">{cust.monetary}</td>
-                  <td className="py-3.5 px-4">
-                    <span className="font-medium text-on-surface">{cust.cluster}</span>
-                    <span className="text-[10.5px] text-on-surface-variant block">
-                      Sil: {cust.silhouette}
-                    </span>
-                  </td>
-                  <td className="py-3.5 px-4">
-                    <span
-                      className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-bold ${segmentChipClass(
-                        cust.segment
-                      )}`}
-                    >
-                      {cust.segment}
-                    </span>
-                  </td>
-                  <td className="py-3.5 px-4 text-right">
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setDrawerCustomer(cust);
-                      }}
-                      aria-label={`Buka detail ${cust.name}`}
-                      className="p-1.5 rounded-lg hover:bg-surface-container text-primary cursor-pointer"
-                    >
-                      <span className="material-symbols-outlined text-[18px]">visibility</span>
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+                  {row.segment?.name || row.segment?.code}
+                </span>
+              </Cell>
+              <Cell>{metricText(row.silhouetteValue, 4)}</Cell>
+              <Cell>
+                <Button
+                  icon="visibility"
+                  onClick={() =>
+                    setCustomerId(row.customerId ?? row.customer?.id)
+                  }
+                >
+                  Detail
+                </Button>
+              </Cell>
+            </tr>
+          ))}
+        </Table>
+      </Resource>
+      <div className="flex flex-wrap items-center gap-2 text-xs">
+        Baris per halaman{" "}
+        <select
+          className="border border-outline-variant/30 rounded-lg p-1"
+          aria-label="Baris per halaman"
+          value={limit}
+          onChange={(e) => {
+            setLimit(+e.target.value);
+            setPage(1);
+          }}
+        >
+          {[10, 20, 50, 100].map((n) => (
+            <option key={n}>{n}</option>
+          ))}
+        </select>
       </div>
+      <Pagination p={p} page={page} onChange={setPage} />
+      <p className="text-xs text-on-surface-variant">
+        CSV memuat seluruh pelanggan sesuai filter, bukan hanya halaman yang
+        terlihat. Kontak WA/email tidak disertakan dalam ekspor hasil penelitian
+        ini.
+      </p>
+      {customerId != null && (
+        <CustomerResult
+          key={customerId}
+          run={run}
+          customerId={customerId}
+          onClose={() => setCustomerId(null)}
+        />
+      )}
+    </div>
+  );
+}
 
-      {/* Right Slide-Over Drawer */}
-      {drawerCustomer && (
-        <div className="fixed inset-0 z-50 flex justify-end bg-on-surface/40 backdrop-blur-xs">
-          <div
-            id="detailDrawer"
-            role="dialog"
-            aria-modal="true"
-            className="w-full max-w-md bg-surface-container-lowest h-full p-6 shadow-2xl border-l border-outline-variant/25 flex flex-col justify-between overflow-y-auto"
-          >
+function DetailWorkspace({
+  run,
+  summary,
+  user,
+  initialSegment,
+  initialTab,
+  onShowToast,
+  onNotificationsChanged,
+}) {
+  const [tab, setTab] = useState(
+    initialTab || (initialSegment ? "customers" : "overview"),
+  );
+  const [segment, setSegment] = useState(initialSegment || "all");
+  const viewSegment = (code) => {
+    setSegment(code);
+    setTab("customers");
+  };
+  return (
+    <div className="space-y-5">
+      <RunMetadata run={run} />
+      <Resource resource={summary}>
+        {summary.data && <Metrics metrics={summary.data.metrics} />}
+      </Resource>
+      <Tabs
+        value={tab}
+        onChange={setTab}
+        options={[
+          ["overview", "Ringkasan"],
+          ["customers", "Hasil Pelanggan"],
+          ["visualization", "Visualisasi & Profil"],
+          ["model", "Model & Centroid"],
+          ["insights", "CRM Insight"],
+        ]}
+      />
+      {tab === "overview" && (
+        <Resource resource={summary}>
+          {summary.data && (
             <div className="space-y-5">
-              <div className="flex items-center justify-between border-b border-outline-variant/20 pb-4">
-                <div>
-                  <span className="text-[11px] font-mono font-bold text-primary">
-                    {drawerCustomer.id} · {drawerCustomer.cluster}
-                  </span>
-                  <h2 className="font-serif text-2xl font-bold text-on-surface mt-0.5">
-                    {drawerCustomer.name}
-                  </h2>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setDrawerCustomer(null)}
-                  className="p-2 rounded-full hover:bg-surface-container-low cursor-pointer"
-                  aria-label="Tutup panel inspeksi"
-                >
-                  <span className="material-symbols-outlined">close</span>
-                </button>
-              </div>
-
-              <div className="flex items-center justify-between bg-surface-container-low rounded-2xl p-4">
-                <div>
-                  <div className="text-xs text-on-surface-variant">Segmen Aktif</div>
-                  <span
-                    className={`inline-block mt-1 px-3 py-1 rounded-full text-xs font-bold ${segmentChipClass(
-                      drawerCustomer.segment
-                    )}`}
-                  >
-                    {drawerCustomer.segment}
-                  </span>
-                </div>
-                <div className="text-right">
-                  <div className="text-xs text-on-surface-variant">Tujuan CRM</div>
-                  <div className="font-bold text-sm text-on-surface mt-1">
-                    {drawerCustomer.objective}
-                  </div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-3 gap-3 text-center">
-                <div className="p-3 rounded-2xl bg-surface-container-low">
-                  <div className="text-[11px] text-on-surface-variant">Recency</div>
-                  <div className="font-serif text-lg font-bold text-on-surface">
-                    {drawerCustomer.recency} hr
-                  </div>
-                </div>
-                <div className="p-3 rounded-2xl bg-surface-container-low">
-                  <div className="text-[11px] text-on-surface-variant">Frequency</div>
-                  <div className="font-serif text-lg font-bold text-on-surface">
-                    {drawerCustomer.frequency}x
-                  </div>
-                </div>
-                <div className="p-3 rounded-2xl bg-surface-container-low">
-                  <div className="text-[11px] text-on-surface-variant">Silhouette</div>
-                  <div className="font-serif text-lg font-bold text-primary">
-                    {drawerCustomer.silhouette}
-                  </div>
-                </div>
-              </div>
-
-              <div className="p-4 rounded-2xl border border-primary/25 bg-primary-fixed/25 space-y-2">
-                <div className="flex items-center gap-2 text-xs font-bold text-primary">
-                  <span className="material-symbols-outlined text-base">auto_awesome</span>
-                  <span>Rekomendasi Aksi Personal</span>
-                </div>
-                <p className="text-xs text-on-surface leading-relaxed">{drawerCustomer.advice}</p>
-              </div>
-
-              <div className="text-xs space-y-1.5 text-on-surface-variant">
-                <div>
-                  <strong className="text-on-surface">Kontak:</strong> {drawerCustomer.phone}
-                </div>
-                <div>
-                  <strong className="text-on-surface">Email:</strong> {drawerCustomer.email}
-                </div>
-                <div>
-                  <strong className="text-on-surface">Total Belanja:</strong>{' '}
-                  {drawerCustomer.monetary}
-                </div>
-              </div>
+              <SegmentDistribution
+                rows={summary.data.segmentDistribution}
+                total={summary.data.analysis.totalCustomers}
+                onSegment={viewSegment}
+              />
+              <RfmStatistics statistics={summary.data.rfmStatistics} />
             </div>
-
-            <div className="pt-4 border-t border-outline-variant/20 flex gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  onShowToast?.(
-                    `Draft campaign personal untuk ${drawerCustomer.name} disiapkan di Studio.`
-                  );
-                  setDrawerCustomer(null);
-                  onNavigate('campaign');
-                }}
-                className="w-full py-3 rounded-full bg-gradient-to-r from-primary to-primary-container text-white text-xs font-bold shadow-md hover:opacity-95 cursor-pointer"
-              >
-                Buat Campaign Personal
-              </button>
-            </div>
-          </div>
-        </div>
+          )}
+        </Resource>
+      )}
+      {tab === "customers" && (
+        <CustomerResults
+          run={run}
+          segment={segment}
+          setSegment={setSegment}
+          onShowToast={onShowToast}
+        />
+      )}
+      {tab === "visualization" && (
+        <>
+          <ScatterPlot run={run} />
+          <ClusterProfiles run={run} />
+        </>
+      )}
+      {tab === "model" && <ModelInformation run={run} />}
+      {tab === "insights" && (
+        <CRMInsight
+          run={run}
+          user={user}
+          onShowToast={onShowToast}
+          onNotificationsChanged={onNotificationsChanged}
+        />
+      )}
+    </div>
+  );
+}
+export default function AnalysisDetailPage({
+  user,
+  selectedId,
+  initialSegment,
+  initialTab,
+  onOpenHistory,
+  onShowToast,
+  onNotificationsChanged,
+}) {
+  const context = useRunContext(selectedId);
+  return (
+    <div className="space-y-6">
+      <Header
+        title="Analysis Detail"
+        description="Inspeksi hasil RFM, K-Means, metrik evaluasi, profil cluster dan insight per analysis run."
+      >
+        <Button icon="arrow_back" onClick={() => onOpenHistory(context.id)}>
+          Riwayat Analisis
+        </Button>
+        <Button icon="refresh" onClick={context.reload}>
+          Refresh Run
+        </Button>
+      </Header>
+      <RunState context={context} />
+      {context.complete && (
+        <DetailWorkspace
+          key={
+            String(context.id) +
+            ":" +
+            (initialSegment || "all") +
+            ":" +
+            (initialTab || "overview")
+          }
+          run={context.run}
+          summary={context.summary}
+          user={user}
+          initialSegment={initialSegment}
+          initialTab={initialTab}
+          onShowToast={onShowToast}
+          onNotificationsChanged={onNotificationsChanged}
+        />
       )}
     </div>
   );

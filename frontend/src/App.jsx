@@ -8,14 +8,26 @@ import DashboardPage from "./pages/DashboardPage";
 import CustomersPage from "./pages/CustomersPage";
 import ServicesPage from "./pages/ServicesPage";
 import TransaksiPage from "./pages/TransaksiPage";
+import RfmSegmentasiPage from "./pages/RfmSegmentasiPage";
+import AnalysisDetailPage from "./pages/AnalysisDetailPage";
 import { useSession } from "./auth/useSession.js";
 import { request } from "./api/client.js";
-import { isPage, readPage, resolvePage } from "./routing/routes.js";
+import {
+  isPage,
+  readPage,
+  resolvePage,
+  readAnalysisSelection,
+  setAnalysisSelection,
+} from "./routing/routes.js";
 
 export default function App() {
   const [page, setPage] = useState(() => readPage(window.location));
   const { session, busy, refresh, login, logout, changePassword } =
     useSession();
+  const [analysisSelection, setAnalysisRunSelection] = useState(() =>
+    readAnalysisSelection(window.location),
+  );
+  const [notificationRefresh, setNotificationRefresh] = useState(0);
   const [action, setAction] = useState(null);
   const [transactionCustomer, setTransactionCustomer] = useState(null);
   const [globalSearch, setGlobalSearch] = useState("");
@@ -31,24 +43,30 @@ export default function App() {
   }, []);
   useEffect(() => () => clearTimeout(toastTimer.current), []);
 
-  const navigate = useCallback((next, replace = false) => {
-    if (!isPage(next)) return;
-    if (next === "signup") next = "change-password";
-    const url = new URL(window.location.href);
-    url.searchParams.delete("page");
-    url.hash = next;
-    if (url.href !== window.location.href)
-      window.history[replace ? "replaceState" : "pushState"](null, "", url);
-    setPage(next);
-    setAction(null);
-    setTransactionCustomer(null);
-    setGlobalSearch("");
-    window.scrollTo({ top: 0, behavior: "instant" });
-  }, []);
+  const navigate = useCallback(
+    (next, replace = false, runId = null, segment = null, tab = null) => {
+      if (!isPage(next)) return;
+      if (next === "signup") next = "change-password";
+      const url = new URL(window.location.href);
+      url.searchParams.delete("page");
+      url.hash = next;
+      setAnalysisSelection(url, next, runId, segment, tab);
+      if (url.href !== window.location.href)
+        window.history[replace ? "replaceState" : "pushState"](null, "", url);
+      setPage(next);
+      setAnalysisRunSelection(readAnalysisSelection(url));
+      setAction(null);
+      setTransactionCustomer(null);
+      setGlobalSearch("");
+      window.scrollTo({ top: 0, behavior: "instant" });
+    },
+    [],
+  );
 
   useEffect(() => {
     const sync = () => {
       setPage(readPage(window.location));
+      setAnalysisRunSelection(readAnalysisSelection(window.location));
       setGlobalSearch("");
       setAction(null);
       setTransactionCustomer(null);
@@ -76,6 +94,10 @@ export default function App() {
     setGlobalSearch("");
   }, [userId]);
 
+  const refreshNotifications = useCallback(
+    () => setNotificationRefresh((n) => n + 1),
+    [],
+  );
   // Badge uses the real endpoint; the full notification list is integrated in Step 14.
   useEffect(() => {
     if (!userId) return;
@@ -107,7 +129,7 @@ export default function App() {
       controller?.abort();
       clearInterval(timer);
     };
-  }, [userId]);
+  }, [userId, notificationRefresh]);
 
   const consumeAction = useCallback(() => setAction(null), []);
   const handleQuickAction = (kind) => {
@@ -248,6 +270,24 @@ export default function App() {
         <ServicesPage {...pageProps} />
       ) : visible === "transaksi" ? (
         <TransaksiPage {...pageProps} initialCustomer={transactionCustomer} />
+      ) : visible === "rfm-segmentasi" ? (
+        <RfmSegmentasiPage
+          {...pageProps}
+          selectedId={analysisSelection.id}
+          onSelectRun={(id) => navigate("rfm-segmentasi", true, id)}
+          onOpenDetail={(id, segment) =>
+            navigate("analysis-detail", false, id, segment)
+          }
+        />
+      ) : visible === "analysis-detail" ? (
+        <AnalysisDetailPage
+          {...pageProps}
+          selectedId={analysisSelection.id}
+          initialSegment={analysisSelection.segment}
+          initialTab={analysisSelection.tab}
+          onOpenHistory={(id) => navigate("rfm-segmentasi", false, id)}
+          onNotificationsChanged={refreshNotifications}
+        />
       ) : (
         <ModulePending page={visible} user={session.user} />
       )}
