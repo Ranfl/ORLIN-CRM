@@ -201,7 +201,11 @@ function Trend({ points }) {
     </div>
   );
 }
-export default function DashboardPage({ onNavigate, onShowToast }) {
+export default function DashboardPage({
+  onNavigate,
+  onShowToast,
+  onOpenCampaign,
+}) {
   const [reference, setReference] = useState(todayWib()),
     [date, setDate] = useState(reference);
   const dash = useResource(["dashboard", reference], (signal) =>
@@ -620,7 +624,13 @@ export default function DashboardPage({ onNavigate, onShowToast }) {
                       className="flex justify-between gap-2 items-center p-2 rounded-xl bg-surface-container-low/60 mb-2 text-xs"
                     >
                       <div className="min-w-0">
-                        <b className="block truncate">{c.campaignName}</b>
+                        <button
+                          type="button"
+                          className="block truncate font-bold text-left w-full hover:text-primary hover:underline cursor-pointer"
+                          onClick={() => onOpenCampaign(c.id)}
+                        >
+                          {c.campaignName}
+                        </button>
                         <p>
                           {c.segmentName || "—"} · {c.deliveryMode}
                         </p>

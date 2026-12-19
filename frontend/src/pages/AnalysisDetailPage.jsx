@@ -390,6 +390,7 @@ export default function AnalysisDetailPage({
   onOpenHistory,
   onShowToast,
   onNotificationsChanged,
+  onOpenStrategy,
 }) {
   const context = useRunContext(selectedId);
   return (
@@ -404,6 +405,14 @@ export default function AnalysisDetailPage({
         <Button icon="refresh" onClick={context.reload}>
           Refresh Run
         </Button>
+        {context.complete && (
+          <Button
+            icon="auto_awesome"
+            onClick={() => onOpenStrategy(context.id, initialSegment)}
+          >
+            Strategi Promosi
+          </Button>
+        )}
       </Header>
       <RunState context={context} />
       {context.complete && (

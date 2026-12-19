@@ -10,6 +10,8 @@ import ServicesPage from "./pages/ServicesPage";
 import TransaksiPage from "./pages/TransaksiPage";
 import RfmSegmentasiPage from "./pages/RfmSegmentasiPage";
 import AnalysisDetailPage from "./pages/AnalysisDetailPage";
+import StrategiPromosiPage from "./pages/StrategiPromosiPage";
+import CampaignPage from "./pages/CampaignPage";
 import { useSession } from "./auth/useSession.js";
 import { request } from "./api/client.js";
 import {
@@ -260,7 +262,14 @@ export default function App() {
           </button>
         </div>
       ) : visible === "dashboard" ? (
-        <DashboardPage onNavigate={navigate} onShowToast={showToast} />
+        <DashboardPage
+          onNavigate={navigate}
+          onShowToast={showToast}
+          onOpenCampaign={(id) => {
+            navigate("campaign");
+            setAction({ page: "campaign", mode: "detail", id });
+          }}
+        />
       ) : visible === "customers" ? (
         <CustomersPage
           {...pageProps}
@@ -287,6 +296,33 @@ export default function App() {
           initialTab={analysisSelection.tab}
           onOpenHistory={(id) => navigate("rfm-segmentasi", false, id)}
           onNotificationsChanged={refreshNotifications}
+          onOpenStrategy={(id, segment) => {
+            navigate("strategi-promosi");
+            setAction({
+              page: "strategi-promosi",
+              mode: "context",
+              id,
+              segment,
+            });
+          }}
+        />
+      ) : visible === "strategi-promosi" ? (
+        <StrategiPromosiPage
+          {...pageProps}
+          onNavigate={navigate}
+          onCreateCampaign={(intent) => {
+            navigate("campaign");
+            setAction({ page: "campaign", mode: "create", intent });
+          }}
+        />
+      ) : visible === "campaign" ? (
+        <CampaignPage
+          {...pageProps}
+          onNavigate={navigate}
+          onNotificationsChanged={refreshNotifications}
+          onOpenAnalysis={(id, segment) =>
+            navigate("analysis-detail", false, id, segment)
+          }
         />
       ) : (
         <ModulePending page={visible} user={session.user} />
