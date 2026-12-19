@@ -1,302 +1,456 @@
-import React, { useState } from 'react';
-import { AI_SESSION_TEMPLATES, IMAGES } from '../data/mockData';
-
-const QUICK_CHIPS = [
-  'Susun pesan WA untuk 82 tamu At-Risk',
-  'Rekomendasi bundling Silk Keratin bulan ini',
-  'Evaluasi kontribusi VVIP terhadap omzet',
+import React, { useState, useEffect, useRef } from "react";
+import { advisorApi as api } from "../api/intelligence.js";
+import { useResource } from "../hooks/useResource.js";
+import {
+  Header,
+  Button,
+  IconAction,
+  Resource,
+  Pagination,
+  Dialog,
+  Field,
+  ErrorNote,
+  useTask,
+  card,
+  input,
+} from "../components/CoreUI.jsx";
+import { askPayload, chatTitle } from "../utils/intelligenceLogic.js";
+import { validRunId } from "../utils/analysisLogic.js";
+import { showDate, numberText } from "../utils/coreLogic.js";
+const suggestions = [
+  "Apa segmen pelanggan yang perlu diprioritaskan berdasarkan hasil analisis terbaru?",
+  "Rekomendasikan strategi comeback untuk pelanggan At Risk, beserta alasannya.",
+  "Bantu susun contoh pesan promosi WhatsApp dan email untuk pelanggan Loyal.",
+  "Apa yang perlu diperhatikan saat mengevaluasi campaign dan kualitas cluster?",
 ];
-
-const INITIAL_SESSIONS = [
-  AI_SESSION_TEMPLATES['at-risk'],
-  AI_SESSION_TEMPLATES['q2-services'],
-  AI_SESSION_TEMPLATES['vvip-promo'],
-];
-
-export default function AiAdvisorPage() {
-  const [sessions, setSessions] = useState(INITIAL_SESSIONS);
-  const [activeSessionId, setActiveSessionId] = useState('at-risk');
-  const [conversations, setConversations] = useState({
-    'at-risk': [
-      {
-        id: 'm1',
-        sender: 'user',
-        time: '10:23',
-        text: 'Bagaimana strategi terbaik mereaktivasi 82 pelanggan At-Risk tanpa menggerus margin keuntungan salon?',
-      },
-      {
-        id: 'm2',
-        sender: 'ai',
-        time: '10:24',
-        text: AI_SESSION_TEMPLATES['at-risk'].reply,
-        withSparkline: true,
-      },
-    ],
-    'q2-services': [
-      {
-        id: 'm3',
-        sender: 'ai',
-        time: 'Kemarin',
-        text: AI_SESSION_TEMPLATES['q2-services'].reply,
-      },
-    ],
-    'vvip-promo': [
-      {
-        id: 'm4',
-        sender: 'ai',
-        time: '12 Mei',
-        text: AI_SESSION_TEMPLATES['vvip-promo'].reply,
-      },
-    ],
-  });
-
-  const [inputText, setInputText] = useState('');
-  const [isTyping, setIsTyping] = useState(false);
-
-  const activeMessages = conversations[activeSessionId] || [];
-
-  const handleNewSession = () => {
-    const newId = `session-${Date.now()}`;
-    const created = {
-      id: newId,
-      tag: 'Sesi Baru',
-      time: 'Baru saja',
-      title: 'Konsultasi Strategi Atelier Baru',
-      preview: 'Siap menganalisis metrik RFM & promo',
-      tagClass: 'text-primary',
-      reply:
-        'Halo! Saya LINA, AI Strategist ORLIN Salon. Tanyakan tentang segmen RFM, ide bundling layanan, atau evaluasi kampanye promosi Anda.',
-    };
-    setSessions((prev) => [created, ...prev]);
-    setConversations((prev) => ({
-      ...prev,
-      [newId]: [
-        {
-          id: `welcome-${newId}`,
-          sender: 'ai',
-          time: 'Baru saja',
-          text: created.reply,
-        },
-      ],
-    }));
-    setActiveSessionId(newId);
-  };
-
-  const handleSend = (e) => {
-    e.preventDefault();
-    const trimmed = inputText.trim();
-    if (!trimmed || isTyping) return;
-
-    const userMsg = {
-      id: `u-${Date.now()}`,
-      sender: 'user',
-      time: 'Baru saja',
-      text: trimmed,
-    };
-
-    const currentSessId = activeSessionId;
-    setConversations((prev) => ({
-      ...prev,
-      [currentSessId]: [...(prev[currentSessId] || []), userMsg],
-    }));
-    setInputText('');
-    setIsTyping(true);
-
-    setTimeout(() => {
-      const lower = trimmed.toLowerCase();
-      let replyText =
-        'Rekomendasi LINA: Prioritaskan pendekatan personal via WhatsApp untuk segmen At-Risk dengan bonus complimentary Scalp Analysis guna menjaga nilai rata-rata transaksi di atas Rp 350.000.';
-      if (lower.includes('vvip') || lower.includes('omzet')) {
-        replyText = AI_SESSION_TEMPLATES['vvip-promo'].reply;
-      } else if (lower.includes('keratin') || lower.includes('bundling') || lower.includes('q2')) {
-        replyText = AI_SESSION_TEMPLATES['q2-services'].reply;
-      } else if (lower.includes('at-risk') || lower.includes('82')) {
-        replyText = AI_SESSION_TEMPLATES['at-risk'].reply;
-      }
-
-      const aiMsg = {
-        id: `a-${Date.now()}`,
-        sender: 'ai',
-        time: 'Baru saja',
-        text: replyText,
-      };
-      setConversations((prev) => ({
-        ...prev,
-        [currentSessId]: [...(prev[currentSessId] || []), aiMsg],
-      }));
-      setIsTyping(false);
-    }, 450);
-  };
-
+function ChatMessage({ message }) {
+  const mine = message.role === "user";
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 min-h-[640px] lg:h-[calc(100vh-8.5rem)]">
-      {/* Left Sessions Sidebar */}
-      <div className="lg:col-span-4 bg-surface-container-lowest rounded-3xl p-5 border border-outline-variant/25 shadow-xs flex flex-col justify-between overflow-hidden">
-        <div className="space-y-4 overflow-y-auto pr-1">
-          <div className="flex items-center justify-between">
-            <h1 className="font-serif text-lg font-bold text-on-surface">Riwayat Sesi</h1>
-            <button
-              type="button"
-              onClick={handleNewSession}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-primary text-white text-xs font-bold hover:bg-primary-container transition-colors cursor-pointer"
-            >
-              <span className="material-symbols-outlined text-sm">add</span>
-              <span>Sesi Baru</span>
-            </button>
-          </div>
-
-          <div className="space-y-2.5">
-            {sessions.map((sess) => {
-              const active = sess.id === activeSessionId;
-              return (
-                <button
-                  key={sess.id}
-                  type="button"
-                  onClick={() => setActiveSessionId(sess.id)}
-                  className={`w-full text-left p-3.5 rounded-2xl border transition-all cursor-pointer ${
-                    active
-                      ? 'bg-surface-container-low border-primary shadow-2xs'
-                      : 'bg-surface-container-lowest border-outline-variant/20 hover:border-primary/35'
-                  }`}
-                >
-                  <div className="flex items-center justify-between text-[10.5px] font-bold">
-                    <span className={sess.tagClass}>{sess.tag}</span>
-                    <span className="text-on-surface-variant">{sess.time}</span>
-                  </div>
-                  <div className="font-semibold text-xs text-on-surface mt-1">{sess.title}</div>
-                  <div className="text-[11px] text-on-surface-variant truncate mt-0.5">
-                    {sess.preview}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Knowledge Base Card */}
-        <div className="mt-4 pt-4 border-t border-outline-variant/20">
-          <div className="rounded-2xl bg-surface-container-low p-3.5 text-xs space-y-1.5">
-            <div className="flex items-center gap-2 font-bold text-primary">
-              <span className="material-symbols-outlined text-base">menu_book</span>
-              <span>RFM Knowledge Base</span>
-            </div>
-            <p className="text-[11px] text-on-surface-variant leading-relaxed">
-              Terhubung ke 200 profil tamu, 5.007 transaksi historis, dan evaluasi klaster k=4.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      {/* Right Chat Workspace */}
-      <div className="lg:col-span-8 bg-surface-container-lowest rounded-3xl border border-outline-variant/25 shadow-xs flex flex-col overflow-hidden">
-        {/* Chat Header */}
-        <div className="px-6 py-4 border-b border-outline-variant/20 flex items-center justify-between gap-3 bg-surface-container-low/40">
-          <div className="flex items-center gap-3">
-            <img
-              src={IMAGES.aiAdvisorAvatar}
-              alt="LINA AI Strategist"
-              className="w-10 h-10 rounded-full object-cover border-2 border-primary/30"
-            />
-            <div>
-              <div className="font-serif text-base font-bold text-on-surface">
-                LINA · AI Strategist ORLIN
-              </div>
-              <div className="text-[11px] text-emerald-700 font-semibold flex items-center gap-1.5">
-                <span className="w-2 h-2 rounded-full bg-emerald-500" />
-                <span>Siap Menyusun Rekomendasi CRM</span>
-              </div>
-            </div>
-          </div>
-          <span className="px-3 py-1 rounded-full bg-primary-fixed text-on-primary-fixed-variant text-[10.5px] font-bold">
-            RFM Engine v2.4
+    <div className={"flex gap-3 " + (mine ? "justify-end" : "justify-start")}>
+      <div
+        className={
+          "max-w-[94%] sm:max-w-[86%] min-w-0 rounded-2xl p-4 " +
+          (mine
+            ? "bg-[#3A2218] text-white"
+            : "bg-surface-container-low border border-outline-variant/20")
+        }
+      >
+        <div className="flex flex-wrap gap-2 items-center mb-2 text-xs font-semibold">
+          <span>
+            {mine
+              ? "Anda"
+              : message.role === "assistant"
+                ? "ORLINA AI"
+                : "Sistem"}
+          </span>
+          <span className="opacity-70 font-normal">
+            {showDate(message.createdAt)}
           </span>
         </div>
-
-        {/* Messages Feed */}
-        <div className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4">
-          {activeMessages.map((msg) => (
-            <div
-              key={msg.id}
-              className={`flex ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}
-            >
-              <div
-                className={`max-w-[85%] rounded-2xl p-4 text-xs leading-relaxed shadow-2xs ${
-                  msg.sender === 'user'
-                    ? 'bg-primary text-white rounded-br-sm'
-                    : 'bg-surface-container-low text-on-surface rounded-bl-sm border border-outline-variant/20'
-                }`}
-              >
-                <p>{msg.text}</p>
-
-                {msg.withSparkline && (
-                  <div className="mt-3 p-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant/20 space-y-2">
-                    <div className="flex items-center justify-between text-[11px]">
-                      <span className="font-bold text-primary">Insight Data RFM · At-Risk</span>
-                      <span className="font-bold text-emerald-700">Proyeksi +18% Reaktivasi</span>
-                    </div>
-                    <svg viewBox="0 0 220 48" className="w-full h-12" aria-hidden="true">
-                      <path
-                        d="M4 40C28 38 45 28 72 30C98 32 124 14 152 16C180 18 196 8 216 6"
-                        fill="none"
-                        stroke="#94451a"
-                        strokeWidth="2.5"
-                        strokeLinecap="round"
-                      />
-                    </svg>
-                  </div>
-                )}
-
-                <div
-                  className={`text-[10px] mt-1.5 ${
-                    msg.sender === 'user' ? 'text-white/70 text-right' : 'text-on-surface-variant'
-                  }`}
+        <p className="text-sm leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
+          {message.message}
+        </p>
+      </div>
+    </div>
+  );
+}
+export default function AiAdvisorPage({ onShowToast, onNavigate }) {
+  const [sessionPage, setSessionPage] = useState(1),
+    [selected, setSelected] = useState(null),
+    [messagePage, setMessagePage] = useState(null),
+    [draft, setDraft] = useState(""),
+    [version, setVersion] = useState(0),
+    [dialog, setDialog] = useState(null),
+    [title, setTitle] = useState(""),
+    [context, setContext] = useState(null);
+  const task = useTask(),
+    end = useRef(null),
+    composer = useRef(null);
+  const list = useResource(["advisor-sessions", sessionPage, version], (s) =>
+    api.list({ page: sessionPage, limit: 12 }, s),
+  );
+  const detail = useResource(
+    ["advisor-detail", selected, version],
+    (s) => api.detail(selected, s),
+    { enabled: !!selected },
+  );
+  const history = useResource(
+    ["advisor-messages", selected, messagePage, version],
+    async (s) => {
+      const response = await api.messages(
+        selected,
+        { page: messagePage || 1, limit: 30 },
+        s,
+      );
+      // Backend returns chronological pages; jump to the latest page on entry.
+      const last = Math.max(1, Number(response.pagination?.totalPages) || 1);
+      if (messagePage == null && last > 1)
+        return api.messages(selected, { page: last, limit: 30 }, s);
+      return response;
+    },
+    { enabled: !!selected },
+  );
+  const current = detail.data?.session;
+  const rows = list.data?.sessions || [];
+  const messages = history.data?.messages || [];
+  const currentPage = history.data?.pagination?.page || 1;
+  const onLastPage =
+    currentPage >=
+    Math.max(1, Number(history.data?.pagination?.totalPages) || 1);
+  useEffect(() => {
+    if (history.status === "ready" && onLastPage)
+      end.current?.scrollIntoView({ block: "nearest" });
+  }, [history.data, onLastPage]);
+  function refresh() {
+    setVersion((v) => v + 1);
+  }
+  function open(id) {
+    if (task.busy) return;
+    task.clear();
+    setSelected(id ? String(id) : null);
+    setMessagePage(null);
+    setDraft("");
+    setContext(null);
+  }
+  function create() {
+    task.run(async (signal) => {
+      const data = await api.create({}, signal);
+      if (signal.aborted) return;
+      const id = validRunId(data?.session?.id);
+      if (!id) throw new Error("Sesi belum dapat dimuat. Segarkan riwayat.");
+      setSelected(id);
+      setMessagePage(null);
+      setDraft("");
+      setContext(null);
+      setSessionPage(1);
+      refresh();
+    });
+  }
+  function send(e) {
+    e.preventDefault();
+    task.run(async (signal) => {
+      const body = askPayload(draft, selected);
+      try {
+        const result = await api.ask(body, signal);
+        if (signal.aborted) return;
+        const id = validRunId(result?.session?.id);
+        if (!id || typeof result?.answer !== "string")
+          throw new Error(
+            "Respons AI tidak lengkap. Segarkan riwayat sebelum mengulang.",
+          );
+        setSelected(id);
+        setMessagePage(null);
+        setDraft("");
+        setContext({ id, ...result });
+        setSessionPage(1);
+        refresh();
+      } catch (error) {
+        if (!signal.aborted) {
+          setSessionPage(1);
+          setMessagePage(null);
+          refresh();
+        }
+        throw error;
+      }
+    });
+  }
+  function manage() {
+    task.run(async (signal) => {
+      if (dialog === "rename")
+        await api.rename(selected, chatTitle(title), signal);
+      else if (dialog === "delete") await api.remove(selected, signal);
+      if (signal.aborted) return;
+      if (dialog === "delete") {
+        setSelected(null);
+        setDraft("");
+        setMessagePage(null);
+        setContext(null);
+        setSessionPage(1);
+      }
+      setDialog(null);
+      refresh();
+      onShowToast(
+        dialog === "delete" ? "Sesi dihapus." : "Judul sesi diperbarui.",
+        "check_circle",
+      );
+    });
+  }
+  const canAsk =
+    !task.busy &&
+    (!selected || (current && history.status === "ready")) &&
+    !!draft.trim();
+  return (
+    <div className="space-y-5">
+      <Header
+        title="ORLINA AI Advisor"
+        description="Konsultasi strategi promosi berbasis data CRM, dengan keputusan tetap di tangan Owner."
+      >
+        <Button
+          icon="refresh"
+          disabled={task.busy}
+          onClick={() => {
+            setMessagePage(null);
+            refresh();
+          }}
+        >
+          Segarkan riwayat
+        </Button>
+        <Button icon="add" primary disabled={task.busy} onClick={create}>
+          Sesi baru
+        </Button>
+      </Header>
+      <div className="grid grid-cols-1 xl:grid-cols-[300px_minmax(0,1fr)] gap-5">
+        <aside className={card + " min-w-0 space-y-3"}>
+          <div className="flex justify-between items-center">
+            <h2 className="font-serif font-bold text-lg">Riwayat percakapan</h2>
+            <IconAction
+              icon="edit_square"
+              title="Mulai percakapan tanpa menyimpan sesi kosong"
+              disabled={task.busy}
+              onClick={() => open(null)}
+            />
+          </div>
+          <Resource
+            resource={list}
+            empty={!rows.length}
+            message="Belum ada sesi tersimpan."
+          >
+            <div className="space-y-2 max-h-[420px] overflow-y-auto">
+              {rows.map((s) => (
+                <button
+                  type="button"
+                  key={s.id}
+                  disabled={task.busy}
+                  onClick={() => open(s.id)}
+                  className={
+                    "text-left w-full rounded-xl p-3 border text-xs disabled:opacity-60 " +
+                    (String(s.id) === selected
+                      ? "bg-primary-fixed/40 border-primary/30"
+                      : "bg-surface-container-low border-transparent hover:border-primary/30")
+                  }
                 >
-                  {msg.time}
+                  <b className="block truncate">{s.title || "Sesi #" + s.id}</b>
+                  <p className="truncate text-on-surface-variant mt-1">
+                    {s.lastMessage || "Belum ada pesan"}
+                  </p>
+                  <p className="text-[11px] text-on-surface-variant mt-2">
+                    {numberText(s.totalMessages)} pesan ·{" "}
+                    {showDate(s.updatedAt)}
+                  </p>
+                </button>
+              ))}
+            </div>
+          </Resource>
+          <Pagination
+            p={list.data?.pagination}
+            page={sessionPage}
+            onChange={setSessionPage}
+          />
+        </aside>
+        <section className="bg-surface-container-lowest rounded-3xl border border-outline-variant/25 shadow-xs min-w-0 overflow-hidden flex flex-col">
+          <div className="bg-espresso-card p-5 text-white flex flex-wrap justify-between gap-3 items-start">
+            <div className="min-w-0">
+              <div className="flex gap-2 items-center">
+                <span className="material-symbols-outlined text-terracotta-light">
+                  auto_awesome
+                </span>
+                <h2 className="font-serif text-xl font-bold">ORLINA AI</h2>
+              </div>
+              <p className="text-xs text-white/75 mt-1 break-words">
+                {current?.title ||
+                  (selected ? "Sesi #" + selected : "Percakapan baru")}
+              </p>
+            </div>
+            {current && (
+              <div className="flex gap-2">
+                <Button
+                  icon="edit"
+                  disabled={task.busy}
+                  onClick={() => {
+                    task.clear();
+                    setTitle(current.title || "");
+                    setDialog("rename");
+                  }}
+                >
+                  Ubah judul
+                </Button>
+                <Button
+                  icon="delete"
+                  disabled={task.busy}
+                  onClick={() => {
+                    task.clear();
+                    setDialog("delete");
+                  }}
+                >
+                  Hapus
+                </Button>
+              </div>
+            )}
+          </div>
+          <div className="p-4 sm:p-6 space-y-4 min-h-[340px] max-h-[560px] overflow-y-auto">
+            {!selected && (
+              <div className="space-y-4">
+                <h3 className="font-serif text-2xl font-bold">
+                  Apa yang ingin Anda analisis?
+                </h3>
+                <p className="text-sm text-on-surface-variant">
+                  Tanyakan hasil RFM, tren transaksi, segmen atau ide promosi.
+                  AI menyarankan; tidak membuat maupun mengirim campaign.
+                </p>
+                <div className="grid sm:grid-cols-2 gap-2">
+                  {suggestions.map((q) => (
+                    <button
+                      key={q}
+                      type="button"
+                      disabled={task.busy}
+                      onClick={() => {
+                        setDraft(q);
+                        composer.current?.focus();
+                      }}
+                      className="rounded-2xl border border-outline-variant/25 p-3 text-sm text-left hover:bg-primary-fixed/30"
+                    >
+                      {q}
+                    </button>
+                  ))}
                 </div>
               </div>
-            </div>
-          ))}
-          {isTyping && (
-            <div className="text-xs text-on-surface-variant italic">
-              LINA sedang menganalisis data RFM...
+            )}
+            {selected && (
+              <>
+                <Resource resource={detail} />
+                <Resource
+                  resource={history}
+                  empty={!messages.length}
+                  message="Sesi baru. Mulai dengan pertanyaan tentang CRM."
+                >
+                  {messages.map((m) => (
+                    <ChatMessage key={m.id} message={m} />
+                  ))}
+                </Resource>
+                {history.status === "ready" && (
+                  <Pagination
+                    p={history.data?.pagination}
+                    page={currentPage}
+                    onChange={(p) => setMessagePage(p)}
+                  />
+                )}
+              </>
+            )}
+            {task.busy && (
+              <p role="status" className="text-sm text-primary">
+                Memproses permintaan ke server…
+              </p>
+            )}
+            <div ref={end} />
+          </div>
+          {context?.id === selected && (
+            <div className="bg-surface-container-low px-5 py-3 text-xs text-on-surface-variant space-y-1">
+              <p>
+                <b>Konteks jawaban terakhir:</b> referensi{" "}
+                {context.context?.referenceDate || "—"} · analysis #
+                {context.context?.analysisRunId ?? "—"} ·{" "}
+                {context.context?.analysisMode || "—"}
+              </p>
+              <p>
+                Model: {context.model || "—"} · Token:{" "}
+                {numberText(context.usage?.totalTokens)} ·{" "}
+                {showDate(context.generatedAt)}
+              </p>
+              {context.context?.analysisRunId && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onNavigate(
+                      "analysis-detail",
+                      false,
+                      context.context.analysisRunId,
+                    )
+                  }
+                  className="font-bold text-primary hover:underline"
+                >
+                  Tinjau analysis run →
+                </button>
+              )}
             </div>
           )}
-        </div>
-
-        {/* Quick Chips & Input */}
-        <div className="p-4 border-t border-outline-variant/20 bg-surface-container-low/30 space-y-3">
-          <div className="flex flex-wrap gap-2">
-            {QUICK_CHIPS.map((chip) => (
-              <button
-                key={chip}
-                type="button"
-                onClick={() => setInputText(chip)}
-                className="px-3 py-1.5 rounded-full bg-surface-container-lowest border border-outline-variant/30 text-[11px] font-semibold text-on-surface-variant hover:border-primary hover:text-primary transition-colors cursor-pointer"
-              >
-                {chip}
-              </button>
-            ))}
-          </div>
-
-          <form onSubmit={handleSend} className="flex items-center gap-2.5">
-            <input
-              type="text"
-              value={inputText}
-              onChange={(e) => setInputText(e.target.value)}
-              placeholder="Tanyakan strategi promosi, retensi tamu, atau proyeksi layanan..."
-              className="flex-1 px-4 py-3 rounded-full bg-surface-container-lowest border border-outline-variant/30 text-xs text-on-surface outline-none focus:border-primary"
-              aria-label="Tulis pertanyaan ke LINA AI"
+          <form
+            onSubmit={send}
+            className="border-t border-outline-variant/25 p-4 space-y-3"
+          >
+            <ErrorNote error={!dialog && task.error} />
+            {task.error && !dialog && (
+              <p className="text-xs text-on-surface-variant">
+                Jika terjadi timeout/konflik, periksa riwayat sesi sebelum
+                mengirim ulang. Kuota dan history ditentukan backend.
+              </p>
+            )}
+            <label className="sr-only" htmlFor="advisor-prompt">
+              Pertanyaan AI
+            </label>
+            <textarea
+              ref={composer}
+              id="advisor-prompt"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              maxLength={2000}
+              rows={3}
+              disabled={task.busy}
+              placeholder="Tanyakan strategi promosi, segmen atau laporan CRM…"
+              className={input + " resize-y"}
             />
-            <button
-              type="submit"
-              className="px-5 py-3 rounded-full bg-gradient-to-r from-primary to-primary-container text-white text-xs font-bold flex items-center gap-1.5 shadow-sm hover:opacity-95 cursor-pointer"
-            >
-              <span>Kirim</span>
-              <span className="material-symbols-outlined text-base">send</span>
-            </button>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-xs text-on-surface-variant">
+                {draft.length}/2000 · Jangan masukkan kontak pelanggan atau
+                rahasia.
+              </p>
+              <Button type="submit" primary icon="send" disabled={!canAsk}>
+                {task.busy ? "Memproses…" : "Kirim"}
+              </Button>
+            </div>
           </form>
-        </div>
+        </section>
       </div>
+      {dialog && (
+        <Dialog
+          title={
+            dialog === "rename" ? "Ubah judul sesi" : "Hapus sesi percakapan"
+          }
+          busy={task.busy}
+          onClose={() => setDialog(null)}
+        >
+          <div className="space-y-4">
+            {dialog === "rename" ? (
+              <Field label="Judul">
+                <input
+                  value={title}
+                  maxLength={200}
+                  className={input}
+                  onChange={(e) => setTitle(e.target.value)}
+                  disabled={task.busy}
+                />
+              </Field>
+            ) : (
+              <p className="text-sm">
+                Hapus sesi <b>{current?.title || "#" + selected}</b> beserta
+                seluruh percakapannya? Tindakan ini tidak dapat dibatalkan.
+              </p>
+            )}
+            <ErrorNote error={task.error} />
+            <div className="flex justify-end gap-2">
+              <Button disabled={task.busy} onClick={() => setDialog(null)}>
+                Batal
+              </Button>
+              <Button
+                primary
+                disabled={task.busy || (dialog === "rename" && !title.trim())}
+                onClick={manage}
+              >
+                {dialog === "rename" ? "Simpan" : "Hapus sesi"}
+              </Button>
+            </div>
+          </div>
+        </Dialog>
+      )}
     </div>
   );
 }

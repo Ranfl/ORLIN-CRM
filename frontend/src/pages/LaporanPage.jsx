@@ -1,258 +1,325 @@
-import React, { useState } from 'react';
-import { INITIAL_REPORT_KPI, INITIAL_REPORT_ROWS, REPORT_DATA } from '../data/mockData';
-
-const REPORT_TABS = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'transactions', label: 'Transaksi' },
-  { id: 'segmentation', label: 'Segmentasi RFM' },
-  { id: 'campaigns', label: 'Campaign' },
+import React, { useState } from "react";
+import { reportApi } from "../api/intelligence.js";
+import { analysisApi } from "../api/analysis.js";
+import { useResource } from "../hooks/useResource.js";
+import {
+  Header,
+  Button,
+  Field,
+  Resource,
+  Tabs,
+  ErrorNote,
+  card,
+  input,
+} from "../components/CoreUI.jsx";
+import {
+  reportQuery,
+  periodLabel,
+  addDays,
+} from "../utils/intelligenceLogic.js";
+import {
+  reportSections,
+  reportCsvRows,
+  REPORT_CSV_COLUMNS,
+} from "../utils/reportLogic.js";
+import { todayWib, downloadCsv, showDate } from "../utils/coreLogic.js";
+import ReportContent from "../components/reporting/ReportContent.jsx";
+const tabs = [
+  ["overview", "Overview"],
+  ["transactions", "Transaksi"],
+  ["segmentation", "Segmentasi RFM"],
+  ["campaigns", "Campaign"],
+  ["summary", "Laporan lengkap"],
 ];
-
-const BAR_MONTHS = [
-  { m: 'Mei', rev: 68, tgt: 60 },
-  { m: 'Jun', rev: 74, tgt: 66 },
-  { m: 'Jul', rev: 70, tgt: 68 },
-  { m: 'Ags', rev: 82, tgt: 72 },
-  { m: 'Sep', rev: 88, tgt: 78 },
-  { m: 'Okt', rev: 96, tgt: 84 },
-];
-
-export default function LaporanPage({ onShowToast }) {
-  const [activeTab, setActiveTab] = useState('overview');
-  const [hasSwitchedTab, setHasSwitchedTab] = useState(false);
-  const [dateRange, setDateRange] = useState('30-days');
-
-  const activeData = hasSwitchedTab
-    ? REPORT_DATA[activeTab]
-    : {
-        kpis: INITIAL_REPORT_KPI,
-        tableTitle: REPORT_DATA.overview.tableTitle,
-        rows: INITIAL_REPORT_ROWS,
-      };
-
-  const handleSelectTab = (tabId) => {
-    setActiveTab(tabId);
-    setHasSwitchedTab(true);
-  };
-
+const defaultFilters = () => ({
+  startDate: "",
+  endDate: "",
+  analysisRunId: "",
+});
+const printCSS = `
+@media print {
+ @page {size: A4 landscape;margin: 12mm}
+ body:has(.report-print) {background:white!important;color:#222!important}
+ body:has(.report-print) #root > div {display:block!important;min-height:0!important}
+ body:has(.report-print) #root > div > :not(:has(.report-print)) {display:none!important}
+ body:has(.report-print) #root > div > div:has(.report-print) {padding:0!important;display:block!important;min-height:0!important}
+ body:has(.report-print) header, .report-no-print {display:none!important}
+ body:has(.report-print) main {padding:0!important;max-width:none!important;width:100%!important}
+ .report-print {color:#222!important;overflow:visible!important;font-size:10pt}
+ .report-print .report-table,.report-print .report-expand {overflow:visible!important;max-height:none!important}
+ .report-print table{width:100%!important;min-width:0!important;table-layout:auto}
+ .report-print td,.report-print th{padding:4px!important;font-size:8pt;overflow-wrap:anywhere}
+ .report-print thead{display:table-header-group}
+ .report-print tr{break-inside:avoid}
+ .report-print h2,.report-print h3{break-after:avoid}
+ .report-print .report-section{box-shadow:none!important;border:1px solid #ddd!important;padding:10px!important;margin-bottom:10px!important}
+ .report-print *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+`;
+export default function LaporanPage({ onNavigate, onShowToast }) {
+  const [tab, setTab] = useState("overview"),
+    [form, setForm] = useState(defaultFilters),
+    [applied, setApplied] = useState(defaultFilters),
+    [runPage, setRunPage] = useState(1),
+    [error, setError] = useState("");
+  const hasRun = ["segmentation", "summary"].includes(tab),
+    hasDates = tab !== "segmentation";
+  const runs = useResource(
+    ["report-analysis-runs", runPage],
+    (s) =>
+      analysisApi.list(
+        { page: runPage, limit: 20, status: "completed", mode: "all" },
+        s,
+      ),
+    { enabled: hasRun },
+  );
+  let query = null,
+    queryError = "";
+  try {
+    query = reportQuery(applied, tab);
+  } catch (e) {
+    queryError = e.message;
+  }
+  const resource = useResource(
+    ["report", tab, query],
+    (s) => reportApi[tab](query, s),
+    { enabled: !!query },
+  );
+  const data = resource.data;
+  const choices = runs.data?.analyses || [];
+  const displayChoices =
+    form.analysisRunId &&
+    !choices.some((r) => String(r.id) === form.analysisRunId)
+      ? [
+          { id: form.analysisRunId, name: "Analysis #" + form.analysisRunId },
+          ...choices,
+        ]
+      : choices;
+  const resolvedAnalysis =
+    tab === "summary"
+      ? data?.segmentation?.analysis
+      : tab === "segmentation"
+        ? data?.analysis
+        : null;
+  function update(key, value) {
+    setForm((f) => ({ ...f, [key]: value }));
+    setError("");
+  }
+  function selectTab(v) {
+    setTab(v);
+    setError("");
+  }
+  function apply(e) {
+    e.preventDefault();
+    try {
+      reportQuery(form, tab);
+      setApplied({ ...form });
+      resource.reload();
+      setError("");
+    } catch (e) {
+      setError(e.message);
+    }
+  }
+  function preset(days) {
+    const end = todayWib();
+    setForm((f) => ({
+      ...f,
+      startDate: days ? addDays(end, 1 - days) : "",
+      endDate: days ? end : "",
+    }));
+    setError("");
+  }
+  function csv() {
+    if (!data) return;
+    downloadCsv(
+      "orlin-" + tab + "-" + todayWib() + ".csv",
+      REPORT_CSV_COLUMNS,
+      reportCsvRows(reportSections(tab, data)),
+    );
+    onShowToast("CSV laporan disiapkan.", "check_circle");
+  }
+  const changed =
+    (hasDates &&
+      (form.startDate !== applied.startDate ||
+        form.endDate !== applied.endDate)) ||
+    (hasRun && form.analysisRunId !== applied.analysisRunId);
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-on-surface">
-            Laporan &amp; Eksekutif Analitik
-          </h1>
-          <p className="text-sm text-on-surface-variant mt-1">
-            Kompilasi pendapatan, performa transaksi, distribusi RFM, serta ROI promosi.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <select
-            value={dateRange}
-            onChange={(e) => setDateRange(e.target.value)}
-            aria-label="Rentang waktu laporan"
-            className="px-4 py-2 rounded-full bg-surface-container-lowest border border-outline-variant/30 text-xs font-semibold text-on-surface outline-none"
-          >
-            <option value="30-days">30 Hari Terakhir</option>
-            <option value="90-days">Kuartal Ini (90 Hari)</option>
-            <option value="year">Tahun Berjalan (2026)</option>
-          </select>
-
-          <button
-            type="button"
-            onClick={() => onShowToast?.(`Laporan ${activeTab} CSV berhasil diekspor.`)}
-            className="px-4 py-2 rounded-full bg-surface-container-lowest border border-outline-variant/30 text-xs font-semibold text-on-surface hover:border-primary/40 cursor-pointer"
-          >
+    <div className="report-print space-y-5">
+      <style>{printCSS}</style>
+      <div className="report-no-print">
+        <Header
+          title="Laporan & Analitik"
+          description="Laporan pendapatan, transaksi, segmentasi RFM dan campaign dari backend."
+        >
+          <Button icon="download" disabled={!data} onClick={csv}>
             Export CSV
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onShowToast?.(`Laporan ${activeTab} PDF berhasil dibuat.`)}
-            className="px-4 py-2 rounded-full bg-surface-container-lowest border border-outline-variant/30 text-xs font-semibold text-on-surface hover:border-primary/40 cursor-pointer"
-          >
-            Export PDF
-          </button>
-
-          <button
-            type="button"
+          </Button>
+          <Button
+            icon="print"
+            primary
+            disabled={!data}
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-primary text-white text-xs font-bold shadow-sm hover:bg-primary-container cursor-pointer"
           >
-            <span className="material-symbols-outlined text-[16px]">print</span>
-            <span>Cetak Ringkasan</span>
-          </button>
-        </div>
+            Cetak / Simpan PDF
+          </Button>
+        </Header>
       </div>
-
-      {/* Segmented Tabs */}
-      <div className="inline-flex flex-wrap gap-1.5 p-1.5 rounded-full bg-surface-container-low border border-outline-variant/25">
-        {REPORT_TABS.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => handleSelectTab(tab.id)}
-            className={`px-5 py-2 rounded-full text-xs font-bold transition-all cursor-pointer ${
-              activeTab === tab.id
-                ? 'bg-primary text-white shadow-xs'
-                : 'text-on-surface-variant hover:text-on-surface'
-            }`}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
-      {/* 4 KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {activeData.kpis.map((kpi) => (
-          <div
-            key={kpi.label}
-            className="bg-surface-container-lowest rounded-2xl p-5 border border-outline-variant/20 shadow-xs"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-medium text-on-surface-variant">{kpi.label}</span>
-              <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 text-[10.5px] font-bold">
-                {kpi.trend}
-              </span>
-            </div>
-            <div className="font-serif text-2xl font-bold text-on-surface mt-2">{kpi.value}</div>
-            <div className="text-[11px] text-on-surface-variant mt-1">{kpi.sub}</div>
-          </div>
-        ))}
-      </div>
-
-      {/* 8/4 Bar Chart + ATELIER INSIGHT 94.2% Ring */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-8 bg-surface-container-lowest rounded-3xl p-6 border border-outline-variant/25 shadow-xs">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h2 className="font-serif text-lg font-bold text-on-surface">
-                Realisasi vs Target Bulanan (Mei–Okt 2024)
-              </h2>
+      <div className={card + " report-no-print space-y-4"}>
+        <Tabs value={tab} onChange={selectTab} options={tabs} />
+        <form onSubmit={apply} className="space-y-4">
+          {hasDates && (
+            <>
+              <div className="flex flex-wrap gap-2">
+                <Button onClick={() => preset(null)}>Seluruh data</Button>
+                <Button onClick={() => preset(30)}>30 hari</Button>
+                <Button onClick={() => preset(90)}>90 hari</Button>
+              </div>
+              <div className="grid sm:grid-cols-2 gap-3">
+                <Field label="Tanggal mulai (WIB)">
+                  <input
+                    type="date"
+                    className={input}
+                    value={form.startDate}
+                    onChange={(e) => update("startDate", e.target.value)}
+                    max={tab === "campaigns" ? undefined : todayWib()}
+                  />
+                </Field>
+                <Field label="Tanggal akhir (WIB)">
+                  <input
+                    type="date"
+                    className={input}
+                    value={form.endDate}
+                    onChange={(e) => update("endDate", e.target.value)}
+                    max={tab === "campaigns" ? undefined : todayWib()}
+                  />
+                </Field>
+              </div>
               <p className="text-xs text-on-surface-variant">
-                Perbandingan capaian omzet terhadap proyeksi anggaran
+                Kosong = rentang berdasarkan data yang tersedia.{" "}
+                {tab === "campaigns"
+                  ? "Periode campaign dapat mencakup masa depan."
+                  : "Periode transaksi completed tidak boleh di masa depan."}
+              </p>
+            </>
+          )}
+          {hasRun && (
+            <div className="space-y-2">
+              <Field label="Analysis run (completed)">
+                <select
+                  className={input}
+                  value={form.analysisRunId}
+                  onChange={(e) => update("analysisRunId", e.target.value)}
+                >
+                  <option value="">
+                    Default backend (operational / baseline)
+                  </option>
+                  {displayChoices.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      #{r.id} · {r.name} · {r.referenceDate || "—"}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <div className="flex gap-2 items-center text-xs">
+                <Button
+                  disabled={runPage <= 1}
+                  onClick={() => setRunPage((p) => p - 1)}
+                >
+                  Sebelumnya
+                </Button>
+                <span>
+                  {runPage} /{" "}
+                  {Math.max(1, runs.data?.pagination?.totalPages || 1)}
+                </span>
+                <Button
+                  disabled={
+                    runPage >=
+                    Math.max(1, runs.data?.pagination?.totalPages || 1)
+                  }
+                  onClick={() => setRunPage((p) => p + 1)}
+                >
+                  Selanjutnya
+                </Button>
+              </div>
+              {runs.status === "error" && <Resource resource={runs} />}
+              <p className="text-xs text-on-surface-variant">
+                Snapshot segmentasi independen dari filter tanggal
+                transaksi/campaign.
               </p>
             </div>
-            <div className="flex items-center gap-4 text-[11px] font-semibold">
-              <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-sm bg-primary" />
-                Realisasi
-              </span>
-              <span className="flex items-center gap-1.5">
-                <span className="w-2.5 h-2.5 rounded-sm bg-secondary-container" />
-                Target
-              </span>
+          )}
+          <ErrorNote error={error || queryError} />
+          <div className="flex flex-wrap justify-between items-center gap-2">
+            <p className="text-xs text-on-surface-variant">
+              {changed
+                ? "Filter belum diterapkan. Ekspor mengikuti laporan yang sedang tampil."
+                : "Filter aktif sesuai laporan."}
+            </p>
+            <div className="flex gap-2">
+              <Button
+                onClick={() => {
+                  const f = defaultFilters();
+                  setForm(f);
+                  setApplied(f);
+                  setError("");
+                  resource.reload();
+                }}
+              >
+                Reset
+              </Button>
+              <Button type="submit" primary icon="filter_alt">
+                Terapkan
+              </Button>
             </div>
           </div>
-
-          <svg viewBox="0 0 540 190" className="w-full h-52" aria-label="Grafik batang 6 bulan laporan">
-            {[40, 80, 120, 155].map((y) => (
-              <line key={y} x1="25" y1={y} x2="520" y2={y} stroke="#ede0d2" strokeDasharray="4 4" />
-            ))}
-            {BAR_MONTHS.map((item, idx) => {
-              const baseX = 50 + idx * 80;
-              const hRev = (item.rev / 100) * 115;
-              const hTgt = (item.tgt / 100) * 115;
-              return (
-                <g key={item.m}>
-                  <rect
-                    x={baseX}
-                    y={155 - hRev}
-                    width="22"
-                    height={hRev}
-                    rx="6"
-                    fill="#94451a"
-                  />
-                  <rect
-                    x={baseX + 26}
-                    y={155 - hTgt}
-                    width="22"
-                    height={hTgt}
-                    rx="6"
-                    fill="#fdac72"
-                  />
-                  <text
-                    x={baseX + 24}
-                    y="176"
-                    textAnchor="middle"
-                    fontSize="11"
-                    fontWeight="600"
-                    fill="#55433b"
-                  >
-                    {item.m}
-                  </text>
-                </g>
-              );
-            })}
-          </svg>
-        </div>
-
-        <div className="lg:col-span-4 bg-[#211713] text-white rounded-3xl p-6 shadow-md flex flex-col justify-between items-center text-center">
-          <div className="text-[11px] font-bold uppercase tracking-[0.2em] text-secondary-container">
-            ATELIER INSIGHT
+        </form>
+      </div>
+      {resource.status === "ready" && data && (
+        <div className="rounded-2xl bg-espresso-card p-5 text-white report-section">
+          <h2 className="font-serif text-xl font-bold">
+            ORLIN Salon · {tabs.find((t) => t[0] === tab)?.[1]}
+          </h2>
+          <div className="text-xs mt-2 space-y-1">
+            {tab === "summary" ? (
+              <>
+                <p>Transaksi: {periodLabel(data.periods?.transactions)}</p>
+                <p>Campaign: {periodLabel(data.periods?.campaigns)}</p>
+              </>
+            ) : (
+              tab !== "segmentation" && (
+                <p>Periode: {periodLabel(data.period)}</p>
+              )
+            )}
+            {hasRun && (
+              <p>
+                Analysis run:{" "}
+                {resolvedAnalysis
+                  ? "#" +
+                    resolvedAnalysis.id +
+                    " · referensi " +
+                    resolvedAnalysis.referenceDate
+                  : "Tidak tersedia"}
+              </p>
+            )}
+            <p>Dibuka: {showDate(new Date())}</p>
           </div>
-
-          <svg viewBox="0 0 120 120" className="w-36 h-36 my-3" aria-label="Efisiensi target 94.2%">
-            <circle cx="60" cy="60" r="46" fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth="10" />
-            <circle
-              cx="60"
-              cy="60"
-              r="46"
-              fill="none"
-              stroke="#fdac72"
-              strokeWidth="10"
-              strokeLinecap="round"
-              strokeDasharray="272 289"
-              transform="rotate(-90 60 60)"
-            />
-            <text x="60" y="58" textAnchor="middle" fill="#fff" fontSize="18" fontWeight="700">
-              94.2%
-            </text>
-            <text x="60" y="73" textAnchor="middle" fill="#fcefe0" fontSize="8.5">
-              Target Tercapai
-            </text>
-          </svg>
-
-          <p className="text-xs text-white/80 leading-relaxed">
-            Performa kuartal berjalan melampaui proyeksi baseline terutama dari kontribusi Hair Spa &amp;
-            Treatment Keratin.
-          </p>
+          {resolvedAnalysis && (
+            <div className="report-no-print mt-2">
+              <Button
+                icon="analytics"
+                onClick={() =>
+                  onNavigate("analysis-detail", false, resolvedAnalysis.id)
+                }
+              >
+                Lihat detail analisis
+              </Button>
+            </div>
+          )}
         </div>
-      </div>
-
-      {/* Summary Table */}
-      <div className="bg-surface-container-lowest rounded-3xl p-5 border border-outline-variant/25 shadow-xs space-y-4">
-        <h2 className="font-serif text-lg font-bold text-on-surface">{activeData.tableTitle}</h2>
-        <div className="overflow-x-auto rounded-2xl border border-outline-variant/20">
-          <table className="w-full text-left border-collapse min-w-[700px] text-xs">
-            <thead>
-              <tr className="bg-surface-container-low/90 border-b border-outline-variant/25 text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
-                <th className="py-3.5 px-4">Kategori / Segmen</th>
-                <th className="py-3.5 px-4">Periode Ini</th>
-                <th className="py-3.5 px-4">Periode Sebelumnya</th>
-                <th className="py-3.5 px-4">Pertumbuhan</th>
-                <th className="py-3.5 px-4 text-right">Status / Catatan</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-outline-variant/15">
-              {activeData.rows.map((row) => (
-                <tr key={row[0]} className="hover:bg-surface-container-low/40">
-                  <td className="py-3.5 px-4 font-bold text-on-surface">{row[0]}</td>
-                  <td className="py-3.5 px-4 font-bold text-primary">{row[1]}</td>
-                  <td className="py-3.5 px-4 text-on-surface-variant">{row[2]}</td>
-                  <td className="py-3.5 px-4 font-bold text-emerald-700">{row[3]}</td>
-                  <td className="py-3.5 px-4 text-right font-semibold text-on-surface">
-                    {row[4]}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
+      )}
+      <Resource resource={resource}>
+        {data && <ReportContent tab={tab} data={data} />}
+      </Resource>
     </div>
   );
 }

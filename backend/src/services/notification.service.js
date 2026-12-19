@@ -58,24 +58,26 @@ async function generateWeeklyNewCustomerNotification(
     return sequelize.transaction((t) =>
       generateWeeklyNewCustomerNotification({ weekStart }, t, now),
     );
-  const [row] = await sequelize.query(
-    `
+const [row] = await sequelize.query(
+  `
     SELECT COUNT(*) AS total FROM (
       SELECT customer_id, MIN(transaction_date) AS first_visit
-      FROM transactions WHERE status='completed'
+      FROM transactions
+      WHERE status = 'completed'
       GROUP BY customer_id
-      HAVING MIN(transaction_date)>=:startDate AND MIN(transaction_date)<:endExclusive
+      HAVING MIN(transaction_date) >= :startDate
+        AND MIN(transaction_date) < :endExclusive
     ) AS first_visits
   `,
-    {
-      replacements: {
-        startDate: period.weekStart + " 00:00:00",
-        endExclusive: addDays(period.weekEnd, 1) + " 00:00:00",
-      },
-      type: QueryTypes.SELECT,
-      transaction,
+  {
+    replacements: {
+      startDate: period.weekStart + " 00:00:00",
+      endExclusive: addDays(period.weekEnd, 1) + " 00:00:00",
     },
-  );
+    type: QueryTypes.SELECT,
+    transaction,
+  },
+);
   const totalNewCustomers = Number(row.total);
   const notification = await fanout(
     {

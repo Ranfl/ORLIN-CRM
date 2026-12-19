@@ -12,6 +12,9 @@ import RfmSegmentasiPage from "./pages/RfmSegmentasiPage";
 import AnalysisDetailPage from "./pages/AnalysisDetailPage";
 import StrategiPromosiPage from "./pages/StrategiPromosiPage";
 import CampaignPage from "./pages/CampaignPage";
+import AiAdvisorPage from "./pages/AiAdvisorPage";
+import NotifikasiPage from "./pages/NotifikasiPage";
+import LaporanPage from "./pages/LaporanPage";
 import { useSession } from "./auth/useSession.js";
 import { request } from "./api/client.js";
 import {
@@ -324,6 +327,23 @@ export default function App() {
             navigate("analysis-detail", false, id, segment)
           }
         />
+      ) : visible === "ai-advisor-chatbot" ? (
+        <AiAdvisorPage {...pageProps} onNavigate={navigate} />
+      ) : visible === "notifikasi" ? (
+        <NotifikasiPage
+          {...pageProps}
+          onNotificationsChanged={refreshNotifications}
+          onOpenReference={(ref) => {
+            if (ref.kind === "analysis")
+              navigate("analysis-detail", false, ref.id, null, "insights");
+            else {
+              navigate("campaign");
+              setAction({ page: "campaign", mode: "detail", id: ref.id });
+            }
+          }}
+        />
+      ) : visible === "laporan" ? (
+        <LaporanPage {...pageProps} onNavigate={navigate} />
       ) : (
         <ModulePending page={visible} user={session.user} />
       )}

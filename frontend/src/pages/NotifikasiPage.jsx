@@ -1,199 +1,339 @@
-import React, { useMemo, useState } from 'react';
-import { filterNotifications } from '../utils/crmLogic';
-
-const FILTER_TABS = [
-  { id: 'all', label: 'Semua' },
-  { id: 'unread', label: 'Belum Dibaca' },
-  { id: 'crm', label: 'CRM Insight' },
-  { id: 'campaign', label: 'Campaign' },
-];
-
+import React, { useEffect, useState } from "react";
+import { notificationApi as api } from "../api/intelligence.js";
+import { useResource } from "../hooks/useResource.js";
+import {
+  Header,
+  Button,
+  Kpi,
+  Tabs,
+  Resource,
+  Field,
+  Pagination,
+  Dialog,
+  ErrorNote,
+  useTask,
+  card,
+  input,
+} from "../components/CoreUI.jsx";
+import {
+  NOTIFICATION_TYPES,
+  notificationTarget,
+  lastCompletedMonday,
+  weekPeriod,
+} from "../utils/intelligenceLogic.js";
+import { showDate, numberText } from "../utils/coreLogic.js";
+const readFlag = (n) => n.isRead === true || n.isRead === 1;
+const notificationIcon = (n) =>
+  n.referenceType === "campaign"
+    ? "campaign"
+    : n.referenceType === "analysis"
+      ? "analytics"
+      : n.notificationType === "weekly_new_customer"
+        ? "group_add"
+        : "notifications";
 export default function NotifikasiPage({
-  notifications,
-  onMarkRead,
-  onMarkAllRead,
-  onRefreshFeed,
-  onNavigate,
+  user,
+  onShowToast,
+  onNotificationsChanged,
+  onOpenReference,
 }) {
-  const [filter, setFilter] = useState('all');
-
-  const unreadCount = useMemo(
-    () => notifications.filter((n) => n.unread).length,
-    [notifications]
+  const [status, setStatus] = useState("all"),
+    [type, setType] = useState(""),
+    [page, setPage] = useState(1),
+    [version, setVersion] = useState(0),
+    [dialog, setDialog] = useState(null),
+    [weekStart, setWeekStart] = useState(lastCompletedMonday),
+    [weekly, setWeekly] = useState(null);
+  const task = useTask(),
+    owner = user.role === "owner";
+  const list = useResource(
+    ["notification-list", status, type, page, version],
+    (s) => api.list({ status, type, page, limit: 20 }, s),
   );
-
-  const visible = useMemo(
-    () => filterNotifications(notifications, filter),
-    [notifications, filter]
+  const unread = useResource(["notification-unread", version], (s) =>
+    api.unread(s),
   );
-
+  const rows = list.data?.notifications || [];
+  useEffect(() => {
+    if (task.busy || dialog) return;
+    const timer = setInterval(() => {
+      if (document.visibilityState === "visible") setVersion((v) => v + 1);
+    }, 60000);
+    return () => clearInterval(timer);
+  }, [task.busy, dialog]);
+  function refresh() {
+    setVersion((v) => v + 1);
+    onNotificationsChanged?.();
+  }
+  function mark(id) {
+    task.run(async (signal) => {
+      await api.read(id, signal);
+      if (signal.aborted) return;
+      setPage(1);
+      refresh();
+    });
+  }
+  function confirm() {
+    task.run(async (signal) => {
+      if (dialog === "all") {
+        const result = await api.readAll(signal);
+        if (signal.aborted) return;
+        onShowToast(
+          numberText(result?.updated) + " notifikasi ditandai sudah dibaca.",
+          "check_circle",
+        );
+      } else if (dialog === "weekly" && owner) {
+        const period = weekPeriod(weekStart);
+        const result = await api.weekly(period.weekStart, signal);
+        if (signal.aborted) return;
+        setWeekly(result);
+        onShowToast("Ringkasan minggu diproses.", "check_circle");
+      } else return;
+      setDialog(null);
+      setPage(1);
+      refresh();
+    });
+  }
+  let proposed = null;
+  try {
+    proposed = weekPeriod(weekStart);
+  } catch {}
   return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-on-surface">
-            Pusat Notifikasi &amp; Aktivitas
-          </h1>
-          <p className="text-sm text-on-surface-variant mt-1">
-            Pantau sinyal anomali RFM, status broadcast campaign, dan transaksi kasir real-time.
+    <div className="space-y-5">
+      <Header
+        title="Pusat Notifikasi"
+        description="Aktivitas CRM, hasil analisis, pelanggan baru mingguan dan lifecycle campaign."
+      >
+        <Button icon="refresh" onClick={refresh} disabled={task.busy}>
+          Segarkan feed
+        </Button>
+        {owner && (
+          <Button
+            icon="calendar_month"
+            onClick={() => {
+              task.clear();
+              setDialog("weekly");
+            }}
+            disabled={task.busy}
+          >
+            Generate mingguan
+          </Button>
+        )}
+        <Button
+          icon="done_all"
+          primary
+          disabled={
+            task.busy || unread.status !== "ready" || !unread.data?.unreadCount
+          }
+          onClick={() => {
+            task.clear();
+            setDialog("all");
+          }}
+        >
+          Tandai semua dibaca
+        </Button>
+      </Header>
+      <div className="grid sm:grid-cols-2 gap-4">
+        <Kpi
+          label="Belum dibaca"
+          value={numberText(unread.data?.unreadCount)}
+          hint="Seluruh notifikasi akun ini"
+          icon="notifications_active"
+        />
+        <Kpi
+          label="Notifikasi sesuai filter"
+          value={numberText(list.data?.pagination?.totalData)}
+          hint="Total dari server, bukan jumlah pada halaman"
+          icon="inbox"
+        />
+      </div>
+      {unread.status === "error" && <Resource resource={unread} />}
+      {weekly && (
+        <section className="bg-primary-fixed/30 rounded-2xl p-4 text-sm space-y-1">
+          <b>
+            Ringkasan minggu {weekly.period?.weekStart} –{" "}
+            {weekly.period?.weekEnd}
+          </b>
+          <p>
+            {numberText(weekly.totalNewCustomers)} pelanggan melakukan kunjungan
+            pertama (transaksi completed).
           </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2.5">
-          <button
-            type="button"
-            onClick={onRefreshFeed}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-surface-container-lowest border border-outline-variant/30 text-xs font-semibold text-on-surface hover:border-primary/40 hover:text-primary cursor-pointer"
-          >
-            <span className="material-symbols-outlined text-[16px]">refresh</span>
-            <span>Segarkan Feed</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={onMarkAllRead}
-            className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-primary text-white text-xs font-bold shadow-sm hover:bg-primary-container cursor-pointer"
-          >
-            <span className="material-symbols-outlined text-[16px]">done_all</span>
-            <span>Tandai Semua Sudah Dibaca</span>
-          </button>
-        </div>
-      </div>
-
-      {/* 8/4 Summary Banner */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div className="lg:col-span-8 bg-surface-container-lowest rounded-3xl p-6 border border-outline-variant/25 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="space-y-1">
-            <div className="text-xs font-semibold text-on-surface-variant">
-              Ringkasan Aktivitas Minggu Ini
-            </div>
-            <div className="font-serif text-3xl font-bold text-on-surface">
-              {notifications.length + 13} Aktivitas Tercatat
-            </div>
-            <p className="text-xs text-on-surface-variant">
-              Mencakup pembaruan klaster K-Means, pengiriman WhatsApp, dan verifikasi pembayaran QRIS.
-            </p>
-          </div>
-
-          <svg viewBox="0 0 180 65" className="w-44 h-16 shrink-0" aria-label="Kurva aktivitas 7 hari">
-            <path
-              d="M6 52 C28 48, 42 26, 68 32 C94 38, 118 14, 144 20 C160 24, 168 10, 174 8"
-              fill="none"
-              stroke="#94451a"
-              strokeWidth="3"
-              strokeLinecap="round"
-            />
-            <circle cx="174" cy="8" r="4" fill="#94451a" />
-          </svg>
-        </div>
-
-        <div className="lg:col-span-4 bg-gradient-to-br from-primary to-primary-container text-white rounded-3xl p-6 shadow-md flex flex-col justify-between">
-          <div className="text-xs font-semibold text-white/80">Pemberitahuan Belum Dibaca</div>
-          <div id="stat-unread" className="font-serif text-4xl font-bold my-2">
-            {unreadCount}
-          </div>
-          <div className="text-xs text-white/85">
-            Klik item notifikasi di bawah untuk menandai sudah dibaca.
-          </div>
-        </div>
-      </div>
-
-      {/* Filter Tabs & Feed List */}
-      <div className="bg-surface-container-lowest rounded-3xl p-5 border border-outline-variant/25 shadow-xs space-y-4">
-        <div className="flex flex-wrap gap-2">
-          {FILTER_TABS.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setFilter(tab.id)}
-              className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
-                filter === tab.id
-                  ? 'bg-primary text-white'
-                  : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container'
-              }`}
-            >
-              {tab.label}
-              {tab.id === 'unread' ? ` (${unreadCount})` : ''}
-            </button>
-          ))}
-        </div>
-
-        <div className="space-y-3">
-          {visible.length === 0 ? (
-            <div className="py-10 text-center text-xs text-on-surface-variant">
-              Tidak ada notifikasi pada kategori ini.
-            </div>
-          ) : (
-            visible.map((item) => (
-              <div
-                key={item.id}
-                onClick={() => onMarkRead(item.id)}
-                className={`rounded-2xl p-4 border transition-all cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-4 ${
-                  item.unread
-                    ? 'bg-surface-container-low/80 border-primary/35 shadow-2xs'
-                    : 'bg-surface-container-lowest border-outline-variant/20 opacity-85'
-                }`}
+          <p className="text-xs">
+            {numberText(weekly.notification?.created)} notifikasi dibuat ·{" "}
+            {numberText(weekly.notification?.skipped)} dilewati karena sudah
+            tersedia.
+          </p>
+        </section>
+      )}
+      <section className={card + " space-y-4"}>
+        <div className="flex flex-wrap justify-between gap-3 items-center">
+          <Tabs
+            value={status}
+            onChange={(v) => {
+              setStatus(v);
+              setPage(1);
+            }}
+            options={[
+              ["all", "Semua"],
+              ["unread", "Belum dibaca"],
+              ["read", "Sudah dibaca"],
+            ]}
+          />
+          <div className="w-full sm:w-auto">
+            <Field label="Jenis notifikasi">
+              <select
+                className={input}
+                value={type}
+                onChange={(e) => {
+                  setType(e.target.value);
+                  setPage(1);
+                }}
               >
-                <div className="flex items-start gap-4">
-                  {item.image ? (
-                    <img
-                      src={item.image}
-                      alt={item.imageAlt || item.title}
-                      className="w-12 h-12 rounded-2xl object-cover shrink-0"
-                    />
-                  ) : (
-                    <div
-                      className={`w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 ${item.iconBoxClass}`}
-                    >
-                      <span className="material-symbols-outlined">{item.icon}</span>
-                    </div>
-                  )}
-
-                  <div className="space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span
-                        className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${item.badgeClass}`}
-                      >
-                        {item.badge}
+                <option value="">Semua jenis</option>
+                {Object.entries(NOTIFICATION_TYPES).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          </div>
+        </div>
+        <ErrorNote error={!dialog && task.error} />
+        <Resource
+          resource={list}
+          empty={!rows.length}
+          message="Tidak ada notifikasi sesuai filter."
+        >
+          <div className="space-y-3">
+            {rows.map((n) => {
+              const read = readFlag(n),
+                ref = notificationTarget(n);
+              return (
+                <article
+                  key={n.id}
+                  className={
+                    "rounded-2xl border p-4 flex gap-3 " +
+                    (read
+                      ? "border-outline-variant/20 bg-surface-container-lowest"
+                      : "border-primary/25 bg-primary-fixed/20")
+                  }
+                >
+                  <div className="rounded-xl bg-surface-container-low w-10 h-10 flex items-center justify-center shrink-0">
+                    <span className="material-symbols-outlined text-primary">
+                      {notificationIcon(n)}
+                    </span>
+                  </div>
+                  <div className="flex-1 min-w-0 space-y-2">
+                    <div className="flex flex-wrap gap-2 items-center justify-between">
+                      <h3 className="font-bold text-sm break-words">
+                        {n.title}
+                      </h3>
+                      <span className="text-[11px] text-on-surface-variant">
+                        {showDate(n.createdAt)}
                       </span>
-                      <span className="text-[11px] text-on-surface-variant">{item.time}</span>
-                      {item.unread && (
-                        <span className="w-2 h-2 rounded-full bg-primary" aria-label="Belum dibaca" />
+                    </div>
+                    <p className="text-xs text-primary font-semibold">
+                      {NOTIFICATION_TYPES[n.notificationType] ||
+                        n.notificationType}{" "}
+                      {!read && "· Belum dibaca"}
+                    </p>
+                    <p className="text-sm whitespace-pre-wrap break-words">
+                      {n.message}
+                    </p>
+                    {read && n.readAt && (
+                      <p className="text-xs text-on-surface-variant">
+                        Dibaca {showDate(n.readAt)}
+                      </p>
+                    )}
+                    <div className="flex flex-wrap gap-2">
+                      {!read && (
+                        <Button
+                          icon="done"
+                          disabled={task.busy}
+                          onClick={() => mark(n.id)}
+                        >
+                          Tandai dibaca
+                        </Button>
+                      )}
+                      {ref && (
+                        <Button
+                          icon="open_in_new"
+                          disabled={task.busy}
+                          onClick={() => onOpenReference(ref)}
+                        >
+                          Lihat{" "}
+                          {ref.kind === "analysis" ? "CRM Insight" : "campaign"}
+                        </Button>
                       )}
                     </div>
-                    <h2 className="font-semibold text-sm text-on-surface">{item.title}</h2>
-                    <p className="text-xs text-on-surface-variant leading-relaxed">
-                      {item.description}
-                    </p>
                   </div>
-                </div>
-
-                <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
-                  {item.amountLabel && (
-                    <span className="px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-bold">
-                      {item.amountLabel}
-                    </span>
-                  )}
-                  {item.actionLabel && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onMarkRead(item.id);
-                        if (item.targetPath) onNavigate(item.targetPath);
-                      }}
-                      className="px-4 py-2 rounded-full bg-surface-container-lowest border border-outline-variant/30 text-xs font-bold text-primary hover:bg-primary hover:text-white transition-colors cursor-pointer"
-                    >
-                      {item.actionLabel}
-                    </button>
-                  )}
-                </div>
-              </div>
-            ))
-          )}
-        </div>
-      </div>
+                </article>
+              );
+            })}
+          </div>
+        </Resource>
+        <Pagination p={list.data?.pagination} page={page} onChange={setPage} />
+      </section>
+      {dialog && (
+        <Dialog
+          title={
+            dialog === "all"
+              ? "Tandai semua notifikasi dibaca"
+              : "Generate pelanggan baru mingguan"
+          }
+          onClose={() => setDialog(null)}
+          busy={task.busy}
+        >
+          <div className="space-y-4">
+            {dialog === "all" ? (
+              <p className="text-sm">
+                Tandai semua notifikasi akun Anda sebagai dibaca, termasuk yang
+                tidak tampil pada filter saat ini?
+              </p>
+            ) : (
+              <>
+                <p className="text-sm">
+                  Pilih minggu kalender yang sudah selesai. Backend menghitung
+                  kunjungan pertama dari transaksi completed dan mencegah
+                  duplikasi notifikasi. Tidak mengirim WhatsApp atau email.
+                </p>
+                <Field label="Senin (WIB)">
+                  <input
+                    type="date"
+                    value={weekStart}
+                    max={lastCompletedMonday()}
+                    onChange={(e) => setWeekStart(e.target.value)}
+                    className={input}
+                    disabled={task.busy}
+                  />
+                </Field>
+                <p className="text-xs text-on-surface-variant">
+                  {proposed
+                    ? "Periode: " +
+                      proposed.weekStart +
+                      " – " +
+                      proposed.weekEnd
+                    : "Pilih hari Senin dari minggu yang sudah selesai."}
+                </p>
+              </>
+            )}
+            <ErrorNote error={task.error} />
+            <div className="flex justify-end gap-2">
+              <Button disabled={task.busy} onClick={() => setDialog(null)}>
+                Batal
+              </Button>
+              <Button
+                primary
+                disabled={task.busy || (dialog === "weekly" && !proposed)}
+                onClick={confirm}
+              >
+                {task.busy ? "Memproses…" : "Konfirmasi"}
+              </Button>
+            </div>
+          </div>
+        </Dialog>
+      )}
     </div>
   );
 }
