@@ -330,8 +330,8 @@ export default function DashboardLayout({
       {/* Main Content Shell */}
       <div className="flex-1 lg:pl-72 min-w-0 flex flex-col min-h-screen">
         {/* Top Sticky Header */}
-        <header className="sticky top-0 z-30 h-20 bg-surface/85 backdrop-blur-xl border-b border-outline-variant/15 px-4 sm:px-8 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 flex-1 max-w-xl relative">
+        <header className="sticky top-0 z-30 h-20 bg-surface/85 backdrop-blur-xl border-b border-outline-variant/15 px-3 sm:px-8 flex items-center justify-between gap-2 sm:gap-4">
+          <div className="flex items-center gap-2 sm:gap-3 flex-1 min-w-0 max-w-xl relative">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
@@ -341,8 +341,8 @@ export default function DashboardLayout({
               <span className="material-symbols-outlined">menu</span>
             </button>
 
-            <div className="relative flex-1">
-              <div className="flex items-center gap-2.5 bg-surface-container-lowest border border-outline-variant/25 rounded-full px-4 py-2.5 shadow-2xs focus-within:border-primary/60 focus-within:ring-2 focus-within:ring-primary/15 transition-all">
+            <div className="relative flex-1 min-w-0">
+              <div className="flex items-center gap-2.5 bg-surface-container-lowest border border-outline-variant/25 rounded-full px-2 sm:px-4 py-2.5 shadow-2xs focus-within:border-primary/60 focus-within:ring-2 focus-within:ring-primary/15 transition-all">
                 <span className="material-symbols-outlined text-outline text-[20px]">
                   search
                 </span>
@@ -360,7 +360,7 @@ export default function DashboardLayout({
                   }}
                   maxLength={150}
                   placeholder="Cari pelanggan, layanan, kode transaksi..."
-                  className="bg-transparent border-none outline-none text-sm text-on-surface placeholder:text-outline w-full"
+                  className="bg-transparent border-none outline-none text-sm text-on-surface placeholder:text-outline w-full min-w-0"
                   aria-label="Pencarian Global"
                 />
                 {globalSearch && (
@@ -450,7 +450,7 @@ export default function DashboardLayout({
           </div>
 
           {/* Right Quick Action Bar */}
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <button
               type="button"
               onClick={() => onQuickAction?.("new-customer")}
@@ -536,7 +536,9 @@ export default function DashboardLayout({
         </header>
 
         {/* Main View */}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] w-full mx-auto">
+        <main
+          className={`flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] min-w-0 w-full mx-auto ${FAB_HIDDEN_PAGES.has(currentPage) ? "" : "pb-24!"}`}
+        >
           {children}
         </main>
       </div>

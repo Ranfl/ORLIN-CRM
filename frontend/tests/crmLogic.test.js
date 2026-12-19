@@ -13,7 +13,7 @@ import {
   filterNotifications,
   filterUsers,
   computeUserStats,
-} from './crmLogic.js';
+} from '../src/utils/crmLogic.js';
 import {
   CUSTOMERS_DATA,
   SERVICES_DATA,
@@ -23,7 +23,7 @@ import {
   INITIAL_NOTIFICATIONS,
   INITIAL_USERS,
   OFFICIAL_PRICING_SERVICES,
-} from '../data/mockData.js';
+} from '../src/data/mockData.js';
 
 test('formatRupiah formats Indonesian currency accurately', () => {
   assert.equal(formatRupiah(150000), 'Rp 150.000');

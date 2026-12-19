@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import DashboardLayout from "./components/DashboardLayout";
-import ModulePending from "./components/ModulePending";
+import ManajemenUserPage from "./pages/ManajemenUserPage";
 import LandingPage from "./pages/LandingPage";
 import LoginPage from "./pages/LoginPage";
 import SignUpPage from "./pages/SignUpPage";
@@ -344,9 +344,9 @@ export default function App() {
         />
       ) : visible === "laporan" ? (
         <LaporanPage {...pageProps} onNavigate={navigate} />
-      ) : (
-        <ModulePending page={visible} user={session.user} />
-      )}
+      ) : visible === "manajemen-user" ? (
+        <ManajemenUserPage {...pageProps} />
+      ) : null}
     </DashboardLayout>
   );
 }

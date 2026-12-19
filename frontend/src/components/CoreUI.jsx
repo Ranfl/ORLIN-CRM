@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 export const card =
   "bg-surface-container-lowest rounded-3xl p-5 sm:p-6 border border-outline-variant/25 shadow-xs";
 export const input =
@@ -220,7 +220,8 @@ export function Dialog({
   children,
   wide = false,
 }) {
-  const ref = useRef(null);
+  const ref = useRef(null),
+    titleId = useId();
   useEffect(() => {
     const d = ref.current;
     const previous = document.activeElement;
@@ -233,6 +234,7 @@ export function Dialog({
   return (
     <dialog
       ref={ref}
+      aria-labelledby={titleId}
       onCancel={(e) => {
         e.preventDefault();
         if (!busy) onClose();
@@ -240,7 +242,9 @@ export function Dialog({
       className={`m-auto w-[calc(100%_-_2rem)] ${wide ? "max-w-4xl" : "max-w-lg"} max-h-[90vh] overflow-auto rounded-[24px] border border-outline-variant/30 bg-surface-container-lowest p-5 sm:p-6 text-on-surface shadow-2xl backdrop:bg-[#211713]/50 backdrop:backdrop-blur-sm`}
     >
       <div className="flex items-center justify-between gap-3 border-b border-outline-variant/20 pb-4 mb-4">
-        <h2 className="font-serif text-xl font-bold">{title}</h2>
+        <h2 id={titleId} className="font-serif text-xl font-bold">
+          {title}
+        </h2>
         <IconAction
           icon="close"
           title="Tutup"

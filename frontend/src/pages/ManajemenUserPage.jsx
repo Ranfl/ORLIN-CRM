@@ -1,343 +1,442 @@
-import React, { useMemo, useState } from 'react';
-import { INITIAL_USERS } from '../data/mockData';
-import { computeUserStats, filterUsers, getInitials } from '../utils/crmLogic';
+import React, { useState } from "react";
+import { userApi } from "../api/users.js";
+import {
+  profilePayload,
+  passwordPayload,
+  summarizeUsers,
+  filterUserList,
+} from "../utils/usersLogic.js";
+import { useResource } from "../hooks/useResource.js";
+import {
+  Header,
+  Kpi,
+  Tabs,
+  Search,
+  Status,
+  Resource,
+  Table,
+  Cell,
+  Pagination,
+  Dialog,
+  Field,
+  Button,
+  ErrorNote,
+  useTask,
+  card,
+  input,
+} from "../components/CoreUI.jsx";
 
-const ROLE_TABS = [
-  { id: 'all', label: 'Semua User' },
-  { id: 'Owner', label: 'Owner / Super Admin' },
-  { id: 'Staff', label: 'Kasir / Staff' },
-];
+const blank = {
+  name: "",
+  username: "",
+  email: "",
+  password: "",
+  confirmation: "",
+};
+const fmtDate = (value) => {
+  const date = value ? new Date(value) : null;
+  return date && !isNaN(date.getTime())
+    ? new Intl.DateTimeFormat("id-ID", {
+        dateStyle: "medium",
+        timeStyle: "short",
+        timeZone: "Asia/Jakarta",
+      }).format(date) + " WIB"
+    : "—";
+};
+const initials = (name) =>
+  name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((v) => [...v][0] || "")
+    .join("")
+    .toUpperCase();
 
-export default function ManajemenUserPage({ globalSearch = '', onShowToast }) {
-  const [users, setUsers] = useState(INITIAL_USERS);
-  const [roleFilter, setRoleFilter] = useState('all');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [modalMode, setModalMode] = useState(null); // null | 'create' | 'edit'
-  const [editingUser, setEditingUser] = useState(null);
-  const [formState, setFormState] = useState({
-    name: '',
-    email: '',
-    role: 'Staff',
-    status: 'Active',
-  });
-
-  const stats = useMemo(() => computeUserStats(users), [users]);
-  const effectiveSearch = searchQuery || globalSearch;
-
-  const filtered = useMemo(
-    () => filterUsers(users, roleFilter, effectiveSearch),
-    [users, roleFilter, effectiveSearch]
+function UserDialog({ mode, target, onClose, onSaved, onRefresh }) {
+  const [form, setForm] = useState(() =>
+    mode === "edit"
+      ? {
+          ...blank,
+          name: target.name,
+          username: target.username,
+          email: target.email || "",
+        }
+      : { ...blank },
   );
-
-  const openCreate = () => {
-    setFormState({ name: '', email: '', role: 'Staff', status: 'Active' });
-    setEditingUser(null);
-    setModalMode('create');
+  const [reveal, setReveal] = useState(false);
+  const [uncertain, setUncertain] = useState(false);
+  const task = useTask();
+  const set = (key, value) => setForm((f) => ({ ...f, [key]: value }));
+  const close = () => {
+    setForm({ ...blank });
+    onClose();
   };
-
-  const openEdit = (u) => {
-    setFormState({
-      name: u.name,
-      email: u.email,
-      role: u.role,
-      status: u.status,
-    });
-    setEditingUser(u);
-    setModalMode('edit');
-  };
-
-  const handleSave = (e) => {
+  const submit = (e) => {
     e.preventDefault();
-    if (!formState.name.trim() || !formState.email.trim()) return;
-    const roleLabel = formState.role === 'Owner' ? 'Owner / Super Admin' : 'Kasir / Staff';
-    if (modalMode === 'create') {
-      const created = {
-        id: Date.now(),
-        name: formState.name.trim(),
-        email: formState.email.trim(),
-        role: formState.role,
-        roleLabel,
-        status: formState.status,
-        lastActive: 'Baru saja · Terdaftar',
-        initials: getInitials(formState.name),
-      };
-      setUsers((prev) => [created, ...prev]);
-      onShowToast?.(`Akun "${created.name}" (${roleLabel}) berhasil ditambahkan.`);
-    } else if (modalMode === 'edit' && editingUser) {
-      setUsers((prev) =>
-        prev.map((u) =>
-          u.id === editingUser.id
-            ? {
-                ...u,
-                ...formState,
-                roleLabel,
-                initials: getInitials(formState.name),
-              }
-            : u
-        )
-      );
-      onShowToast?.(`Data pengguna "${formState.name}" berhasil diperbarui.`);
-    }
-    setModalMode(null);
+    if (uncertain) return;
+    void task.run(async (signal) => {
+      let result;
+      try {
+        if (mode === "create")
+          result = await userApi.create(
+            {
+              ...profilePayload(form),
+              password: passwordPayload(form.password, form.confirmation),
+            },
+            signal,
+          );
+        else if (mode === "edit")
+          result = await userApi.update(target, profilePayload(form), signal);
+        else if (mode === "reset")
+          result = await userApi.resetPassword(
+            target,
+            passwordPayload(form.password, form.confirmation),
+            signal,
+          );
+        else result = await userApi.status(target, !target.isActive, signal);
+      } catch (error) {
+        // Failed transport cannot tell us whether the server already committed.
+        if (error.status === 0 || error.status >= 500) {
+          setUncertain(true);
+          onRefresh();
+        }
+        throw error;
+      } finally {
+        setForm((f) => ({ ...f, password: "", confirmation: "" }));
+        setReveal(false);
+      }
+      if (!signal.aborted)
+        onSaved(result.message || "Perubahan akun berhasil disimpan.");
+    });
   };
+  const title = {
+    create: "Tambah akun staff",
+    edit: "Edit akun staff",
+    reset: "Reset password staff",
+    status: target?.isActive ? "Nonaktifkan akun staff" : "Aktifkan akun staff",
+  }[mode];
+  return (
+    <Dialog title={title} onClose={close} busy={task.busy}>
+      <form onSubmit={submit} className="space-y-4">
+        {target && (
+          <p className="text-sm text-on-surface-variant break-words">
+            {target.name} · @{target.username}
+          </p>
+        )}
+        {["create", "edit"].includes(mode) && (
+          <>
+            <Field label="Nama lengkap">
+              <input
+                className={input}
+                required
+                maxLength={100}
+                value={form.name}
+                disabled={task.busy}
+                onChange={(e) => set("name", e.target.value)}
+                autoComplete="off"
+              />
+            </Field>
+            <Field label="Username">
+              <input
+                className={input}
+                required
+                maxLength={100}
+                value={form.username}
+                disabled={task.busy}
+                onChange={(e) => set("username", e.target.value)}
+                autoComplete="off"
+              />
+            </Field>
+            <Field label="Email (opsional)">
+              <input
+                className={input}
+                type="email"
+                maxLength={150}
+                value={form.email}
+                disabled={task.busy}
+                onChange={(e) => set("email", e.target.value)}
+                autoComplete="off"
+              />
+            </Field>
+          </>
+        )}
+        {["create", "reset"].includes(mode) && (
+          <>
+            <Field label="Password sementara">
+              <input
+                className={input}
+                required
+                type={reveal ? "text" : "password"}
+                autoComplete="new-password"
+                disabled={task.busy}
+                value={form.password}
+                onChange={(e) => set("password", e.target.value)}
+              />
+            </Field>
+            <Field label="Konfirmasi password">
+              <input
+                className={input}
+                required
+                type={reveal ? "text" : "password"}
+                autoComplete="new-password"
+                disabled={task.busy}
+                value={form.confirmation}
+                onChange={(e) => set("confirmation", e.target.value)}
+              />
+            </Field>
+            <label className="flex items-center gap-2 text-xs">
+              <input
+                type="checkbox"
+                checked={reveal}
+                onChange={(e) => setReveal(e.target.checked)}
+                disabled={task.busy}
+              />{" "}
+              Tampilkan password
+            </label>
+            <p className="text-xs text-on-surface-variant">
+              Minimal 15 karakter, maksimal 72 byte UTF-8. Sampaikan kata sandi
+              sementara secara aman kepada staff. Staff wajib menggantinya saat
+              login berikutnya.
+              {mode === "reset" ? " Seluruh sesi lama akan dicabut." : ""}
+            </p>
+          </>
+        )}
+        {mode === "create" && (
+          <p className="text-xs text-on-surface-variant">
+            Role: Staff · Status awal: Aktif. Owner tidak dapat dibuat dari
+            halaman ini.
+          </p>
+        )}
+        {mode === "status" && (
+          <p className="text-sm">
+            {target.isActive
+              ? "Akun ini tidak dapat login dan seluruh sesi aktif akan dicabut. Data transaksi dan riwayat tetap tersimpan."
+              : "Akun staff dapat login kembali. Sesi lama yang telah dicabut tidak dipulihkan."}
+          </p>
+        )}
+        <ErrorNote error={task.error} />
+        {uncertain && (
+          <p role="alert" className="text-xs text-on-surface-variant">
+            Hasil perubahan belum dapat dipastikan. Tutup dialog dan periksa
+            data terbaru sebelum mengulangi operasi. Untuk reset password,
+            konfirmasi dengan staff.
+          </p>
+        )}
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button onClick={close} disabled={task.busy}>
+            {uncertain ? "Tutup" : "Batal"}
+          </Button>
+          <Button primary type="submit" disabled={task.busy || uncertain}>
+            {task.busy
+              ? "Memproses..."
+              : mode === "status"
+                ? "Konfirmasi"
+                : mode === "reset"
+                  ? "Reset password"
+                  : "Simpan"}
+          </Button>
+        </div>
+      </form>
+    </Dialog>
+  );
+}
 
-  const toggleUserStatus = (u) => {
-    const nextStatus = u.status === 'Active' ? 'Inactive' : 'Active';
-    setUsers((prev) =>
-      prev.map((item) => (item.id === u.id ? { ...item, status: nextStatus } : item))
+export default function ManajemenUserPage({ user, onShowToast }) {
+  const owner = user?.role === "owner";
+  const resource = useResource(
+    ["users", user?.id],
+    (signal) => userApi.list(signal),
+    { enabled: owner },
+  );
+  const [role, setRole] = useState("all"),
+    [status, setStatus] = useState("all"),
+    [search, setSearch] = useState(""),
+    [page, setPage] = useState(1);
+  const [dialog, setDialog] = useState(null);
+  if (!owner)
+    return (
+      <p role="alert">Akses dibatasi. Hanya Owner yang dapat mengelola akun.</p>
     );
-    onShowToast?.(
-      `Akun ${u.name} ${nextStatus === 'Active' ? 'diaktifkan kembali' : 'dinonaktifkan'}.`
-    );
-  };
-
+  const users = resource.data || [],
+    stats = summarizeUsers(users),
+    filtered = filterUserList(users, role, status, search);
+  const limit = 20,
+    totalPages = Math.ceil(filtered.length / limit),
+    current = Math.min(page, Math.max(1, totalPages));
+  const rows = filtered.slice((current - 1) * limit, current * limit);
+  const metric = (value) => (resource.status === "ready" ? value : "—");
+  const open = (mode, target = null) => setDialog({ mode, target });
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold text-on-surface">
-            Manajemen User &amp; Hak Akses
-          </h1>
-          <p className="text-sm text-on-surface-variant mt-1">
-            Atur akun pengelola Owner dan Kasir/Staff operasional ORLIN Salon Atelier.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          onClick={openCreate}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-primary to-primary-container text-white text-xs font-bold shadow-sm hover:opacity-95 cursor-pointer self-start sm:self-auto"
+      <Header
+        title="Manajemen User & Hak Akses"
+        description="Kelola akun internal, akses staff, dan keamanan akun ORLIN."
+      >
+        <Button
+          icon="refresh"
+          onClick={resource.reload}
+          disabled={resource.status === "loading"}
         >
-          <span className="material-symbols-outlined text-[18px]">person_add</span>
-          <span>+ Tambah User</span>
-        </button>
+          Muat ulang
+        </Button>
+        <Button
+          primary
+          icon="person_add"
+          onClick={() => open("create")}
+          disabled={resource.status !== "ready"}
+        >
+          Tambah Staff
+        </Button>
+      </Header>
+      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
+        <Kpi label="Total akun" value={metric(stats.total)} icon="group" />
+        <Kpi label="Aktif" value={metric(stats.active)} icon="verified_user" />
+        <Kpi
+          label="Nonaktif"
+          value={metric(stats.inactive)}
+          icon="person_off"
+        />
+        <Kpi label="Total staff" value={metric(stats.staff)} icon="badge" />
       </div>
-
-      {/* 3 Dynamic Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-surface-container-lowest rounded-2xl p-5 border border-outline-variant/20 shadow-xs">
-          <div className="text-xs font-medium text-on-surface-variant">Total Akun Terdaftar</div>
-          <div className="font-serif text-3xl font-bold text-on-surface mt-1">{stats.total}</div>
-          <div className="text-[11px] text-primary font-semibold mt-1">Seluruh entitas sistem</div>
-        </div>
-        <div className="bg-surface-container-lowest rounded-2xl p-5 border border-outline-variant/20 shadow-xs">
-          <div className="text-xs font-medium text-on-surface-variant">Owner / Super Admin</div>
-          <div className="font-serif text-3xl font-bold text-primary mt-1">{stats.owners}</div>
-          <div className="text-[11px] text-on-surface-variant mt-1">Akses kendali penuh CRM</div>
-        </div>
-        <div className="bg-surface-container-lowest rounded-2xl p-5 border border-outline-variant/20 shadow-xs">
-          <div className="text-xs font-medium text-on-surface-variant">Kasir / Staff Aktif</div>
-          <div className="font-serif text-3xl font-bold text-emerald-700 mt-1">
-            {stats.activeStaff}
-          </div>
-          <div className="text-[11px] text-on-surface-variant mt-1">Operasional POS Front Desk</div>
-        </div>
-      </div>
-
-      {/* Filter Tabs + 5-Column Users Table */}
-      <div className="bg-surface-container-lowest rounded-3xl p-5 border border-outline-variant/25 shadow-xs space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex flex-wrap gap-2">
-            {ROLE_TABS.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                onClick={() => setRoleFilter(tab.id)}
-                className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-colors cursor-pointer ${
-                  roleFilter === tab.id
-                    ? 'bg-primary text-white'
-                    : 'bg-surface-container-low text-on-surface-variant hover:bg-surface-container'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex items-center gap-2 bg-surface-container-low border border-outline-variant/25 rounded-full px-3.5 py-2 w-full sm:w-64">
-            <span className="material-symbols-outlined text-outline text-[18px]">search</span>
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari nama atau email..."
-              className="bg-transparent border-none outline-none text-xs text-on-surface w-full"
-              aria-label="Cari user"
+      <section className={card + " min-w-0 space-y-4"}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Tabs
+            value={role}
+            onChange={(v) => {
+              setRole(v);
+              setPage(1);
+            }}
+            options={[
+              ["all", "Semua User"],
+              ["owner", "Owner"],
+              ["staff", "Staff"],
+            ]}
+          />
+          <div className="flex flex-wrap gap-2 items-center w-full md:w-auto">
+            <select
+              value={status}
+              onChange={(e) => {
+                setStatus(e.target.value);
+                setPage(1);
+              }}
+              aria-label="Filter status akun"
+              className={input + " sm:w-auto"}
+            >
+              <option value="all">Semua status</option>
+              <option value="active">Aktif</option>
+              <option value="inactive">Nonaktif</option>
+            </select>
+            <Search
+              value={search}
+              onChange={(v) => {
+                setSearch(v);
+                setPage(1);
+              }}
+              placeholder="Cari nama, username, email"
             />
           </div>
         </div>
-
-        <div className="overflow-x-auto rounded-2xl border border-outline-variant/20">
-          <table className="w-full text-left border-collapse min-w-[780px] text-xs">
-            <thead>
-              <tr className="bg-surface-container-low/90 border-b border-outline-variant/25 text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
-                <th className="py-3.5 px-4">Pengguna</th>
-                <th className="py-3.5 px-4">Role / Jabatan</th>
-                <th className="py-3.5 px-4">Aktivitas Terakhir</th>
-                <th className="py-3.5 px-4">Status</th>
-                <th className="py-3.5 px-4 text-right">Aksi</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-outline-variant/15">
-              {filtered.map((u) => (
-                <tr key={u.id} className="hover:bg-surface-container-low/40 transition-colors">
-                  <td className="py-3.5 px-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-9 h-9 rounded-full bg-gradient-to-br from-primary to-tertiary text-white flex items-center justify-center font-bold text-xs shrink-0">
-                        {u.initials}
-                      </div>
-                      <div>
-                        <div className="font-bold text-on-surface">{u.name}</div>
-                        <div className="text-[11px] text-on-surface-variant">{u.email}</div>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="py-3.5 px-4">
-                    <span
-                      className={`px-2.5 py-1 rounded-full text-[10.5px] font-bold ${
-                        u.role === 'Owner'
-                          ? 'bg-primary-fixed text-on-primary-fixed-variant'
-                          : 'bg-surface-container text-on-surface-variant'
-                      }`}
-                    >
-                      {u.roleLabel}
-                    </span>
-                  </td>
-                  <td className="py-3.5 px-4 text-on-surface-variant">{u.lastActive}</td>
-                  <td className="py-3.5 px-4">
-                    <span
-                      className={`px-2.5 py-0.5 rounded-full text-[10.5px] font-bold ${
-                        u.status === 'Active'
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : 'bg-stone-200 text-stone-700'
-                      }`}
-                    >
-                      {u.status}
-                    </span>
-                  </td>
-                  <td className="py-3.5 px-4 text-right">
-                    <div className="inline-flex items-center gap-2">
-                      <button
-                        type="button"
-                        onClick={() => openEdit(u)}
-                        className="px-2.5 py-1 rounded-full bg-surface-container-low hover:bg-primary hover:text-white font-semibold transition-colors cursor-pointer"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          onShowToast?.(`Tautan Reset Password dikirim ke ${u.email}.`)
-                        }
-                        className="px-2.5 py-1 rounded-full bg-surface-container-low hover:bg-surface-container font-semibold text-on-surface-variant cursor-pointer"
-                      >
-                        Reset Password
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => toggleUserStatus(u)}
-                        className={`px-2.5 py-1 rounded-full font-semibold cursor-pointer ${
-                          u.status === 'Active'
-                            ? 'bg-error-container/70 text-error hover:bg-error hover:text-white'
-                            : 'bg-emerald-100 text-emerald-800 hover:bg-emerald-700 hover:text-white'
-                        }`}
-                      >
-                        {u.status === 'Active' ? 'Nonaktifkan' : 'Aktifkan'}
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      {/* Add / Edit Modal */}
-      {modalMode && (
-        <div
-          className="fixed inset-0 z-50 bg-on-surface/50 backdrop-blur-xs flex items-center justify-center p-4"
-          role="dialog"
-          aria-modal="true"
+        <Resource
+          resource={resource}
+          empty={!rows.length}
+          message="Tidak ada akun yang sesuai dengan pencarian."
         >
-          <div className="bg-surface-container-lowest rounded-3xl max-w-md w-full p-6 shadow-2xl border border-outline-variant/25 space-y-4">
-            <div className="flex items-center justify-between border-b border-outline-variant/20 pb-3">
-              <h2 className="font-serif text-xl font-bold text-on-surface">
-                {modalMode === 'create' ? 'Tambah Pengguna Baru' : 'Edit Hak Akses Pengguna'}
-              </h2>
-              <button
-                type="button"
-                onClick={() => setModalMode(null)}
-                className="p-1.5 rounded-full hover:bg-surface-container-low cursor-pointer"
-                aria-label="Tutup modal user"
-              >
-                <span className="material-symbols-outlined">close</span>
-              </button>
-            </div>
-            <form onSubmit={handleSave} className="space-y-3.5 text-xs">
-              <div>
-                <label className="block font-bold text-on-surface-variant mb-1">Nama Lengkap</label>
-                <input
-                  type="text"
-                  required
-                  value={formState.name}
-                  onChange={(e) => setFormState((s) => ({ ...s, name: e.target.value }))}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30 outline-none focus:border-primary"
-                />
-              </div>
-              <div>
-                <label className="block font-bold text-on-surface-variant mb-1">Email Akun</label>
-                <input
-                  type="email"
-                  required
-                  value={formState.email}
-                  onChange={(e) => setFormState((s) => ({ ...s, email: e.target.value }))}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30 outline-none focus:border-primary"
-                />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block font-bold text-on-surface-variant mb-1">Role</label>
-                  <select
-                    value={formState.role}
-                    onChange={(e) => setFormState((s) => ({ ...s, role: e.target.value }))}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30 outline-none focus:border-primary"
-                  >
-                    <option value="Owner">Owner / Super Admin</option>
-                    <option value="Staff">Kasir / Staff</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block font-bold text-on-surface-variant mb-1">Status</label>
-                  <select
-                    value={formState.status}
-                    onChange={(e) => setFormState((s) => ({ ...s, status: e.target.value }))}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-surface-container-low border border-outline-variant/30 outline-none focus:border-primary"
-                  >
-                    <option value="Active">Active</option>
-                    <option value="Inactive">Inactive</option>
-                  </select>
-                </div>
-              </div>
-              <div className="flex justify-end gap-2 pt-2 border-t border-outline-variant/20">
-                <button
-                  type="button"
-                  onClick={() => setModalMode(null)}
-                  className="px-4 py-2 rounded-full border border-outline-variant/30 font-semibold cursor-pointer"
-                >
-                  Batal
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 rounded-full bg-primary text-white font-bold cursor-pointer"
-                >
-                  Simpan Pengguna
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+          <Table
+            headers={[
+              "Pengguna",
+              "Role",
+              "Status",
+              "Keamanan",
+              "Dibuat",
+              "Aksi",
+            ]}
+          >
+            {rows.map((u) => (
+              <tr key={String(u.id)}>
+                <Cell>
+                  <div className="flex items-center gap-3 min-w-[180px]">
+                    <div
+                      className="w-9 h-9 rounded-full bg-primary-fixed text-primary font-bold flex items-center justify-center shrink-0"
+                      aria-hidden="true"
+                    >
+                      {initials(u.name)}
+                    </div>
+                    <div className="min-w-0 max-w-[250px]">
+                      <p className="font-bold break-words">{u.name}</p>
+                      <p className="text-on-surface-variant break-words">
+                        @{u.username}
+                      </p>
+                      {u.email && (
+                        <p className="text-on-surface-variant break-all">
+                          {u.email}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </Cell>
+                <Cell>
+                  <span className="rounded-full bg-surface-container-high px-2.5 py-1 font-semibold">
+                    {u.role === "owner" ? "Owner" : "Staff"}
+                  </span>
+                </Cell>
+                <Cell>
+                  <Status value={u.isActive ? "active" : "inactive"} />
+                </Cell>
+                <Cell>
+                  {u.mustChangePassword ? (
+                    <span className="font-semibold text-primary">
+                      Wajib ganti password
+                    </span>
+                  ) : (
+                    "Password telah diatur"
+                  )}
+                </Cell>
+                <Cell className="whitespace-nowrap">
+                  {fmtDate(u.created_at)}
+                </Cell>
+                <Cell>
+                  {u.role === "staff" ? (
+                    <div className="flex flex-wrap gap-1.5 min-w-[190px]">
+                      <Button icon="edit" onClick={() => open("edit", u)}>
+                        Edit
+                      </Button>
+                      <Button icon="key" onClick={() => open("reset", u)}>
+                        Reset
+                      </Button>
+                      <Button
+                        icon={u.isActive ? "person_off" : "person_check"}
+                        onClick={() => open("status", u)}
+                      >
+                        {u.isActive ? "Nonaktifkan" : "Aktifkan"}
+                      </Button>
+                    </div>
+                  ) : (
+                    <span className="text-on-surface-variant">
+                      Akun terlindungi
+                    </span>
+                  )}
+                </Cell>
+              </tr>
+            ))}
+          </Table>
+          <Pagination
+            p={{ page: current, limit, totalData: filtered.length, totalPages }}
+            page={current}
+            onChange={setPage}
+          />
+        </Resource>
+      </section>
+      {dialog && (
+        <UserDialog
+          {...dialog}
+          onClose={() => setDialog(null)}
+          onRefresh={resource.reload}
+          onSaved={(message) => {
+            setDialog(null);
+            resource.reload();
+            onShowToast?.(message, "check_circle");
+          }}
+        />
       )}
     </div>
   );
