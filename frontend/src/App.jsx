@@ -1,0 +1,138 @@
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import DashboardLayout from './components/DashboardLayout';
+import ModulePending from './components/ModulePending';
+import LandingPage from './pages/LandingPage';
+import LoginPage from './pages/LoginPage';
+import SignUpPage from './pages/SignUpPage';
+import { useSession } from './auth/useSession.js';
+import { request } from './api/client.js';
+import { isPage, readPage, resolvePage } from './routing/routes.js';
+
+export default function App() {
+  const [page, setPage] = useState(() => readPage(window.location));
+  const { session, busy, refresh, login, logout, changePassword } = useSession();
+  const [globalSearch, setGlobalSearch] = useState('');
+  const [toast, setToast] = useState(null);
+  const [unreadCount, setUnreadCount] = useState(null);
+  const toastTimer = useRef(null);
+  const visible = resolvePage(page, session);
+
+  const showToast = useCallback((message, icon = 'error') => {
+    clearTimeout(toastTimer.current);
+    setToast({ message, icon });
+    toastTimer.current = setTimeout(() => setToast(null), 5000);
+  }, []);
+  useEffect(() => () => clearTimeout(toastTimer.current), []);
+
+  const navigate = useCallback((next, replace = false) => {
+    if (!isPage(next)) return;
+    if (next === 'signup') next = 'change-password';
+    const url = new URL(window.location.href);
+    url.searchParams.delete('page');
+    url.hash = next;
+    if (url.href !== window.location.href)
+      window.history[replace ? 'replaceState' : 'pushState'](null, '', url);
+    setPage(next);
+    setGlobalSearch('');
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, []);
+
+  useEffect(() => {
+    const sync = () => { setPage(readPage(window.location)); setGlobalSearch(''); };
+    window.addEventListener('hashchange', sync);
+    window.addEventListener('popstate', sync);
+    return () => {
+      window.removeEventListener('hashchange', sync);
+      window.removeEventListener('popstate', sync);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (isPage(visible) && visible !== page) navigate(visible, true);
+  }, [visible, page, navigate]);
+
+  const canUseCRM = session.status === 'authenticated' && !session.user.mustChangePassword;
+  const userId = canUseCRM ? String(session.user.id) : null;
+  useEffect(() => {
+    setToast(null);
+    setUnreadCount(null);
+    setGlobalSearch('');
+  }, [userId]);
+
+  // Badge uses the real endpoint; the full notification list is integrated in Step 14.
+  useEffect(() => {
+    if (!userId) return;
+    let active = true;
+    let controller;
+    const load = async () => {
+      controller?.abort();
+      controller = new AbortController();
+      const signal = controller.signal;
+      try {
+        const result = await request('/api/notifications/unread-count', { signal });
+        const count = result.data?.unreadCount;
+        if (active && !signal.aborted) setUnreadCount(Number.isSafeInteger(count) && count >= 0 ? count : null);
+      } catch {
+        if (active && !signal.aborted) setUnreadCount(null);
+      }
+    };
+    void load();
+    const timer = setInterval(() => { if (document.visibilityState === 'visible') void load(); }, 60000);
+    return () => { active = false; controller?.abort(); clearInterval(timer); };
+  }, [userId]);
+
+  const handleLogout = async () => {
+    if (busy) return;
+    try { await logout(); navigate('login', true); }
+    catch (error) { showToast(error.message); }
+  };
+  const handlePassword = async (current, next) => {
+    await changePassword(current, next);
+    navigate('login', true);
+  };
+
+  if (visible === 'landing-page') return <LandingPage onNavigate={navigate} />;
+  if (visible === 'login') return (
+    <LoginPage onNavigate={navigate} onLogin={login} busy={busy} notice={session.notice} />
+  );
+  if (visible === 'session-status') return (
+    <div className="min-h-screen bg-atelier-radial flex items-center justify-center p-4">
+      <div className="w-full max-w-sm bg-espresso-card rounded-[28px] p-8 shadow-luxury-overlay text-white space-y-4">
+        <h1 className="font-serif text-2xl font-bold">{session.status === 'checking' ? 'Memeriksa sesi' : 'Sesi belum dapat diverifikasi'}</h1>
+        <p role="status" className="text-sm text-white/75">{session.status === 'checking' ? 'Mohon tunggu...' : session.notice}</p>
+        {session.status === 'error' && <button type="button" onClick={() => refresh()} className="w-full rounded-xl py-3 bg-white text-espresso font-semibold">Coba lagi</button>}
+        <button type="button" onClick={() => navigate('landing-page')} className="text-sm text-terracotta-light hover:underline">Kembali ke website</button>
+      </div>
+    </div>
+  );
+  if (visible === 'change-password') return (
+    <SignUpPage user={session.user} busy={busy} onNavigate={navigate} onChangePassword={handlePassword} onLogout={async () => {
+      await logout(); navigate('login', true);
+    }} />
+  );
+
+  return (
+    <DashboardLayout
+      key={userId}
+      currentPage={page}
+      user={session.user}
+      onNavigate={navigate}
+      onLogout={handleLogout}
+      busy={busy}
+      unreadCount={unreadCount}
+      globalSearch={globalSearch}
+      onGlobalSearchChange={setGlobalSearch}
+      toast={toast}
+      onDismissToast={() => setToast(null)}
+    >
+      {visible === 'forbidden' ? (
+        <div className="rounded-3xl bg-surface-container-lowest border border-outline-variant/25 p-8 space-y-3">
+          <span className="material-symbols-outlined text-primary text-3xl">lock</span>
+          <h1 className="font-serif text-3xl font-bold">Akses dibatasi</h1>
+          <p className="text-sm text-on-surface-variant">Halaman ini hanya tersedia untuk Owner.</p>
+          <button type="button" onClick={() => navigate('dashboard', true)} className="px-5 py-2.5 rounded-xl bg-primary text-white text-sm font-semibold">Kembali ke dashboard</button>
+        </div>
+      ) : <ModulePending page={visible} user={session.user} />}
+    </DashboardLayout>
+  );
+}

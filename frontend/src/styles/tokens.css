@@ -1,0 +1,155 @@
+@import "tailwindcss";
+
+@theme {
+  /* Color Palette - Atelier & Material Design Tokens */
+  --color-on-primary-fixed: #351000;
+  --color-tertiary: #765537;
+  --color-primary-container: #b35d30;
+  --color-tertiary-fixed-dim: #eabe99;
+  --color-on-background: #211b12;
+  --color-on-secondary-fixed-variant: #6f3806;
+  --color-on-secondary-fixed: #301400;
+  --color-on-error: #ffffff;
+  --color-primary-fixed: #ffdbcc;
+  --color-surface-container-highest: #ede0d2;
+  --color-surface-tint: #97471c;
+  --color-on-primary: #ffffff;
+  --color-on-secondary-container: #773e0c;
+  --color-surface-dim: #e5d8ca;
+  --color-surface-container-high: #f3e6d8;
+  --color-surface-container-lowest: #ffffff;
+  --color-secondary-container: #fdac72;
+  --color-secondary-fixed: #ffdcc6;
+  --color-error: #ba1a1a;
+  --color-on-primary-fixed-variant: #793105;
+  --color-outline: #88736a;
+  --color-on-surface-variant: #55433b;
+  --color-inverse-primary: #ffb694;
+  --color-secondary-fixed-dim: #ffb785;
+  --color-primary: #94451a;
+  --color-background: #fff8f3;
+  --color-on-tertiary-fixed-variant: #5f4024;
+  --color-inverse-surface: #362f26;
+  --color-on-error-container: #93000a;
+  --color-on-tertiary: #ffffff;
+  --color-surface: #fff8f3;
+  --color-tertiary-container: #926d4d;
+  --color-surface-container-low: #fff1e3;
+  --color-tertiary-fixed: #ffdcc0;
+  --color-primary-fixed-dim: #ffb694;
+  --color-secondary: #8c4f1d;
+  --color-on-tertiary-container: #fffbff;
+  --color-surface-bright: #fff8f3;
+  --color-on-tertiary-fixed: #2d1601;
+  --color-surface-container: #f9ecde;
+  --color-on-primary-container: #fffbff;
+  --color-surface-variant: #ede0d2;
+  --color-inverse-on-surface: #fcefe0;
+  --color-outline-variant: #dbc1b7;
+  --color-on-secondary: #ffffff;
+  --color-error-container: #ffdad6;
+  --color-on-surface: #211b12;
+
+  /* Auth / Login Luxury Palette */
+  --color-terracotta: #C66B3D;
+  --color-terracotta-light: #DE8555;
+  --color-terracotta-dark: #A65328;
+  --color-espresso: #2B1810;
+  --color-espresso-deep: #1E100A;
+  --color-espresso-card: #24140D;
+  --color-cream: #F7F1EB;
+  --color-cream-soft: #FBF7F2;
+  --color-cream-card: #EFE7DE;
+
+  /* Border Radius */
+  --radius-sm: 0.25rem;
+  --radius-lg: 0.5rem;
+  --radius-xl: 0.75rem;
+  --radius-full: 9999px;
+
+  /* Custom Spacing Tokens */
+  --spacing-space-xs: 0.25rem;
+  --spacing-space-sm: 0.5rem;
+  --spacing-space-md: 1rem;
+  --spacing-space-lg: 1.5rem;
+  --spacing-space-xl: 2.5rem;
+  --spacing-margin: 2rem;
+  --spacing-margin-mobile: 1rem;
+  --spacing-gutter: 1.5rem;
+  --spacing-gutter-mobile: 1rem;
+
+  /* Typography Families */
+  --font-sans: "Plus Jakarta Sans", sans-serif;
+  --font-serif: "Playfair Display", serif;
+  --font-display-lg: "Plus Jakarta Sans", sans-serif;
+  --font-display-lg-mobile: "Plus Jakarta Sans", sans-serif;
+  --font-headline-lg: "Plus Jakarta Sans", sans-serif;
+  --font-headline-lg-mobile: "Plus Jakarta Sans", sans-serif;
+  --font-headline-md: "Plus Jakarta Sans", sans-serif;
+  --font-headline-sm: "Plus Jakarta Sans", sans-serif;
+  --font-body-lg: "Plus Jakarta Sans", sans-serif;
+  --font-body-md: "Plus Jakarta Sans", sans-serif;
+  --font-body-sm: "Plus Jakarta Sans", sans-serif;
+  --font-label-md: "Plus Jakarta Sans", sans-serif;
+  --font-label-sm: "Plus Jakarta Sans", sans-serif;
+
+  /* Custom Font Sizes with line-height, letter-spacing, font-weight */
+  --text-display-lg: 3rem;
+  --text-display-lg--line-height: 3.5rem;
+  --text-display-lg--letter-spacing: -0.025em;
+  --text-display-lg--font-weight: 600;
+
+  --text-display-lg-mobile: 2rem;
+  --text-display-lg-mobile--line-height: 2.5rem;
+  --text-display-lg-mobile--letter-spacing: -0.02em;
+  --text-display-lg-mobile--font-weight: 600;
+
+  --text-headline-lg: 2rem;
+  --text-headline-lg--line-height: 2.5rem;
+  --text-headline-lg--letter-spacing: -0.02em;
+  --text-headline-lg--font-weight: 600;
+
+  --text-headline-lg-mobile: 1.5rem;
+  --text-headline-lg-mobile--line-height: 2rem;
+  --text-headline-lg-mobile--letter-spacing: -0.015em;
+  --text-headline-lg-mobile--font-weight: 600;
+
+  --text-headline-md: 1.5rem;
+  --text-headline-md--line-height: 2rem;
+  --text-headline-md--letter-spacing: -0.015em;
+  --text-headline-md--font-weight: 600;
+
+  --text-headline-sm: 1.25rem;
+  --text-headline-sm--line-height: 1.75rem;
+  --text-headline-sm--letter-spacing: -0.01em;
+  --text-headline-sm--font-weight: 600;
+
+  --text-body-lg: 1.125rem;
+  --text-body-lg--line-height: 1.75rem;
+  --text-body-lg--letter-spacing: -0.005em;
+  --text-body-lg--font-weight: 400;
+
+  --text-body-md: 0.9375rem;
+  --text-body-md--line-height: 1.5rem;
+  --text-body-md--letter-spacing: 0em;
+  --text-body-md--font-weight: 400;
+
+  --text-body-sm: 0.8125rem;
+  --text-body-sm--line-height: 1.25rem;
+  --text-body-sm--letter-spacing: 0.005em;
+  --text-body-sm--font-weight: 400;
+
+  --text-label-md: 0.875rem;
+  --text-label-md--line-height: 1.25rem;
+  --text-label-md--letter-spacing: 0.01em;
+  --text-label-md--font-weight: 500;
+
+  --text-label-sm: 0.75rem;
+  --text-label-sm--line-height: 1rem;
+  --text-label-sm--letter-spacing: 0.04em;
+  --text-label-sm--font-weight: 600;
+
+  /* Custom Luxury Box Shadows */
+  --shadow-luxury-canvas: 0 25px 60px -15px rgba(43, 24, 16, 0.12), 0 10px 20px -5px rgba(43, 24, 16, 0.06);
+  --shadow-luxury-overlay: 0 35px 70px -15px rgba(24, 12, 7, 0.45), 0 15px 30px -10px rgba(0, 0, 0, 0.3);
+}
