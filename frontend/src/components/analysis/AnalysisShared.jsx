@@ -1,7 +1,14 @@
 import React, { useEffect } from "react";
 import { analysisApi } from "../../api/analysis.js";
 import { useResource } from "../../hooks/useResource.js";
-import { card, Button, Kpi, Resource, Status } from "../CoreUI.jsx";
+import {
+  card,
+  Button,
+  Kpi,
+  SummaryStrip,
+  Resource,
+  Status,
+} from "../CoreUI.jsx";
 import {
   SEGMENTS,
   orderedSegments,
@@ -183,10 +190,6 @@ export function Metrics({ metrics }) {
           icon="query_stats"
         />
       </div>
-      <p className="text-xs text-on-surface-variant">
-        Metrik kualitas cluster, bukan akurasi klasifikasi. Tanda — berarti
-        metrik tidak tersedia/tidak dapat dihitung.
-      </p>
     </div>
   );
 }
@@ -200,9 +203,6 @@ export function SegmentDistribution({ rows, total, onSegment }) {
         <h2 className="font-serif text-lg font-bold">
           Distribusi Segmen Pelanggan
         </h2>
-        <p className="text-xs text-on-surface-variant">
-          Kelas bisnis sesuai mapping cluster model K-Means.
-        </p>
       </div>
       <div className="flex flex-col lg:flex-row gap-5 items-center">
         <div className="relative w-[190px] h-[190px] shrink-0">
@@ -289,68 +289,65 @@ export function SegmentDistribution({ rows, total, onSegment }) {
   );
 }
 export function RfmStatistics({ statistics }) {
+  const items = [
+    [
+      "Recency",
+      "Hari sejak transaksi terakhir",
+      statistics?.recency,
+      (v) => metricText(v, 2),
+      "hari",
+      "schedule",
+    ],
+    [
+      "Frequency",
+      "Jumlah kunjungan tercatat",
+      statistics?.frequency,
+      (v) => metricText(v, 2),
+      "kunjungan",
+      "repeat",
+    ],
+    [
+      "Monetary",
+      "Total pengeluaran pelanggan",
+      statistics?.monetary,
+      money,
+      "",
+      "payments",
+    ],
+  ].map(([title, desc, s, fmt, unit, icon]) => ({
+    label: title,
+    value: fmt(s?.average) + (unit ? " " + unit : ""),
+    icon,
+    hint: (
+      <>
+        <p>{desc} · rata-rata</p>
+        <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
+          <span>
+            Min <b>{fmt(s?.min)}</b>
+          </span>
+          <span>
+            Max <b>{fmt(s?.max)}</b>
+          </span>
+        </div>
+        {title === "Frequency" && (
+          <p className="mt-1">
+            Total kunjungan: <b>{formatCount(s?.totalVisits)}</b>
+          </p>
+        )}
+        {title === "Monetary" && (
+          <p className="mt-1">
+            Total: <b>{money(s?.total)}</b>
+          </p>
+        )}
+      </>
+    ),
+  }));
   return (
-    <div className={card + " space-y-4"}>
+    <section className="space-y-3">
       <div>
-        <h2 className="font-serif text-lg font-bold">Statistik RFM</h2>
-        <p className="text-xs text-on-surface-variant">
-          Dihitung dari pelanggan yang memiliki transaksi dalam analysis run
-          ini.
-        </p>
+        <h2 className="text-lg font-bold">Statistik RFM</h2>
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-        {[
-          [
-            "Recency",
-            "Hari sejak transaksi terakhir",
-            statistics?.recency,
-            (v) => metricText(v, 2),
-            "hari",
-          ],
-          [
-            "Frequency",
-            "Jumlah kunjungan tercatat",
-            statistics?.frequency,
-            (v) => metricText(v, 2),
-            "kunjungan",
-          ],
-          [
-            "Monetary",
-            "Total pengeluaran pelanggan",
-            statistics?.monetary,
-            money,
-            "",
-          ],
-        ].map(([title, desc, s, fmt, unit]) => (
-          <div className="rounded-2xl bg-surface-container-low p-4" key={title}>
-            <p className="text-xs font-semibold text-primary">{title}</p>
-            <p className="font-serif text-xl font-bold mt-1 break-words">
-              {fmt(s?.average)} {unit}
-            </p>
-            <p className="text-[11px] text-on-surface-variant">
-              {desc} · rata-rata
-            </p>
-            <div className="mt-3 flex flex-wrap gap-3 text-xs">
-              <span>
-                Min <b>{fmt(s?.min)}</b>
-              </span>
-              <span>
-                Max <b>{fmt(s?.max)}</b>
-              </span>
-            </div>
-            {title === "Frequency" && (
-              <p className="mt-2 text-xs">
-                Total kunjungan: <b>{formatCount(s?.totalVisits)}</b>
-              </p>
-            )}
-            {title === "Monetary" && (
-              <p className="mt-2 text-xs">
-                Total: <b>{money(s?.total)}</b>
-              </p>
-            )}
-          </div>
-        ))}
-      </div>
-    </div>
+      <SummaryStrip items={items} />
+    </section>
   );
 }

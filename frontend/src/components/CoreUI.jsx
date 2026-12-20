@@ -71,36 +71,22 @@ export function Kpi({ label, value, hint, icon }) {
     </div>
   );
 }
+// Keep all summary metrics visually identical to the standalone Dashboard cards.
 export function SummaryStrip({ items }) {
   const columns =
-    items.length <= 2
-      ? "sm:grid-cols-2"
-      : items.length === 3
-        ? "sm:grid-cols-3"
-        : "sm:grid-cols-2 lg:grid-cols-4";
+    items.length === 1
+      ? "grid-cols-1"
+      : items.length === 2
+        ? "grid-cols-1 sm:grid-cols-2"
+        : items.length === 3
+          ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
+          : "grid-cols-1 sm:grid-cols-2 xl:grid-cols-4";
   return (
-    <dl
-      className={
-        card +
-        " !p-0 grid grid-cols-1 " +
-        columns +
-        " divide-y sm:divide-y-0 gap-0"
-      }
-    >
-      {items.map(({ label, value, hint }) => (
-        <div key={label} className="px-4 py-3 min-w-0">
-          <dt className="text-xs font-semibold text-on-surface-variant">
-            {label}
-          </dt>
-          <dd className="text-lg font-bold tabular-nums break-words mt-1">
-            {value}
-          </dd>
-          {hint && (
-            <dd className="text-xs text-on-surface-variant mt-1">{hint}</dd>
-          )}
-        </div>
+    <div className={"grid gap-5 " + columns}>
+      {items.map(({ label, value, hint, icon }) => (
+        <Kpi key={label} label={label} value={value} hint={hint} icon={icon} />
       ))}
-    </dl>
+    </div>
   );
 }
 export function Disclosure({
@@ -137,13 +123,17 @@ export function Status({ value }) {
       processing: "Diproses",
       failed: "Gagal",
     }[value] || value;
-  return (
-    <span
-      className={`inline-block px-2.5 py-1 rounded-full text-[11px] font-bold ${yes ? "bg-emerald-100 text-emerald-800" : "bg-surface-container-high text-on-surface-variant"}`}
-    >
-      {label}
-    </span>
-  );
+return (
+  <span
+    className={`inline-flex items-center justify-center h-fit w-fit shrink-0 whitespace-nowrap px-2.5 py-1 rounded-full text-[11px] font-bold ${
+      yes
+        ? "bg-emerald-100 text-emerald-800"
+        : "bg-surface-container-high text-on-surface-variant"
+    }`}
+  >
+    {label}
+  </span>
+);
 }
 export function Tabs({ value, onChange, options }) {
   return (

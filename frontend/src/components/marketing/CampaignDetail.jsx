@@ -430,21 +430,25 @@ export default function CampaignDetail({
             <SummaryStrip
               items={[
                 {
+                  icon: "groups",
                   label: "Target frozen",
                   value: formatCount(detail.data.targetCount),
                   hint: detail.data.targetFrozen ? "Dikunci" : "Belum dikunci",
                 },
                 {
+                  icon: "science",
                   label: "Pelanggan disimulasikan",
                   value: formatCount(summary.data?.uniqueSimulatedTargets),
                   hint: "Pelanggan unik",
                 },
                 {
+                  icon: "receipt_long",
                   label: "Delivery records",
                   value: formatCount(summary.data?.summary?.total),
                   hint: "Percobaan per channel",
                 },
                 {
+                  icon: "send",
                   label: "Sent",
                   value: summary.data?.summary
                     ? formatCount(

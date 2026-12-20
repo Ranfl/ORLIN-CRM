@@ -7,6 +7,7 @@ import {
   Resource,
   Tabs,
   Dialog,
+  SummaryStrip,
   card,
 } from "../components/CoreUI.jsx";
 import {
@@ -92,29 +93,29 @@ export default function StrategiPromosiPage({
             </p>
           </div>
         </div>
-        {!!runId && context.run?.status === "completed" && (
-          <Resource resource={context.summary}>
-            <div className="flex flex-wrap gap-x-5 gap-y-2 border-t border-outline-variant/20 pt-3 text-sm">
-              {SEGMENTS.map((s) => {
-                const row = distribution?.find((r) => r.code === s.code);
-                return (
-                  <span key={s.code} className="inline-flex gap-2 items-center">
-                    <SegmentBadge code={s.code} />
-                    <b>
-                      {formatCount(row?.total ?? (distribution ? 0 : null))}
-                    </b>
-                    <span className="text-xs text-on-surface-variant">
-                      {percentText(
-                        row?.percentage ?? (distribution ? 0 : null),
-                      )}
-                    </span>
-                  </span>
-                );
-              })}
-            </div>
-          </Resource>
-        )}
       </section>
+      {!!runId && context.run?.status === "completed" && (
+        <Resource resource={context.summary}>
+          <SummaryStrip
+            items={SEGMENTS.map((s) => {
+              const row = distribution?.find((r) => r.code === s.code);
+              return {
+                label: s.label,
+                value: formatCount(row?.total ?? (distribution ? 0 : null)),
+                hint:
+                  percentText(row?.percentage ?? (distribution ? 0 : null)) +
+                  " dari pelanggan pada run ini",
+                icon: {
+                  VVIP: "workspace_premium",
+                  LOYAL: "favorite",
+                  AT_RISK: "warning",
+                  INACTIVE: "person_off",
+                }[s.code],
+              };
+            })}
+          />
+        </Resource>
+      )}
       {user.role === "owner" && !runId && (
         <p className="text-xs text-on-surface-variant">
           Pilih analysis run untuk mengaktifkan Buat campaign.

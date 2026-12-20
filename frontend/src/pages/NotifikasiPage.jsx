@@ -136,11 +136,13 @@ export default function NotifikasiPage({
       <SummaryStrip
         items={[
           {
+            icon: "notifications_unread",
             label: "Belum dibaca",
             value: numberText(unread.data?.unreadCount),
             hint: "Seluruh notifikasi akun ini",
           },
           {
+            icon: "filter_alt",
             label: "Sesuai filter",
             value: numberText(list.data?.pagination?.totalData),
             hint: "Total dari server",

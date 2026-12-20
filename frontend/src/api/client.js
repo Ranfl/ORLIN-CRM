@@ -1,5 +1,5 @@
 // All browser requests go through the application's same-origin REST API.
-// Never store, read, or send a bearer token in client JavaScript.
+// JWT stays in an HttpOnly cookie. The document-only selector is not a standalone credential.
 export class ApiError extends Error {
   constructor(message, { status = 0, code = null, retryAfter = null } = {}) {
     super(message);
@@ -12,6 +12,45 @@ export class ApiError extends Error {
 
 const listeners = new Set();
 let sessionGeneration = 0;
+// No storage, URL, broadcasting or shared worker: a new document has no selector.
+let sessionKey = null;
+export const hasPageSession = () => sessionKey !== null;
+export function acceptPageSession(key, generation) {
+  if (generation !== sessionGeneration) return false;
+  if (typeof key !== "string" || !/^[a-f0-9]{64}$/.test(key))
+    throw new ApiError("Respons sesi tidak sesuai kontrak.");
+  sessionKey = key;
+  advanceSessionGeneration();
+  return true;
+}
+export const getSessionGeneration = () => sessionGeneration;
+export function discardPageSession() {
+  sessionKey = null;
+  advanceSessionGeneration();
+}
+export function releasePageSession() {
+  const key = sessionKey;
+  discardPageSession();
+  // Best-effort only: the browser may terminate a document before delivery.
+  // Server-side expiry remains authoritative; no token is stored to restore login.
+  if (!key) return;
+  try {
+    void fetch("/api/auth/logout", {
+      method: "POST",
+      credentials: "include",
+      cache: "no-store",
+      redirect: "error",
+      keepalive: true,
+      headers: {
+        Accept: "application/json",
+        "X-ORLIN-CSRF": "1",
+        "X-ORLIN-SESSION": key,
+      },
+    }).catch(() => {});
+  } catch {
+    /* document may already be shutting down */
+  }
+}
 export const subscribeSessionEvent = (listener) => {
   listeners.add(listener);
   return () => listeners.delete(listener);
@@ -68,6 +107,9 @@ export async function request(
       redirect: "error",
       headers: {
         Accept: "application/json",
+        ...(sessionKey && credentials !== "omit" && path !== "/api/auth/login"
+          ? { "X-ORLIN-SESSION": sessionKey }
+          : {}),
         ...(!["GET", "HEAD", "OPTIONS"].includes(method.toUpperCase())
           ? { "X-ORLIN-CSRF": "1" }
           : {}),

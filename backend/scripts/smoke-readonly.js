@@ -2,13 +2,14 @@
 const assert=require("node:assert/strict");
 const base="http://localhost:3000";
 const cookie=process.env.ORLIN_SMOKE_COOKIE;
+const sessionKey=process.env.ORLIN_SMOKE_SESSION_KEY;
 const runId=Number(process.env.ORLIN_BASELINE_ID||4);
-if(!cookie||!cookie.includes("=")||/[\r\n]/.test(cookie)){
-  console.error("ORLIN_SMOKE_COOKIE belum diisi. Gunakan Postman atau jalankan smoke checklist manual."); process.exit(1);
+if(!cookie||!cookie.includes("=")||/[\r\n]/.test(cookie)||!sessionKey||!/^[a-f0-9]{64}$/.test(sessionKey)){
+  console.error("ORLIN_SMOKE_COOKIE / ORLIN_SMOKE_SESSION_KEY belum diisi. Gunakan Postman atau jalankan smoke checklist manual."); process.exit(1);
 }
 if(!Number.isSafeInteger(runId)||runId<1)throw Error("Invalid baseline ID");
 async function get(path,status=200){
-  const r=await fetch(base+path,{headers:{Cookie:cookie,Accept:"application/json"},redirect:"error",signal:AbortSignal.timeout(15000)});
+  const r=await fetch(base+path,{headers:{Cookie:cookie,"X-ORLIN-SESSION":sessionKey,Accept:"application/json"},redirect:"error",signal:AbortSignal.timeout(15000)});
   if(r.status!==status)throw Error(path+" expected "+status+", got "+r.status);
   const j=await r.json();assert.equal(j.success,status<400,path+" success flag");console.log("PASS",r.status,path);
   return j.data;

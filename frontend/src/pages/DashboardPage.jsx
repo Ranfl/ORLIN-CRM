@@ -47,9 +47,6 @@ function Trend({ points }) {
           <h2 className="font-serif text-lg font-bold">
             Tren Penjualan & Transaksi
           </h2>
-          <p className="text-xs text-on-surface-variant">
-            12 bulan · dua skala berbeda (Rp dan jumlah transaksi selesai)
-          </p>
         </div>
         <div className="flex flex-wrap gap-1">
           {[
@@ -189,9 +186,9 @@ function Trend({ points }) {
             ))}
           </svg>
           <div className="flex flex-wrap gap-4 text-xs">
-            <span className="text-primary">● Pendapatan (Rp, sumbu kiri)</span>
+            <span className="text-primary">● Pendapatan</span>
             <span className="text-on-surface-variant">
-              ● Transaksi (sumbu kanan)
+              ● Transaksi
             </span>
           </div>
         </div>
@@ -321,7 +318,7 @@ export default function DashboardPage({
                 label="Total Basis Pelanggan"
                 value={numberText(k.totalCustomers)}
                 hint={
-                  numberText(k.activeCustomers) + " aktif · master saat ini"
+                  numberText(k.activeCustomers) + " aktif"
                 }
                 icon="group"
               />
@@ -335,7 +332,6 @@ export default function DashboardPage({
                 label="Pelanggan Baru"
                 value={numberText(k.newCustomersThisWeek)}
                 hint={
-                  "Kunjungan pertama · " +
                   d.periods?.newCustomer?.startDate +
                   " – " +
                   d.referenceDate
@@ -517,9 +513,6 @@ export default function DashboardPage({
                     Transaksi →
                   </button>
                 </div>
-                <p className="text-xs text-on-surface-variant mt-1">
-                  Terbaru, status selesai
-                </p>
                 <Resource
                   resource={recent}
                   empty={!recent.data?.transactions?.length}
@@ -553,9 +546,6 @@ export default function DashboardPage({
                     Detail →
                   </button>
                 </div>
-                <p className="text-xs text-on-surface-variant mt-1">
-                  Status saat ini (tidak mengikuti tanggal referensi)
-                </p>
                 <div className="grid grid-cols-2 gap-2.5 my-4">
                   <div className="bg-surface-container-low rounded-xl p-3.5 text-on-surface">
                     <p className="text-[10px] uppercase font-bold">Aktif</p>

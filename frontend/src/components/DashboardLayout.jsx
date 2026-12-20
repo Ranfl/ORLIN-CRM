@@ -211,7 +211,7 @@ export default function DashboardLayout({
                   ORLINA
                 </div>
                 <div className="text-[11px] font-medium text-on-surface-variant mt-1">
-                  Atelier CRM · Luxury Edition
+                  Customer Relation Management
                 </div>
               </div>
             </button>
@@ -314,16 +314,6 @@ export default function DashboardLayout({
               </span>
             </button>
           </div>
-          <button
-            type="button"
-            onClick={() => handleNavClick("landing-page")}
-            className="w-full px-3 py-1.5 text-[11.5px] font-medium text-on-surface-variant hover:text-primary flex items-center justify-center gap-1.5 rounded-lg hover:bg-surface-container-low transition-colors cursor-pointer"
-          >
-            <span className="material-symbols-outlined text-[15px]">
-              public
-            </span>
-            <span>Lihat Website Publik</span>
-          </button>
         </div>
       </aside>
 
@@ -375,9 +365,6 @@ export default function DashboardLayout({
                     </span>
                   </button>
                 )}
-                <kbd className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md bg-surface-container text-[11px] font-semibold text-on-surface-variant border border-outline-variant/30">
-                  ⌘K
-                </kbd>
               </div>
 
               {searchDropdownOpen && keyword && (

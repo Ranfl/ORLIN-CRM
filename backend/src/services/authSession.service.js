@@ -3,9 +3,9 @@ const { Op } = require("sequelize");
 const AuthSession = require("../models/AuthSession");
 const { generateToken, verifyToken } = require("../utils/jwt");
 
-async function createSession(user, transaction) {
+async function createSession(user, transaction, tabHash) {
   const id = randomUUID();
-  const token = generateToken(user, id);
+  const token = generateToken(user, id, tabHash);
   const { exp } = verifyToken(token);
   const expiresAt = new Date(exp * 1000);
   await AuthSession.create({ id, userId: user.id, expiresAt }, { transaction });
@@ -15,14 +15,14 @@ async function createSession(user, transaction) {
 async function revokeSession(id, userId, transaction) {
   await AuthSession.update(
     { revokedAt: new Date() },
-    { where: { id, userId, revokedAt: null }, transaction }
+    { where: { id, userId, revokedAt: null }, transaction },
   );
 }
 
 async function revokeAllSessions(userId, transaction) {
   await AuthSession.update(
     { revokedAt: new Date() },
-    { where: { userId, revokedAt: null }, transaction }
+    { where: { userId, revokedAt: null }, transaction },
   );
 }
 
@@ -37,4 +37,9 @@ async function pruneExpiredSessions(userId, transaction) {
   });
 }
 
-module.exports = { createSession, revokeSession, revokeAllSessions, pruneExpiredSessions };
+module.exports = {
+  createSession,
+  revokeSession,
+  revokeAllSessions,
+  pruneExpiredSessions,
+};

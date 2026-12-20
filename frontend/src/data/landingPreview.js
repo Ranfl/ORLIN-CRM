@@ -32,21 +32,21 @@ export const GOOGLE_REVIEWS = [
     initials: "DK",
     stars: 5,
     summary:
-      "Pelanggan merasa puas dengan hasil smoothing, kenyamanan ruangan ber-AC, serta pelayanan yang ramah dan cepat.",
+      "Pengalaman smoothing disini, tempatnya nyaman ber AC, pelayanan ramah dan cepat, hasil memuaskan. Terimakasih kak.",
   },
   {
     name: "ika yuni astuti",
     initials: "IY",
     stars: 5,
     summary:
-      "Pelanggan menyukai kenyamanan tempat, keramahan pemilik dan karyawan, serta hasil potong dan pewarnaan rambut.",
+      "Tempat nyaman, owner dan karyawan ramah banget, suka banget hasil potongan dan pewarnaan rambutnya",
   },
   {
-    name: "Intrusive thought",
-    initials: "IT",
+    name: "Effi Murhayati",
+    initials: "EM",
     stars: 5,
     summary:
-      "Pelanggan menikmati beberapa perawatan rambut dan wajah, mengapresiasi keramahan pemilik, dan menilai harga layanan terjangkau.",
+      "Udah terpercaya dari jaman dulu sih, hasil bondingnya selalu suka ga yg kaku dan ga merusak rambut bgt. Pelayanan ramah.",
   },
 ];
 
@@ -59,7 +59,7 @@ export const LANDING_FAQS = [
   },
   {
     num: "02",
-    question: "Dari mana daftar harga diambil?",
+    question: "Apakah Daftar harga layanan di website ini up to date?",
     answer:
       "Daftar ini bersumber langsung dari harga master layanan aktif ORLIN. Konfirmasikan kebutuhan perawatan dan biaya akhir kepada salon.",
   },

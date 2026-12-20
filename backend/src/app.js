@@ -97,7 +97,7 @@ app.use(
 
     methods: ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
 
-    allowedHeaders: ["Content-Type", "Authorization", "X-ORLIN-CSRF"],
+    allowedHeaders: ["Content-Type", "Authorization", "X-ORLIN-CSRF", "X-ORLIN-SESSION"],
 
     optionsSuccessStatus: 204,
   }),

@@ -2,28 +2,33 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {campaignActionGroups,actionPolicy} from '../src/utils/marketingLogic.js';
+// Source assertions allow both compact and Prettier-style formatting.
 const source=p=>readFileSync(new URL('../src/'+p,import.meta.url),'utf8');
 test('RFM owns business aggregates; Analysis Detail owns evaluation and research views',()=>{
  const rfm=source('pages/RfmSegmentasiPage.jsx'),detail=source('pages/AnalysisDetailPage.jsx');
  assert.match(rfm,/<SegmentDistribution\b/);
  assert.match(rfm,/<RfmStatistics\b/);
  assert.doesNotMatch(rfm,/<Metrics\b/);
- assert.match(rfm,/compare&&.*silhouetteScore/);
+ assert.match(rfm,/compare\s*&&\s*\(?\s*<>\s*<Cell>\s*\{\s*metricText\(\s*r\.silhouetteScore\s*,\s*4\s*,?\s*\)/);
  assert.doesNotMatch(detail,/<(?:SegmentDistribution|RfmStatistics)\b/);
  for(const tag of ['Metrics','RunMetadata','CustomerResults','ScatterPlot','ClusterProfiles','ModelInformation','CRMInsight'])assert.match(detail,new RegExp('<'+tag+'\\b'));
- assert.match(detail,/onOpenStrategy\(run\.id,segment==='all'\?null:segment\)/);
+ assert.match(detail,/onOpenStrategy\(\s*run\.id\s*,\s*segment\s*===\s*(['"])all\1\s*\?\s*null\s*:\s*segment\s*,?\s*\)/);
 });
 test('master services and period performance remain accessible via distinct tabs',()=>{
  const page=source('pages/ServicesPage.jsx');
- assert.match(page,/view==='master'/);
- assert.match(page,/view==='performance'/);
+ assert.match(page,/view\s*===\s*(['"])master\1/);
+ assert.match(page,/view\s*===\s*(['"])performance\1/);
  for(const call of ['services','service','saveService','serviceStatus','transactionReport'])assert.match(page,new RegExp('coreApi\\.'+call+'\\('));
  assert.match(page,/top\.map\(/);
 });
 test('transaction charts remain available without blocking primary working list',()=>{
  const page=source('pages/TransaksiPage.jsx');
- assert.ok(page.indexOf('<Table headers={[\'Kode / Sumber\'')<page.indexOf('<Disclosure title="Ringkasan transaksi & grafik"'));
- assert.match(page,/<PeriodCharts overview=/);
+ const listIndex=page.search(/<Table\b\s+headers\s*=\s*\{\s*\[\s*(['"])Kode \/ Sumber\1/);
+ const chartIndex=page.search(/<Disclosure\b\s+title\s*=\s*(['"])Ringkasan transaksi & grafik\1/);
+ assert.ok(listIndex>=0,'Primary transaction table is missing');
+ assert.ok(chartIndex>=0,'Transaction charts disclosure is missing');
+ assert.ok(listIndex<chartIndex,'Primary transaction table must precede charts');
+ assert.match(page,/<PeriodCharts\b\s+overview\s*=/);
  for(const call of ['transactions','saveTransaction','cancelTransaction','history','transactionReport','overview'])assert.match(page,new RegExp('coreApi\\.'+call+'\\('));
 });
 test('mode action groups partition all applicable operations, never duplicate or enable blocked actions',()=>{
@@ -54,12 +59,12 @@ test('live/test staging still gated by actionPolicy; Staff has no enabled action
 test('AI session management and technical context retained',()=>{
  const page=source('pages/AiAdvisorPage.jsx');
  for(const call of ['list','detail','messages','create','ask','rename','remove'])assert.match(page,new RegExp('api\\.'+call+'\\('));
- assert.match(page,/<details[^>]*><summary[^>]*>Konteks & model jawaban terakhir/);
+ assert.match(page,/<details\b[^>]*>\s*<summary\b[^>]*>\s*Konteks\s+&\s+model\s+jawaban\s+terakhir\s*<\/summary>/);
  assert.match(page,/context\.usage\?\.totalTokens/);
 });
 test('notifications keep weekly generation, read actions and linked references',()=>{
  const page=source('pages/NotifikasiPage.jsx');
  for(const call of ['list','unread','read','readAll','weekly'])assert.match(page,new RegExp('api\\.'+call+'\\('));
- assert.match(page,/onOpenReference\(ref\)/);
- assert.match(page,/weekPeriod\(weekStart\)/);
+ assert.match(page,/onOpenReference\(\s*ref\s*,?\s*\)/);
+ assert.match(page,/weekPeriod\(\s*weekStart\s*,?\s*\)/);
 });

@@ -171,8 +171,7 @@ function CustomerResults({ run, segment, setSegment, onShowToast }) {
             Dataset Hasil RFM & Clustering
           </h2>
           <p className="text-xs text-on-surface-variant">
-            Run #{run.id} · {run.referenceDate} · urutan Monetary tertinggi
-            sesuai backend.
+            Run #{run.id} · {run.referenceDate}
           </p>
         </div>
         <div className="flex gap-2">
@@ -289,11 +288,6 @@ function CustomerResults({ run, segment, setSegment, onShowToast }) {
         </select>
       </div>
       <Pagination p={p} page={page} onChange={setPage} />
-      <p className="text-xs text-on-surface-variant">
-        CSV memuat seluruh pelanggan sesuai filter, bukan hanya halaman yang
-        terlihat. Kontak WA/email tidak disertakan dalam ekspor hasil penelitian
-        ini.
-      </p>
       {customerId != null && (
         <CustomerResult
           key={customerId}

@@ -185,10 +185,19 @@ export default function ServicesPage({
       <Resource resource={all}>
         <SummaryStrip
           items={[
-            { label: "Total layanan", value: numberText(master.length) },
-            { label: "Aktif", value: numberText(counts) },
-            { label: "Nonaktif", value: numberText(master.length - counts) },
             {
+              icon: "spa",
+              label: "Total layanan",
+              value: numberText(master.length),
+            },
+            { icon: "check_circle", label: "Aktif", value: numberText(counts) },
+            {
+              icon: "block",
+              label: "Nonaktif",
+              value: numberText(master.length - counts),
+            },
+            {
+              icon: "trending_up",
               label: "Terlaris pada periode",
               value:
                 performance.status === "ready"
@@ -373,9 +382,6 @@ export default function ServicesPage({
               })}
             </Table>
           </Resource>
-          <p className="text-xs text-on-surface-variant">
-            Layanan aktif dan harga master ditampilkan otomatis di landing page.
-          </p>
         </div>
       )}
       {modal && (

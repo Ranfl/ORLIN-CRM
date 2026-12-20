@@ -9,7 +9,8 @@ import {
 import { useResource } from "../hooks/useResource.js";
 import {
   Header,
-  Kpi,
+  SummaryStrip,
+  IconAction,
   Tabs,
   Search,
   Status,
@@ -269,8 +270,8 @@ export default function ManajemenUserPage({ user, onShowToast }) {
   return (
     <div className="space-y-6">
       <Header
-        title="Manajemen User & Hak Akses"
-        description="Kelola akun internal, akses staff, dan keamanan akun ORLIN."
+        title="Manajemen User"
+        description="Kelola akun internal dan akses staff."
       >
         <Button
           icon="refresh"
@@ -288,16 +289,22 @@ export default function ManajemenUserPage({ user, onShowToast }) {
           Tambah Staff
         </Button>
       </Header>
-      <div className="grid grid-cols-2 xl:grid-cols-4 gap-3 sm:gap-4">
-        <Kpi label="Total akun" value={metric(stats.total)} icon="group" />
-        <Kpi label="Aktif" value={metric(stats.active)} icon="verified_user" />
-        <Kpi
-          label="Nonaktif"
-          value={metric(stats.inactive)}
-          icon="person_off"
-        />
-        <Kpi label="Total staff" value={metric(stats.staff)} icon="badge" />
-      </div>
+      <SummaryStrip
+        items={[
+          { icon: "groups", label: "Total akun", value: metric(stats.total) },
+          {
+            icon: "verified_user",
+            label: "Aktif",
+            value: metric(stats.active),
+          },
+          {
+            icon: "person_off",
+            label: "Nonaktif",
+            value: metric(stats.inactive),
+          },
+          { icon: "badge", label: "Total staff", value: metric(stats.staff) },
+        ]}
+      />
       <section className={card + " min-w-0 space-y-4"}>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Tabs
@@ -307,7 +314,7 @@ export default function ManajemenUserPage({ user, onShowToast }) {
               setPage(1);
             }}
             options={[
-              ["all", "Semua User"],
+              ["all", "Semua akun"],
               ["owner", "Owner"],
               ["staff", "Staff"],
             ]}
@@ -352,11 +359,14 @@ export default function ManajemenUserPage({ user, onShowToast }) {
             ]}
           >
             {rows.map((u) => (
-              <tr key={String(u.id)}>
+              <tr
+                key={String(u.id)}
+                className="hover:bg-surface-container-low/40"
+              >
                 <Cell>
                   <div className="flex items-center gap-3 min-w-[180px]">
                     <div
-                      className="w-9 h-9 rounded-full bg-primary-fixed text-primary font-bold flex items-center justify-center shrink-0"
+                      className="w-9 h-9 rounded-full bg-gradient-to-br from-primary to-primary-container text-white font-bold flex items-center justify-center shrink-0"
                       aria-hidden="true"
                     >
                       {initials(u.name)}
@@ -375,7 +385,7 @@ export default function ManajemenUserPage({ user, onShowToast }) {
                   </div>
                 </Cell>
                 <Cell>
-                  <span className="rounded-full bg-surface-container-high px-2.5 py-1 font-semibold">
+                  <span className="font-medium">
                     {u.role === "owner" ? "Owner" : "Staff"}
                   </span>
                 </Cell>
@@ -388,7 +398,9 @@ export default function ManajemenUserPage({ user, onShowToast }) {
                       Wajib ganti password
                     </span>
                   ) : (
-                    "Password telah diatur"
+                    <span className="text-on-surface-variant">
+                      Password telah diatur
+                    </span>
                   )}
                 </Cell>
                 <Cell className="whitespace-nowrap">
@@ -396,19 +408,26 @@ export default function ManajemenUserPage({ user, onShowToast }) {
                 </Cell>
                 <Cell>
                   {u.role === "staff" ? (
-                    <div className="flex flex-wrap gap-1.5 min-w-[190px]">
-                      <Button icon="edit" onClick={() => open("edit", u)}>
-                        Edit
-                      </Button>
-                      <Button icon="key" onClick={() => open("reset", u)}>
-                        Reset
-                      </Button>
-                      <Button
-                        icon={u.isActive ? "person_off" : "person_check"}
+                    <div className="flex whitespace-nowrap">
+                      <IconAction
+                        icon="edit"
+                        title="Edit akun staff"
+                        onClick={() => open("edit", u)}
+                      />
+                      <IconAction
+                        icon="key"
+                        title="Reset password staff"
+                        onClick={() => open("reset", u)}
+                      />
+                      <IconAction
+                        icon={u.isActive ? "person_off" : "person_add"}
+                        title={
+                          u.isActive
+                            ? "Nonaktifkan akun staff"
+                            : "Aktifkan kembali akun staff"
+                        }
                         onClick={() => open("status", u)}
-                      >
-                        {u.isActive ? "Nonaktifkan" : "Aktifkan"}
-                      </Button>
+                      />
                     </div>
                   ) : (
                     <span className="text-on-surface-variant">

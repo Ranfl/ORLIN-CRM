@@ -517,8 +517,7 @@ export default function LandingPage({ onNavigate }) {
                 Tentang ORLIN Salon Banjarnegara
               </h2>
               <p className="text-sm sm:text-base text-on-surface-variant mt-3">
-                Temukan informasi dan suasana perawatan salon. Foto di bawah
-                merupakan ilustrasi, bukan dokumentasi fasilitas aktual.
+                Temukan informasi dan suasana perawatan salon.
               </p>
             </div>
 
@@ -823,7 +822,7 @@ export default function LandingPage({ onNavigate }) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div>
             <div className="font-serif text-xl font-bold tracking-wider text-on-surface">
-              ORLINA ATELIER
+              ORLINA
             </div>
             <p className="text-xs text-on-surface-variant mt-1">
               {SALON.address}

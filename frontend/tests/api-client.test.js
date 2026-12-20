@@ -1,10 +1,15 @@
-import test from "node:test";
+import test, { beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import {
   request,
   ApiError,
   subscribeSessionEvent,
   advanceSessionGeneration,
+  discardPageSession,
+  acceptPageSession,
+  getSessionGeneration,
+  hasPageSession,
+  releasePageSession,
 } from "../src/api/client.js";
 import { authApi } from "../src/api/auth.js";
 const json = (status, body) =>
@@ -12,6 +17,8 @@ const json = (status, body) =>
     status,
     headers: { "Content-Type": "application/json" },
   });
+beforeEach(() => discardPageSession());
+const testKey = "a".repeat(64);
 const account = {
   id: "1",
   name: "Test Owner",
@@ -45,7 +52,10 @@ test("authentication payload follows hardened backend and extracts user", async 
       username: "owner",
       password: "old",
     });
-    return json(200, { success: true, data: { user: account } });
+    return json(200, {
+      success: true,
+      data: { user: account, sessionKey: testKey },
+    });
   });
   assert.deepEqual(await authApi.login(" owner ", "old"), account);
 });
@@ -212,4 +222,75 @@ test("all unsafe methods carry the backend CSRF header; safe methods omit it", a
     ["DELETE", "1"],
     ["post", "1"],
   ]);
+});
+
+test("selector requires login; omitted on public catalog and login; new document has no selector", async (t) => {
+  const seen = [];
+  t.mock.method(globalThis, "fetch", async (url, opts) => {
+    seen.push([
+      url,
+      opts.headers["X-ORLIN-SESSION"],
+      opts.headers.Authorization,
+    ]);
+    return json(200, {
+      success: true,
+      data: { user: account, sessionKey: testKey },
+    });
+  });
+  assert.equal(hasPageSession(), false);
+  await authApi.login("owner", "password");
+  assert.equal(hasPageSession(), true);
+  await authApi.me();
+  await request("/api/public/services", { credentials: "omit" });
+  const freshDocument = await import("../src/api/client.js?new-document");
+  await freshDocument.request("/api/auth/me");
+  assert.deepEqual(seen, [
+    ["/api/auth/login", undefined, undefined],
+    ["/api/auth/me", testKey, undefined],
+    ["/api/public/services", undefined, undefined],
+    ["/api/auth/me", undefined, undefined],
+  ]);
+});
+test("pagehide only releases current selector and sends best-effort logout", async (t) => {
+  const calls = [];
+  t.mock.method(globalThis, "fetch", async (url, opts) => {
+    calls.push([url, opts.headers["X-ORLIN-SESSION"], opts.keepalive]);
+    return json(200, { success: true });
+  });
+  acceptPageSession(testKey, getSessionGeneration());
+  releasePageSession();
+  assert.equal(hasPageSession(), false);
+  await request("/api/auth/me");
+  assert.deepEqual(calls, [
+    ["/api/auth/logout", testKey, true],
+    ["/api/auth/me", undefined, undefined],
+  ]);
+});
+test("login response from abandoned document cannot restore access", async (t) => {
+  let resolve;
+  t.mock.method(
+    globalThis,
+    "fetch",
+    () =>
+      new Promise((r) => {
+        resolve = r;
+      }),
+  );
+  const pending = authApi.login("owner", "password");
+  releasePageSession();
+  resolve(
+    json(200, { success: true, data: { user: account, sessionKey: testKey } }),
+  );
+  await assert.rejects(pending, /Login dibatalkan/);
+  assert.equal(hasPageSession(), false);
+});
+test("reject invalid session selector without falling back to cookies", async (t) => {
+  t.mock.method(globalThis, "fetch", async () =>
+    json(200, {
+      success: true,
+      data: { user: account, sessionKey: "invalid" },
+    }),
+  );
+  await assert.rejects(authApi.login("owner", "password"), /Respons sesi/);
+  assert.equal(hasPageSession(), false);
 });

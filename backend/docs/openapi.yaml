@@ -2,19 +2,19 @@ openapi: 3.0.3
 info:
   title: ORLIN CRM API
   version: 1.1.0
-  description: Kontrak backend Step 10–12; contoh sintetis, bukan hasil request aktual. Cookie HttpOnly (nama default
-    orlin_token); wajib login. Password awal staff wajib diganti. WA/email tidak aktif; simulation tidak mengirim
+  description: Kontrak backend Step 10–12; contoh sintetis, bukan hasil request aktual. Cookie HttpOnly per halaman dan header X-ORLIN-SESSION; wajib login. Password awal staff wajib diganti. WA/email tidak aktif; simulation tidak mengirim
     pesan. Buka dokumentasi offline untuk review tanpa akses database.
 servers:
 - url: /
 security:
-- cookieAuth: []
+- tabSession: []
 components:
   securitySchemes:
-    cookieAuth:
+    tabSession:
       type: apiKey
-      name: orlin_token
-      in: cookie
+      in: header
+      name: X-ORLIN-SESSION
+      description: Paste data.sessionKey from login. The corresponding HttpOnly cookie must also be present.
 paths:
   /api/public/services:
     get:
@@ -11698,6 +11698,10 @@ paths:
                   data:
                     type: object
                     properties:
+                      sessionKey:
+                        type: string
+                        pattern: "^[a-f0-9]{64}$"
+                        description: Secret selector for X-ORLIN-SESSION; never persist in browser storage.
                       user:
                         type: object
                         properties:
@@ -11723,10 +11727,11 @@ paths:
                 success: true
                 message: Login berhasil
                 data:
+                  sessionKey: "0000000000000000000000000000000000000000000000000000000000000000"
                   user: *id029
           headers:
             Set-Cookie:
-              description: HttpOnly session cookie; default orlin_token
+              description: HttpOnly session cookie khusus sesi dengan path /api.
               schema:
                 type: string
         '400':

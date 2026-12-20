@@ -21,8 +21,8 @@ const sessionTtlSeconds = parseSessionLifetime(
   process.env.JWT_EXPIRES_IN || "8h",
 );
 
-const generateToken = (user, sessionId) =>
-  jwt.sign({ id: String(user.id) }, secret, {
+const generateToken = (user, sessionId, tabHash) =>
+  jwt.sign({ id: String(user.id), tab: tabHash }, secret, {
     algorithm: "HS256",
     issuer: "orlin-crm",
     audience: "orlin-crm-web",

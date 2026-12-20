@@ -132,11 +132,13 @@ export default function CampaignPage({
       <SummaryStrip
         items={[
           {
+            icon: "campaign",
             label: "Sesuai filter",
             value: formatCount(list.data?.pagination?.totalData),
             hint: "Total dari server",
           },
           {
+            icon: "edit_note",
             label: "Draft",
             value: list.data
               ? formatCount(rows.filter((c) => c.status === "draft").length)
@@ -144,6 +146,7 @@ export default function CampaignPage({
             hint: "Halaman ini",
           },
           {
+            icon: "schedule",
             label: "Terjadwal / aktif",
             value: list.data
               ? formatCount(
@@ -154,6 +157,7 @@ export default function CampaignPage({
             hint: "Halaman ini",
           },
           {
+            icon: "task_alt",
             label: "Selesai",
             value: list.data
               ? formatCount(rows.filter((c) => c.status === "completed").length)
@@ -169,6 +173,20 @@ export default function CampaignPage({
             onChange={(v) => filter(setSearch, v)}
             placeholder="Cari kode atau nama campaign"
           />
+          <div className="flex justify-between items-center">
+            <Button
+              onClick={() => {
+                setSearch("");
+                setStatus("all");
+                setMode("all");
+                setStart("");
+                setEnd("");
+                setPage(1);
+              }}
+            >
+              Reset filter
+            </Button>
+          </div>
         </div>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
           <Field label="Status">
@@ -216,24 +234,7 @@ export default function CampaignPage({
             />
           </Field>
         </div>
-        <div className="flex justify-between items-center">
-          <p className="text-xs text-on-surface-variant">
-            Filter periode mencakup campaign yang beririsan dengan tanggal
-            pilihan.
-          </p>
-          <Button
-            onClick={() => {
-              setSearch("");
-              setStatus("all");
-              setMode("all");
-              setStart("");
-              setEnd("");
-              setPage(1);
-            }}
-          >
-            Reset filter
-          </Button>
-        </div>
+
         <ErrorNote error={error} />
         {!error && (
           <Resource

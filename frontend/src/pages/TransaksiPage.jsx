@@ -20,7 +20,7 @@ import {
   IconAction,
   Header,
   Disclosure,
-  Kpi,
+  SummaryStrip,
   Status,
   Tabs,
   Search,
@@ -304,11 +304,6 @@ function TransactionDetail({ tx }) {
         </div>
         <Status value={tx.status} />
       </div>
-      {tx.source === "historical_import" && (
-        <p className="rounded-xl p-3 bg-surface-container-low text-xs">
-          Transaksi historis dikunci untuk menjaga integritas penelitian.
-        </p>
-      )}
       {tx.status === "cancelled" && (
         <div className="rounded-xl bg-surface-container-low p-3 text-xs">
           <b>Alasan pembatalan:</b> {tx.cancellationReason || "—"}
@@ -418,9 +413,52 @@ const txColumns = [
   ["Source", (r) => r.source],
   ["Revision", (r) => r.revision],
 ];
+function TransactionSummary({ overview }) {
+  return (
+    <Resource resource={overview}>
+      {overview.data?.overview &&
+        (() => {
+          const o = overview.data.overview,
+            period = overview.data.period;
+          const dates =
+            (period?.startDate || "—") + " – " + (period?.endDate || "—");
+          return (
+            <div className="space-y-2">
+              <SummaryStrip
+                items={[
+                  {
+                    label: "Omzet transaksi selesai",
+                    value: money(o.totalRevenueExact ?? o.totalRevenue),
+                    icon: "payments",
+                  },
+                  {
+                    label: "Volume transaksi selesai",
+                    value: numberText(o.totalTransactions),
+                    icon: "receipt_long",
+                  },
+                  {
+                    label: "Pelanggan unik periode",
+                    value: numberText(o.uniqueCustomers),
+                    icon: "groups",
+                  },
+                  {
+                    label: "Rata-rata transaksi",
+                    value: money(o.averageTransactionValue),
+                    icon: "analytics",
+                  },
+                ]}
+              />
+              <p className="text-xs text-on-surface-variant">
+                Ringkasan: transaksi selesai · {dates}
+              </p>
+            </div>
+          );
+        })()}
+    </Resource>
+  );
+}
 function PeriodCharts({ overview, report }) {
   const o = overview.data?.overview,
-    period = overview.data?.period,
     trend = report.data?.monthlyTrend || [],
     services = report.data?.topServices || [];
   const max = Math.max(1, ...trend.map((t) => t.totalTransactions));
@@ -442,16 +480,7 @@ function PeriodCharts({ overview, report }) {
   return (
     <div className="grid grid-cols-1 xl:grid-cols-12 gap-6">
       <div className={card + " xl:col-span-5"}>
-        <Resource resource={overview}>
-          <p className="text-xs font-semibold">Volume transaksi selesai</p>
-          <h2 className="font-serif font-bold text-3xl">
-            {numberText(o?.totalTransactions)}
-          </h2>
-          <p className="text-xs text-on-surface-variant">
-            {period?.startDate} – {period?.endDate} ·{" "}
-            {numberText(o?.uniqueCustomers)} pelanggan unik
-          </p>
-        </Resource>
+        <h2 className="text-base font-bold">Tren volume transaksi selesai</h2>
         <Resource resource={report}>
           <div className="flex gap-2 items-end min-h-36 mt-5 overflow-x-auto">
             {trend.slice(-12).map((t) => (
@@ -479,75 +508,69 @@ function PeriodCharts({ overview, report }) {
         </Resource>
       </div>
       <div className={card + " xl:col-span-7"}>
+        <h2 className="text-base font-bold">Proporsi omzet layanan</h2>
         <Resource resource={overview}>
-          <p className="text-xs font-semibold">Omzet transaksi selesai</p>
-          <h2 className="font-serif font-bold text-3xl">
-            {money(o?.totalRevenueExact ?? o?.totalRevenue)}
-          </h2>
-          <p className="text-xs">
-            Rata-rata transaksi {money(o?.averageTransactionValue)}
-          </p>
-        </Resource>
-        <Resource resource={report}>
-          <div className="flex flex-col sm:flex-row items-center gap-5 mt-5">
-            <svg
-              viewBox="0 0 120 120"
-              className="w-36 h-36 shrink-0"
-              role="img"
-              aria-label="Proporsi omzet layanan"
-            >
-              <circle
-                cx="60"
-                cy="60"
-                r="42"
-                stroke="#f3e6d8"
-                strokeWidth="16"
-                fill="none"
-              />
-              {top.map((s, i) => {
-                const pct =
-                  revenue > 0 ? Math.min(100, (s.value / revenue) * 100) : 0;
-                const start = offset;
-                offset += pct;
-                return (
-                  <circle
-                    key={s.name}
-                    cx="60"
-                    cy="60"
-                    r="42"
-                    pathLength="100"
-                    stroke={palette[i]}
-                    strokeWidth="16"
-                    fill="none"
-                    strokeDasharray={pct + " " + (100 - pct)}
-                    strokeDashoffset={-start}
-                    transform="rotate(-90 60 60)"
-                  />
-                );
-              })}
-            </svg>
-            <div className="flex-1 w-full space-y-2">
-              {top.length ? (
-                top.map((s, i) => (
-                  <div
-                    key={s.name}
-                    className="flex justify-between gap-2 text-xs"
-                  >
-                    <span className="flex items-center gap-2">
-                      <span
-                        className="w-3 h-3 rounded-full shrink-0"
-                        style={{ background: palette[i] }}
-                      />
-                      {s.name}
-                    </span>
-                    <b>{money(s.value)}</b>
-                  </div>
-                ))
-              ) : (
-                <p className="text-xs">Tidak ada omzet pada periode ini.</p>
-              )}
+          <Resource resource={report}>
+            <div className="flex flex-col sm:flex-row items-center gap-5 mt-5">
+              <svg
+                viewBox="0 0 120 120"
+                className="w-36 h-36 shrink-0"
+                role="img"
+                aria-label="Proporsi omzet layanan"
+              >
+                <circle
+                  cx="60"
+                  cy="60"
+                  r="42"
+                  stroke="#f3e6d8"
+                  strokeWidth="16"
+                  fill="none"
+                />
+                {top.map((s, i) => {
+                  const pct =
+                    revenue > 0 ? Math.min(100, (s.value / revenue) * 100) : 0;
+                  const start = offset;
+                  offset += pct;
+                  return (
+                    <circle
+                      key={s.name}
+                      cx="60"
+                      cy="60"
+                      r="42"
+                      pathLength="100"
+                      stroke={palette[i]}
+                      strokeWidth="16"
+                      fill="none"
+                      strokeDasharray={pct + " " + (100 - pct)}
+                      strokeDashoffset={-start}
+                      transform="rotate(-90 60 60)"
+                    />
+                  );
+                })}
+              </svg>
+              <div className="flex-1 w-full space-y-2">
+                {top.length ? (
+                  top.map((s, i) => (
+                    <div
+                      key={s.name}
+                      className="flex justify-between gap-2 text-xs"
+                    >
+                      <span className="flex items-center gap-2">
+                        <span
+                          className="w-3 h-3 rounded-full shrink-0"
+                          style={{ background: palette[i] }}
+                        />
+                        {s.name}
+                      </span>
+                      <b>{money(s.value)}</b>
+                    </div>
+                  ))
+                ) : (
+                  <p className="text-xs">Tidak ada omzet pada periode ini.</p>
+                )}
+              </div>
             </div>
-          </div>
+          </Resource>
         </Resource>
       </div>
     </div>
@@ -696,6 +719,7 @@ export default function TransaksiPage({
         </Button>
       </Header>
       <ErrorNote error={exporting.error} />
+      {reportValid && <TransactionSummary overview={overview} />}
       <div className={card + " space-y-4"}>
         <div className="flex flex-wrap gap-3 justify-between">
           <Tabs
@@ -881,12 +905,6 @@ export default function TransaksiPage({
         <Pagination p={p} page={page} onChange={setPage} />
       </div>
       <Disclosure title="Ringkasan transaksi & grafik">
-        <p className="text-xs text-on-surface-variant">
-          Grafik: transaksi selesai, semua sumber, periode{" "}
-          {overview.data?.period?.startDate || rq.startDate || "awal data"} –{" "}
-          {overview.data?.period?.endDate || rq.endDate || "akhir data"}. Filter
-          pencarian/status/sumber/pelanggan hanya berlaku untuk tabel.
-        </p>
         {reportValid ? (
           <PeriodCharts overview={overview} report={report} />
         ) : (

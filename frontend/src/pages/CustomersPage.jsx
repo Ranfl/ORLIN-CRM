@@ -341,11 +341,17 @@ export default function CustomersPage({
         <SummaryStrip
           items={[
             {
+              icon: "groups",
               label: "Total pelanggan",
               value: numberText(kpi?.totalCustomers),
             },
-            { label: "Aktif", value: numberText(kpi?.activeCustomers) },
             {
+              icon: "person_check",
+              label: "Aktif",
+              value: numberText(kpi?.activeCustomers),
+            },
+            {
+              icon: "person_off",
               label: "Nonaktif",
               value: kpi
                 ? numberText(kpi.totalCustomers - kpi.activeCustomers)
@@ -353,6 +359,7 @@ export default function CustomersPage({
               hint: "Status administratif",
             },
             {
+              icon: "person_add",
               label: "Baru (7 hari)",
               value: numberText(kpi?.newCustomersThisWeek),
               hint: "Kunjungan pertama",

@@ -3,7 +3,14 @@ const { Op } = require("sequelize");
 const sequelize = require("../config/database");
 const User = require("../models/User");
 const AuthSession = require("../models/AuthSession");
-const { setAuthCookie, clearAuthCookie } = require("../utils/authCookie");
+const {
+  setAuthCookie,
+  clearAuthCookie,
+  createSessionKey,
+  sessionKeyHash,
+  countTabCookies,
+  MAX_TAB_COOKIES,
+} = require("../utils/authCookie");
 const {
   createSession,
   revokeSession,
@@ -57,9 +64,18 @@ const login = async (req, res, next) => {
       )
         return null;
 
+      // Browser cookie headers have finite capacity. Never evict another active tab.
+      if (countTabCookies(req) >= MAX_TAB_COOKIES) {
+        throw httpError(
+          429,
+          "Terlalu banyak sesi pada browser ini. Logout dari tab lain, atau hapus cookie situs jika semua tab sudah ditutup.",
+        );
+      }
+      const sessionKey = createSessionKey();
+      const tabHash = sessionKeyHash(sessionKey);
       await pruneExpiredSessions(user.id, transaction);
-      const session = await createSession(user, transaction);
-      return { user: publicUser(user), ...session };
+      const session = await createSession(user, transaction, tabHash);
+      return { user: publicUser(user), sessionKey, tabHash, ...session };
     });
 
     if (!result) {
@@ -69,11 +85,11 @@ const login = async (req, res, next) => {
       });
     }
 
-    setAuthCookie(res, result.token, result.expiresAt);
+    setAuthCookie(res, result.tabHash, result.token, result.expiresAt);
     return res.status(200).json({
       success: true,
       message: "Login berhasil",
-      data: { user: result.user },
+      data: { user: result.user, sessionKey: result.sessionKey },
     });
   } catch (error) {
     return next(error);
@@ -89,7 +105,7 @@ const me = (req, res) =>
 const logout = async (req, res, next) => {
   try {
     await revokeSession(req.authSessionId, req.user.id);
-    clearAuthCookie(res);
+    clearAuthCookie(res, req.authTabHash);
     return res.status(200).json({ success: true, message: "Logout berhasil" });
   } catch (error) {
     return next(error);
@@ -152,7 +168,7 @@ const changePassword = async (req, res, next) => {
       await revokeAllSessions(user.id, transaction);
     });
 
-    clearAuthCookie(res);
+    clearAuthCookie(res, req.authTabHash);
     return res.status(200).json({
       success: true,
       message: "Password berhasil diganti. Silakan login kembali.",

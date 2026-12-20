@@ -37,6 +37,12 @@ const defaultFilters = () => ({
   analysisRunId: "",
 });
 const printCSS = `
+/* Keep the two-column overview/metadata tables aligned across report sections. */
+@media screen {
+ .report-print .report-table-metrics table {table-layout:fixed}
+ .report-print .report-table-metrics th:first-child {width:62%}
+}
+
 @media print {
  @page {size: A4 landscape;margin: 12mm}
  body:has(.report-print) {background:white!important;color:#222!important}
@@ -46,7 +52,7 @@ const printCSS = `
  body:has(.report-print) header, .report-no-print {display:none!important}
  body:has(.report-print) main {padding:0!important;max-width:none!important;width:100%!important}
  .report-print {color:#222!important;overflow:visible!important;font-size:10pt}
- .report-print .report-table,.report-print .report-expand {overflow:visible!important;max-height:none!important}
+ .report-print .report-table,.report-print .report-table > div,.report-print .report-expand {overflow:visible!important;max-height:none!important}
  .report-print table{width:100%!important;min-width:0!important;table-layout:auto}
  .report-print td,.report-print th{padding:4px!important;font-size:8pt;overflow-wrap:anywhere}
  .report-print thead{display:table-header-group}

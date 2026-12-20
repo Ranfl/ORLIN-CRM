@@ -2,7 +2,7 @@ const { Op } = require("sequelize");
 const User = require("../models/User");
 const AuthSession = require("../models/AuthSession");
 const { verifyToken } = require("../utils/jwt");
-const { cookieName } = require("../utils/authCookie");
+const { readTabSession, clearAuthCookie } = require("../utils/authCookie");
 const { publicFields } = require("../utils/account");
 
 const unauthorized = (res) =>
@@ -14,19 +14,23 @@ const unauthorized = (res) =>
 const buildAuthenticate =
   (allowPasswordChange = false) =>
   async (req, res, next) => {
-    const token = req.cookies?.[cookieName];
-    if (!token) return unauthorized(res);
+    const selected = readTabSession(req);
+    if (!selected) return unauthorized(res);
+    const invalid = () => {
+      clearAuthCookie(res, selected.hash);
+      return unauthorized(res);
+    };
 
     let decoded;
     try {
-      decoded = verifyToken(token);
+      decoded = verifyToken(selected.token);
     } catch (error) {
       if (
         ["JsonWebTokenError", "TokenExpiredError", "NotBeforeError"].includes(
           error.name,
         )
       ) {
-        return unauthorized(res);
+        return invalid();
       }
       return next(error);
     }
@@ -34,6 +38,7 @@ const buildAuthenticate =
     if (
       !decoded ||
       typeof decoded !== "object" ||
+      decoded.tab !== selected.hash ||
       !Number.isInteger(decoded.exp) ||
       typeof decoded.id !== "string" ||
       !/^[1-9]\d{0,19}$/.test(decoded.id) ||
@@ -43,7 +48,7 @@ const buildAuthenticate =
         decoded.jti,
       )
     )
-      return unauthorized(res);
+      return invalid();
 
     try {
       const session = await AuthSession.findOne({
@@ -54,13 +59,13 @@ const buildAuthenticate =
           expiresAt: { [Op.gt]: new Date() },
         },
       });
-      if (!session) return unauthorized(res);
+      if (!session) return invalid();
 
       const user = await User.findByPk(decoded.id, {
         attributes: publicFields,
       });
       if (!user || !user.isActive || !["owner", "staff"].includes(user.role)) {
-        return unauthorized(res);
+        return invalid();
       }
 
       if (user.mustChangePassword && !allowPasswordChange) {
@@ -73,6 +78,7 @@ const buildAuthenticate =
 
       req.user = user;
       req.authSessionId = session.id;
+      req.authTabHash = selected.hash;
       return next();
     } catch (error) {
       return next(error);

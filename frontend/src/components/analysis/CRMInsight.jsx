@@ -62,10 +62,6 @@ export default function CRMInsight({
             <h2 className="font-serif text-xl font-bold">
               CRM Insights · Run #{run.id}
             </h2>
-            <p className="text-xs text-on-surface-variant">
-              Insight berbasis aturan backend, bukan rekomendasi yang dihasilkan
-              oleh K-Means.
-            </p>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button icon="refresh" onClick={resource.reload}>
