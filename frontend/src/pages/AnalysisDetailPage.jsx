@@ -85,7 +85,7 @@ function CustomerResult({ run, customerId, onClose }) {
                   key={label}
                 >
                   <p className="text-xs text-on-surface-variant">{label}</p>
-                  <b className="font-serif text-xl break-words">{value}</b>
+                  <b className="font-serif text-xl wrap-break-word">{value}</b>
                 </div>
               ))}
             </div>
@@ -318,7 +318,7 @@ function DetailWorkspace({
     <div className="space-y-5">
       <div
         className={
-          card + " !py-3 flex flex-wrap items-center justify-between gap-2"
+          card + " py-3! flex flex-wrap items-center justify-between gap-2"
         }
       >
         <div>

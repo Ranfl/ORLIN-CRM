@@ -120,7 +120,7 @@ function UserDialog({ mode, target, onClose, onSaved, onRefresh }) {
     <Dialog title={title} onClose={close} busy={task.busy}>
       <form onSubmit={submit} className="space-y-4">
         {target && (
-          <p className="text-sm text-on-surface-variant break-words">
+          <p className="text-sm text-on-surface-variant wrap-break-word">
             {target.name} · @{target.username}
           </p>
         )}
@@ -364,16 +364,16 @@ export default function ManajemenUserPage({ user, onShowToast }) {
                 className="hover:bg-surface-container-low/40"
               >
                 <Cell>
-                  <div className="flex items-center gap-3 min-w-[180px]">
+                  <div className="flex items-center gap-3 min-w-45">
                     <div
-                      className="w-9 h-9 rounded-full bg-gradient-to-br from-primary to-primary-container text-white font-bold flex items-center justify-center shrink-0"
+                      className="w-9 h-9 rounded-full bg-linear-to-br from-primary to-primary-container text-white font-bold flex items-center justify-center shrink-0"
                       aria-hidden="true"
                     >
                       {initials(u.name)}
                     </div>
-                    <div className="min-w-0 max-w-[250px]">
-                      <p className="font-bold break-words">{u.name}</p>
-                      <p className="text-on-surface-variant break-words">
+                    <div className="min-w-0 max-w-62.5">
+                      <p className="font-bold wrap-break-word">{u.name}</p>
+                      <p className="text-on-surface-variant wrap-break-word">
                         @{u.username}
                       </p>
                       {u.email && (

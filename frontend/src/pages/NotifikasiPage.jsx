@@ -226,7 +226,7 @@ export default function NotifikasiPage({
                   </div>
                   <div className="flex-1 min-w-0 space-y-1.5">
                     <div className="flex flex-wrap gap-2 items-center justify-between">
-                      <h3 className="font-bold text-sm break-words">
+                      <h3 className="font-bold text-sm wrap-break-word">
                         {n.title}
                       </h3>
                       <span className="text-[11px] text-on-surface-variant">
@@ -238,7 +238,7 @@ export default function NotifikasiPage({
                         n.notificationType}{" "}
                       {!read && "· Belum dibaca"}
                     </p>
-                    <p className="text-sm whitespace-pre-wrap break-words">
+                    <p className="text-sm whitespace-pre-wrap wrap-break-word">
                       {n.message}
                     </p>
                     {read && n.readAt && (

@@ -168,7 +168,7 @@ export default function LandingPage({ onNavigate }) {
               <div className="flex flex-wrap items-center gap-4 pt-2">
                 <a
                   href="#paket-dan-harga"
-                  className="inline-flex items-center gap-2.5 px-7 py-4 rounded-full bg-gradient-to-r from-primary to-primary-container text-on-primary font-semibold text-sm shadow-lg shadow-primary/20 hover:-translate-y-0.5 transition-all"
+                  className="inline-flex items-center gap-2.5 px-7 py-4 rounded-full bg-linear-to-r from-primary to-primary-container text-on-primary font-semibold text-sm shadow-lg shadow-primary/20 hover:-translate-y-0.5 transition-all"
                 >
                   <span>Lihat Katalog</span>
                   <span className="material-symbols-outlined text-[18px]">
@@ -221,8 +221,8 @@ export default function LandingPage({ onNavigate }) {
 
             {/* Hero Visual Organic Blob */}
             <div className="lg:col-span-6 relative flex justify-center items-center py-6">
-              <div className="relative w-full max-w-[460px] aspect-square flex items-center justify-center">
-                <div className="absolute inset-4 rounded-[44%_56%_62%_38%/48%_42%_58%_52%] bg-gradient-to-br from-secondary-container via-primary-container to-primary opacity-90 shadow-2xl" />
+              <div className="relative w-full max-w-115 aspect-square flex items-center justify-center">
+                <div className="absolute inset-4 rounded-[44%_56%_62%_38%/48%_42%_58%_52%] bg-linear-to-br from-secondary-container via-primary-container to-primary opacity-90 shadow-2xl" />
                 <img
                   src={IMAGES.landingHero}
                   alt="Foto ilustrasi perawatan rambut"
@@ -290,7 +290,7 @@ export default function LandingPage({ onNavigate }) {
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
             <div
               aria-hidden="true"
-              className="font-serif text-6xl sm:text-8xl font-bold text-on-surface/[0.04] select-none pointer-events-none text-center -mb-8 sm:-mb-12"
+              className="font-serif text-6xl sm:text-8xl font-bold text-on-surface/4 select-none pointer-events-none text-center -mb-8 sm:-mb-12"
             >
               Our Services
             </div>
@@ -361,7 +361,7 @@ export default function LandingPage({ onNavigate }) {
           </div>
 
           {/* Original highlighted card layout; no fabricated bundles or discounts. */}
-          <div className="bg-gradient-to-br from-primary-container to-primary rounded-3xl p-6 sm:p-10 text-white shadow-sm mb-12">
+          <div className="bg-linear-to-br from-primary-container to-primary rounded-3xl p-6 sm:p-10 text-white shadow-sm mb-12">
             <h3 className="text-lg font-semibold mb-4">Layanan Terlaris</h3>
             {!ready ? (
               <p className="text-sm text-white/90">
@@ -382,7 +382,7 @@ export default function LandingPage({ onNavigate }) {
                       <span className="text-xs text-white/80">
                         {CATEGORIES.find((c) => c.id === s.cat)?.label}
                       </span>
-                      <h4 className="text-xl font-bold mt-2 break-words">
+                      <h4 className="text-xl font-bold mt-2 wrap-break-word">
                         {s.serviceName}
                       </h4>
                     </div>
@@ -616,7 +616,7 @@ export default function LandingPage({ onNavigate }) {
                     {review.initials}
                   </div>
                   <div className="min-w-0">
-                    <h3 className="font-semibold break-words">{review.name}</h3>
+                    <h3 className="font-semibold wrap-break-word">{review.name}</h3>
                     <p className="text-xs text-on-surface-variant">
                       Pengulas Google Maps
                     </p>
@@ -661,7 +661,7 @@ export default function LandingPage({ onNavigate }) {
         >
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
             {/* Left Support Card */}
-            <div className="lg:col-span-5 bg-gradient-to-br from-primary-container to-primary text-white rounded-3xl p-8 shadow-xl">
+            <div className="lg:col-span-5 bg-linear-to-br from-primary-container to-primary text-white rounded-3xl p-8 shadow-xl">
               <span className="inline-block px-3 py-1 rounded-full bg-white/20 text-xs font-bold uppercase tracking-wider mb-4">
                 Pusat Bantuan Tamu
               </span>

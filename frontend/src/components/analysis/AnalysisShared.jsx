@@ -118,7 +118,7 @@ export function RunMetadata({ run, showIdentity = true }) {
             <div className="text-xs font-bold text-primary">
               ANALYSIS #{run.id} · {modeLabel(run)}
             </div>
-            <h2 className="text-lg font-bold mt-1 break-words">{run.name}</h2>
+            <h2 className="text-lg font-bold mt-1 wrap-break-word">{run.name}</h2>
           </div>
           <Status value={run.status} />
         </div>
@@ -141,7 +141,7 @@ export function RunMetadata({ run, showIdentity = true }) {
         ].map(([label, value]) => (
           <div key={label}>
             <p className="text-on-surface-variant mb-1">{label}</p>
-            <b className="break-words">{value}</b>
+            <b className="wrap-break-word">{value}</b>
           </div>
         ))}
       </div>
@@ -205,7 +205,7 @@ export function SegmentDistribution({ rows, total, onSegment }) {
         </h2>
       </div>
       <div className="flex flex-col lg:flex-row gap-5 items-center">
-        <div className="relative w-[190px] h-[190px] shrink-0">
+        <div className="relative w-47.5 h-47.5 shrink-0">
           <svg
             viewBox="0 0 120 120"
             role="img"

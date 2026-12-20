@@ -119,7 +119,7 @@ function CustomerDetail({ customer, analysis, onTransactionFilter }) {
   return (
     <div className="space-y-5">
       <div className="flex gap-3 items-center">
-        <div className="rounded-full w-12 h-12 bg-gradient-to-br from-primary to-primary-container text-white flex items-center justify-center font-bold">
+        <div className="rounded-full w-12 h-12 bg-linear-to-br from-primary to-primary-container text-white flex items-center justify-center font-bold">
           {getInitials(customer.name)}
         </div>
         <div>
@@ -414,7 +414,7 @@ export default function CustomersPage({
               <tr key={c.id} className="hover:bg-surface-container-low/40">
                 <Cell>
                   <div className="flex gap-3 items-center">
-                    <span className="w-9 h-9 shrink-0 rounded-full bg-gradient-to-br from-primary to-primary-container text-white flex items-center justify-center font-bold">
+                    <span className="w-9 h-9 shrink-0 rounded-full bg-linear-to-br from-primary to-primary-container text-white flex items-center justify-center font-bold">
                       {getInitials(c.name)}
                     </span>
                     <div className="min-w-0">

@@ -67,7 +67,7 @@ function ReportSection({ section: s, index }) {
                 {columns.map((c) => (
                   <Cell
                     key={c.key}
-                    className="align-top break-words [overflow-wrap:anywhere] tabular-nums"
+                    className="align-top wrap-anywhere tabular-nums"
                   >
                     {format(r, c)}
                   </Cell>
@@ -98,7 +98,7 @@ function RevenueTrend({ rows }) {
           ditampilkan nol.
         </p>
       </div>
-      <div className="max-h-[440px] overflow-y-auto report-expand space-y-2">
+      <div className="max-h-110 overflow-y-auto report-expand space-y-2">
         {rows.map((r) => (
           <div key={r.month} className="flex gap-2 items-center text-xs">
             <span className="w-16 shrink-0">{r.month}</span>
@@ -111,7 +111,7 @@ function RevenueTrend({ rows }) {
                 }}
               />
             </div>
-            <span className="w-32 sm:w-40 text-right break-words">
+            <span className="w-32 sm:w-40 text-right wrap-break-word">
               {money(r.revenue)}
             </span>
           </div>

@@ -125,7 +125,7 @@ function CampaignRecords({ id, version, tab }) {
           {logs && (
             <>
               <select
-                className={input + " !w-auto"}
+                className={input + " w-auto!"}
                 aria-label="Channel log"
                 value={channel}
                 onChange={(e) => {
@@ -141,7 +141,7 @@ function CampaignRecords({ id, version, tab }) {
                 ))}
               </select>
               <select
-                className={input + " !w-auto"}
+                className={input + " w-auto!"}
                 aria-label="Status log"
                 value={status}
                 onChange={(e) => {
@@ -228,7 +228,7 @@ function CampaignRecords({ id, version, tab }) {
                     <div>Sent: {showDate(r.sentAt)}</div>
                     <div>Dibuat: {showDate(r.created_at)}</div>
                   </Cell>
-                  <Cell className="max-w-52 break-words">
+                  <Cell className="max-w-52 wrap-break-word">
                     {r.errorMessage || "—"}
                   </Cell>
                 </>
@@ -385,7 +385,7 @@ export default function CampaignDetail({
               <h2 className="font-serif text-2xl font-bold">
                 {promotionText(c)}
               </h2>
-              <p className="text-sm whitespace-pre-wrap break-words">
+              <p className="text-sm whitespace-pre-wrap wrap-break-word">
                 {c.offerDescription || "Tidak ada deskripsi penawaran."}
               </p>
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
@@ -647,7 +647,7 @@ export default function CampaignDetail({
                   {c.whatsappEnabled && (
                     <div className="rounded-2xl bg-[#e1ece5] p-4">
                       <b className="text-sm">WhatsApp</b>
-                      <p className="text-sm whitespace-pre-wrap break-words mt-2">
+                      <p className="text-sm whitespace-pre-wrap wrap-break-word mt-2">
                         {c.whatsappMessage || "—"}
                       </p>
                     </div>
@@ -655,10 +655,10 @@ export default function CampaignDetail({
                   {c.emailEnabled && (
                     <div className="rounded-2xl bg-surface-container-low p-4">
                       <b className="text-xs text-primary">Email</b>
-                      <p className="font-bold text-sm mt-2 break-words">
+                      <p className="font-bold text-sm mt-2 wrap-break-word">
                         {c.emailSubject || "—"}
                       </p>
-                      <p className="text-sm whitespace-pre-wrap break-words mt-2">
+                      <p className="text-sm whitespace-pre-wrap wrap-break-word mt-2">
                         {c.emailBody || "—"}
                       </p>
                     </div>

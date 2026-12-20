@@ -203,7 +203,7 @@ export default function DashboardLayout({
               onClick={() => handleNavClick("dashboard")}
               className="flex items-center gap-3 text-left group cursor-pointer"
             >
-              <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary to-primary-container text-white flex items-center justify-center font-serif font-bold text-lg shadow-sm group-hover:scale-105 transition-transform">
+              <div className="w-10 h-10 rounded-full bg-linear-to-br from-primary to-primary-container text-white flex items-center justify-center font-serif font-bold text-lg shadow-sm group-hover:scale-105 transition-transform">
                 O
               </div>
               <div>
@@ -243,7 +243,7 @@ export default function DashboardLayout({
                           aria-current={isActive ? "page" : undefined}
                           className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-[13.5px] transition-all cursor-pointer ${
                             isActive
-                              ? "bg-gradient-to-r from-primary to-primary-container text-white font-semibold shadow-sm"
+                              ? "bg-linear-to-r from-primary to-primary-container text-white font-semibold shadow-sm"
                               : "text-on-surface-variant hover:bg-surface-container-low hover:text-primary font-medium"
                           }`}
                         >
@@ -524,7 +524,7 @@ export default function DashboardLayout({
 
         {/* Main View */}
         <main
-          className={`flex-1 p-4 sm:p-6 lg:p-8 max-w-[1440px] min-w-0 w-full mx-auto ${FAB_HIDDEN_PAGES.has(currentPage) ? "" : "pb-24!"}`}
+          className={`flex-1 p-4 sm:p-6 lg:p-8 max-w-360 min-w-0 w-full mx-auto ${FAB_HIDDEN_PAGES.has(currentPage) ? "" : "pb-24!"}`}
         >
           {children}
         </main>
@@ -535,7 +535,7 @@ export default function DashboardLayout({
         <button
           type="button"
           onClick={() => handleNavClick("ai-advisor-chatbot")}
-          className="fixed bottom-6 right-6 z-40 flex items-center gap-2.5 px-5 py-3.5 rounded-full bg-gradient-to-r from-[#2B1810] to-primary text-white shadow-xl hover:shadow-2xl hover:-translate-y-0.5 transition-all cursor-pointer"
+          className="fixed bottom-6 right-6 z-40 flex items-center gap-2.5 px-5 py-3.5 rounded-full bg-linear-to-r from-espresso to-primary text-white shadow-xl hover:shadow-2xl hover:-translate-y-0.5 transition-all cursor-pointer"
         >
           <span className="material-symbols-outlined text-[20px] text-secondary-container">
             smart_toy

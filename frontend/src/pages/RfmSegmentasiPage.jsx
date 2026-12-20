@@ -315,7 +315,7 @@ export default function RfmSegmentasiPage({
       </Header>
       <div
         className={
-          card + " !py-3 flex flex-wrap items-center justify-between gap-3"
+          card + " py-3! flex flex-wrap items-center justify-between gap-3"
         }
       >
         <div>
@@ -341,7 +341,7 @@ export default function RfmSegmentasiPage({
         <>
           <div
             className={
-              card + " !py-4 flex flex-wrap items-center justify-between gap-3"
+              card + " py-4! flex flex-wrap items-center justify-between gap-3"
             }
           >
             <div>

@@ -47,7 +47,7 @@ function ChatMessage({ message }) {
             {showDate(message.createdAt)}
           </span>
         </div>
-        <p className="text-sm leading-relaxed whitespace-pre-wrap break-words [overflow-wrap:anywhere]">
+        <p className="text-sm leading-relaxed whitespace-pre-wrap wrap-anywhere">
           {message.message}
         </p>
       </div>
@@ -200,7 +200,7 @@ export default function AiAdvisorPage({ onShowToast, onNavigate }) {
         </Button>
       </Header>
       <div className="grid grid-cols-1 lg:grid-cols-[260px_minmax(0,1fr)] gap-5">
-        <aside className={card + " min-w-0 space-y-3 self-start !p-4"}>
+        <aside className={card + " min-w-0 space-y-3 self-start p-4!"}>
           <div className="flex justify-between items-center">
             <h2 className="font-bold text-base">Percakapan</h2>
             <IconAction
@@ -215,7 +215,7 @@ export default function AiAdvisorPage({ onShowToast, onNavigate }) {
             empty={!rows.length}
             message="Belum ada sesi tersimpan."
           >
-            <div className="space-y-2 max-h-[220px] lg:max-h-[460px] overflow-y-auto">
+            <div className="space-y-2 max-h-55 lg:max-h-115 overflow-y-auto">
               {rows.map((s) => (
                 <button
                   type="button"
@@ -254,7 +254,7 @@ export default function AiAdvisorPage({ onShowToast, onNavigate }) {
                 <span className="material-symbols-outlined text-primary">
                   auto_awesome
                 </span>
-                <h2 className="text-base font-bold break-words [overflow-wrap:anywhere]">
+                <h2 className="text-base font-bold wrap-anywhere">
                   {current?.title ||
                     (selected ? "Sesi #" + selected : "Percakapan baru")}
                 </h2>
@@ -286,7 +286,7 @@ export default function AiAdvisorPage({ onShowToast, onNavigate }) {
               </div>
             )}
           </div>
-          <div className="p-4 sm:p-6 space-y-4 min-h-[340px] max-h-[560px] overflow-y-auto">
+          <div className="p-4 sm:p-6 space-y-4 min-h-85 max-h-140 overflow-y-auto">
             {!selected && (
               <div className="space-y-4">
                 <h3 className="text-lg font-bold">

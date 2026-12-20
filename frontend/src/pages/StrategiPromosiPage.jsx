@@ -146,7 +146,7 @@ export default function StrategiPromosiPage({
                   </span>
                 </div>
                 <h2 className="text-lg font-bold">{s.strategyName}</h2>
-                <p className="text-sm text-on-surface-variant whitespace-pre-wrap break-words flex-1">
+                <p className="text-sm text-on-surface-variant whitespace-pre-wrap wrap-break-word flex-1">
                   {s.description || "Deskripsi belum tersedia."}
                 </p>
                 <div className="flex flex-wrap gap-2 pt-3 border-t border-outline-variant/20">
@@ -193,7 +193,7 @@ export default function StrategiPromosiPage({
                     <p className="text-xs font-semibold text-primary">
                       {s.objective}
                     </p>
-                    <p className="text-sm whitespace-pre-wrap break-words">
+                    <p className="text-sm whitespace-pre-wrap wrap-break-word">
                       {s.description || "—"}
                     </p>
                     <p className="text-xs text-on-surface-variant">

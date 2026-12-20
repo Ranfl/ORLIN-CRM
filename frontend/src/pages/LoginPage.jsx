@@ -28,10 +28,10 @@ export default function LoginPage({ onNavigate, onLogin, busy, notice }) {
   return (
     <div className="min-h-screen bg-atelier-radial flex items-center justify-center p-4 sm:p-8 relative overflow-hidden">
       {/* Main Container */}
-      <div className="w-full max-w-[940px] relative flex flex-col lg:flex-row items-center justify-center">
+      <div className="w-full max-w-235 relative flex flex-col lg:flex-row items-center justify-center">
         {/* Left Warm Terracotta Gradient Card */}
         <div
-          className="w-full lg:w-[560px] lg:h-[520px] rounded-[32px] p-8 sm:p-11 flex flex-col justify-between text-white shadow-luxury-canvas relative overflow-hidden"
+          className="w-full lg:w-140 lg:h-130 rounded-[32px] p-8 sm:p-11 flex flex-col justify-between text-white shadow-luxury-canvas relative overflow-hidden"
           style={{
             background: "linear-gradient(135deg, #DE8555 0%, #C66B3D 55%, #A65328 100%)",
           }}
@@ -58,7 +58,7 @@ export default function LoginPage({ onNavigate, onLogin, busy, notice }) {
         </div>
 
         {/* Right Floating Dark Espresso Card */}
-        <div className="w-full max-w-[390px] lg:min-h-[550px] bg-espresso-card/95 backdrop-blur-xl rounded-[28px] p-7 text-white shadow-luxury-overlay border border-white/10 lg:-ml-16 relative z-20 flex flex-col justify-between mt-6 lg:mt-0">
+        <div className="w-full max-w-97.5 lg:min-h-137.5 bg-espresso-card/95 backdrop-blur-xl rounded-[28px] p-7 text-white shadow-luxury-overlay border border-white/10 lg:-ml-16 relative z-20 flex flex-col justify-between mt-6 lg:mt-0">
           {/* Card Tabs & Close */}
           <div className="flex items-center justify-between border-b border-white/10 pb-4">
             <div className="flex items-center gap-5">
@@ -129,8 +129,8 @@ export default function LoginPage({ onNavigate, onLogin, busy, notice }) {
             </div>
 
             <p className="text-xs text-white/75">Lupa kata sandi? Hubungi Owner untuk reset password.</p>
-            {error && <p role="alert" className="text-xs text-red-200 break-words">{error}</p>}
-            {!error && notice && <p role="status" className="text-xs text-cream break-words">{notice}</p>}
+            {error && <p role="alert" className="text-xs text-red-200 wrap-break-word">{error}</p>}
+            {!error && notice && <p role="status" className="text-xs text-cream wrap-break-word">{notice}</p>}
             <button type="submit" disabled={busy} className="w-full py-3.5 rounded-xl bg-white text-espresso font-bold text-xs tracking-widest uppercase hover:bg-cream transition-colors shadow-lg cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
               {busy ? "MEMERIKSA SESI..." : "MASUK"}
             </button>

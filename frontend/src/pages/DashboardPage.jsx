@@ -75,7 +75,7 @@ function Trend({ points }) {
         <div className="overflow-x-auto">
           <svg
             viewBox="0 0 650 218"
-            className="w-full min-w-[480px] h-60"
+            className="w-full min-w-120 h-60"
             role="img"
             aria-label="Tren omzet dan transaksi bulanan"
           >
@@ -283,7 +283,7 @@ export default function DashboardPage({
             max={todayWib()}
             value={date}
             onChange={(e) => setDate(e.target.value)}
-            className={input + " !w-auto"}
+            className={input + " w-auto!"}
           />
           <Button type="submit" primary>
             Terapkan
@@ -443,7 +443,7 @@ export default function DashboardPage({
                           </span>
                           <div className="min-w-0">
                             <h3 className="font-semibold text-sm">{i.title}</h3>
-                            <p className="text-sm text-on-surface-variant mt-1 break-words">
+                            <p className="text-sm text-on-surface-variant mt-1 wrap-break-word">
                               {i.message}
                             </p>
                           </div>
@@ -489,7 +489,7 @@ export default function DashboardPage({
                       </div>
                       <div className="w-full h-2.5 rounded-full bg-surface-container-low">
                         <div
-                          className="h-full rounded-full bg-gradient-to-r from-primary to-secondary-container"
+                          className="h-full rounded-full bg-linear-to-r from-primary to-secondary-container"
                           style={{
                             width:
                               (top[0]?.totalQuantity

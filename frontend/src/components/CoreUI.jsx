@@ -4,7 +4,7 @@ export const card =
 export const input =
   "w-full min-h-10 rounded-lg bg-surface-container-lowest border border-outline-variant/40 px-3.5 py-2.5 text-sm text-on-surface focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15";
 const primary =
-  "bg-gradient-to-r from-primary to-primary-container text-white hover:opacity-95 shadow-sm";
+  "bg-linear-to-r from-primary to-primary-container text-white hover:opacity-95 shadow-sm";
 const secondary =
   "bg-surface-container-lowest border border-outline-variant/30 text-on-surface hover:border-primary/40 hover:text-primary";
 export function Button({ children, icon, primary: solid = false, ...props }) {
@@ -38,7 +38,7 @@ export function Header({ title, description, children }) {
   return (
     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
       <div className="min-w-0">
-        <h1 className="text-2xl sm:text-[28px] font-bold text-on-surface break-words">
+        <h1 className="text-2xl sm:text-[28px] font-bold text-on-surface wrap-break-word">
           {title}
         </h1>
         <p className="text-sm text-on-surface-variant mt-1">{description}</p>
@@ -55,7 +55,7 @@ export function Kpi({ label, value, hint, icon }) {
           <div className="text-xs font-semibold text-on-surface-variant">
             {label}
           </div>
-          <div className="text-xl sm:text-2xl font-bold tabular-nums text-on-surface mt-1 break-words">
+          <div className="text-xl sm:text-2xl font-bold tabular-nums text-on-surface mt-1 wrap-break-word">
             {value}
           </div>
         </div>
@@ -98,7 +98,7 @@ export function Disclosure({
   return (
     <details
       open={initialOpen || undefined}
-      className={card + " !p-0 " + className}
+      className={card + " p-0! " + className}
     >
       <summary className="cursor-pointer select-none px-4 py-3 text-sm font-semibold text-on-surface hover:text-primary">
         {title}
@@ -210,10 +210,10 @@ export function Table({ headers, children }) {
         className={
           "w-full text-left border-collapse " +
           (headers.length <= 4
-            ? "min-w-[420px]"
+            ? "min-w-105"
             : headers.length === 5
-              ? "min-w-[560px]"
-              : "min-w-[700px]")
+              ? "min-w-140"
+              : "min-w-175")
         }
       >
         <thead>
@@ -290,7 +290,7 @@ export function Dialog({
         e.preventDefault();
         if (!busy) onClose();
       }}
-      className={`m-auto w-[calc(100%_-_2rem)] ${wide ? "max-w-4xl" : "max-w-lg"} max-h-[90vh] overflow-auto rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5 sm:p-6 text-on-surface shadow-2xl backdrop:bg-[#211713]/50 backdrop:backdrop-blur-sm`}
+      className={`m-auto w-[calc(100%-2rem)] ${wide ? "max-w-4xl" : "max-w-lg"} max-h-[90vh] overflow-auto rounded-2xl border border-outline-variant/30 bg-surface-container-lowest p-5 sm:p-6 text-on-surface shadow-2xl backdrop:bg-[#211713]/50 backdrop:backdrop-blur-sm`}
     >
       <div className="flex items-center justify-between gap-3 border-b border-outline-variant/20 pb-4 mb-4">
         <h2 id={titleId} className="text-xl font-bold">

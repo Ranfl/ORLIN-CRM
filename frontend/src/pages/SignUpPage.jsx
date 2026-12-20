@@ -28,8 +28,8 @@ export default function SignUpPage({ user, busy, onChangePassword, onLogout, onN
 
   return (
     <div className="min-h-screen bg-atelier-radial flex items-center justify-center p-4 sm:p-8 relative overflow-hidden">
-      <div className="w-full max-w-[940px] relative flex flex-col lg:flex-row items-center justify-center">
-        <div className="w-full lg:w-[540px] lg:min-h-[540px] rounded-[32px] p-8 sm:p-11 flex flex-col justify-between text-white shadow-luxury-canvas relative overflow-hidden"
+      <div className="w-full max-w-235 relative flex flex-col lg:flex-row items-center justify-center">
+        <div className="w-full lg:w-135 lg:min-h-135 rounded-[32px] p-8 sm:p-11 flex flex-col justify-between text-white shadow-luxury-canvas relative overflow-hidden"
           style={{ background: 'linear-gradient(135deg, #DE8555 0%, #C66B3D 55%, #A65328 100%)' }}>
           <div className="space-y-5 lg:pr-16 relative z-10">
             <h1 className="font-serif text-4xl sm:text-5xl font-bold tracking-tight">SECURE ACCESS.</h1>
@@ -51,7 +51,7 @@ export default function SignUpPage({ user, busy, onChangePassword, onLogout, onN
             try { await onLogout(); } catch (err) { setError(err.message); }
           }} className="relative z-10 pt-6 text-left text-xs font-bold tracking-wider uppercase text-white hover:underline cursor-pointer disabled:opacity-60">KELUAR DARI AKUN</button>
         </div>
-        <div className="w-full max-w-[430px] lg:min-h-[565px] bg-[#24140D]/95 backdrop-blur-xl rounded-[28px] p-6 text-white shadow-luxury-overlay border border-white/10 lg:-ml-14 relative z-20 flex flex-col justify-between mt-6 lg:mt-0">
+        <div className="w-full max-w-107.5 lg:min-h-141.25 bg-[#24140D]/95 backdrop-blur-xl rounded-[28px] p-6 text-white shadow-luxury-overlay border border-white/10 lg:-ml-14 relative z-20 flex flex-col justify-between mt-6 lg:mt-0">
           <div className="flex items-center justify-between border-b border-white/10 pb-3">
             <span className="text-xs font-bold tracking-widest text-white border-b-2 border-terracotta-light pb-1">GANTI PASSWORD</span>
             {!user.mustChangePassword && <button type="button" disabled={busy} onClick={() => onNavigate('dashboard')} aria-label="Kembali ke dashboard"
@@ -60,7 +60,7 @@ export default function SignUpPage({ user, busy, onChangePassword, onLogout, onN
           <form onSubmit={handleSubmit} className="space-y-5 my-auto py-4">
             <div>
               <h2 className="font-serif text-2xl font-bold">Keamanan Akun</h2>
-              <p className="text-xs text-white/60 mt-1 break-words">{user.name} · {user.username}</p>
+              <p className="text-xs text-white/60 mt-1 wrap-break-word">{user.name} · {user.username}</p>
             </div>
             {fields.map(field => (
               <div key={field.id} className="border-input-line pb-2">
@@ -72,8 +72,8 @@ export default function SignUpPage({ user, busy, onChangePassword, onLogout, onN
             <label className="flex items-center gap-2 text-xs text-white/75 cursor-pointer">
               <input type="checkbox" checked={visible} onChange={e => setVisible(e.target.checked)} className="atelier-checkbox rounded" /> Tampilkan password
             </label>
-            {error && <p role="alert" className="text-xs text-red-200 break-words">{error}</p>}
-            <button type="submit" disabled={busy} className="w-full py-3 rounded-xl bg-gradient-to-r from-terracotta-light to-terracotta text-white font-bold text-xs tracking-widest uppercase shadow-lg hover:opacity-95 transition-opacity cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
+            {error && <p role="alert" className="text-xs text-red-200 wrap-break-word">{error}</p>}
+            <button type="submit" disabled={busy} className="w-full py-3 rounded-xl bg-linear-to-r from-terracotta-light to-terracotta text-white font-bold text-xs tracking-widest uppercase shadow-lg hover:opacity-95 transition-opacity cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
               {busy ? 'MENYIMPAN...' : 'SIMPAN PASSWORD BARU'}
             </button>
           </form>
