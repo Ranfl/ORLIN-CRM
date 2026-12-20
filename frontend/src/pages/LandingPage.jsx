@@ -362,7 +362,7 @@ export default function LandingPage({ onNavigate }) {
 
           {/* Original highlighted card layout; no fabricated bundles or discounts. */}
           <div className="bg-linear-to-br from-primary-container to-primary rounded-3xl p-6 sm:p-10 text-white shadow-sm mb-12">
-            <h3 className="text-lg font-semibold mb-4">Layanan Terlaris</h3>
+            <h3 className="text-lg font-semibold mb-4">Layanan Unggulan</h3>
             {!ready ? (
               <p className="text-sm text-white/90">
                 {catalog.status === "error"
