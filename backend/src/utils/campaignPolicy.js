@@ -24,7 +24,7 @@ function flag(v,label) {if(v===undefined)return false;if(typeof v!=="boolean")th
 function campaignBody(body,now=new Date()){
   checkBody(body,FIELDS,["campaignName","analysisRunId","segmentCode","promotionType","startDatetime","endDatetime"]);
   const deliveryMode=option(body.deliveryMode,["simulation","test","live"],"simulation","Delivery mode");
-  const promotionType=option(body.promotionType,["discount","cashback","voucher","bundling","other"],null,"Tipe promosi");
+  const promotionType=option(body.promotionType,["discount","voucher","bundling","other"],null,"Tipe promosi");
   const segmentCode=option(body.segmentCode,CODES,null,"Segment");
   const startDatetime=datetime(body.startDatetime),endDatetime=datetime(body.endDatetime);
   if(startDatetime<=now||endDatetime<=startDatetime)throw httpError(400,"Mulai campaign harus di masa depan, selesai setelah mulai.");
@@ -33,7 +33,7 @@ function campaignBody(body,now=new Date()){
   if(!whatsappEnabled&&!emailEnabled)throw httpError(400,"Minimal satu channel campaign aktif.");
   const promotionUnit=body.promotionUnit==null?null:option(body.promotionUnit,["percent","amount"],null,"Unit promosi");
   const value=body.promotionValue==null?null:cents(body.promotionValue);
-  if((value===null)!==(promotionUnit===null)||((promotionType==="discount"||promotionType==="cashback")&&value===null))throw httpError(400,"Nominal dan unit promosi wajib berpasangan.");
+  if((value===null)!==(promotionUnit===null)||(promotionType==="discount"&&value===null))throw httpError(400,"Nominal dan unit promosi wajib berpasangan.");
   if(value!==null&&(value===0n||(promotionUnit==="percent"&&value>10000n)))throw httpError(400,"Nominal promosi harus positif, persen maksimal 100.");
   const offerDescription=bodyText(body.offerDescription,5000,"Deskripsi penawaran",["bundling","other","voucher"].includes(promotionType)&&value===null);
   return {campaignName:text(body.campaignName,150,"Nama campaign"),analysisRunId:id(body.analysisRunId),segmentCode,

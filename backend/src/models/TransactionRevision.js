@@ -9,4 +9,5 @@ const TransactionRevision = sequelize.define("TransactionRevision", {
   beforeData: { type: DataTypes.JSON, allowNull: false, field: "before_data" },
   afterData: { type: DataTypes.JSON, allowNull: false, field: "after_data" },
 }, { tableName: "transaction_revisions", timestamps: true, createdAt: "created_at", updatedAt: false });
+TransactionRevision.belongsTo(require("./User"),{foreignKey:"actorUserId",as:"actor"});
 module.exports = TransactionRevision;

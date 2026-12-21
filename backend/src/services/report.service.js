@@ -36,6 +36,8 @@ const getOverviewReport = async (startDate, endDate) => {
           SUM(total_amount),
           0
         ) AS totalRevenue,
+        COALESCE(SUM(other_fee),0) AS totalOtherFees,
+        COALESCE(SUM(promotion_discount),0) AS totalPromotionDiscount,
 
         COALESCE(
           AVG(total_amount),
@@ -147,6 +149,8 @@ const getOverviewReport = async (startDate, endDate) => {
 
     totalRevenue: Number(transactionRows[0]?.totalRevenue || 0),
     totalRevenueExact: String(transactionRows[0]?.totalRevenue ?? "0.00"),
+    totalOtherFees: String(transactionRows[0]?.totalOtherFees ?? "0.00"),
+    totalPromotionDiscount: String(transactionRows[0]?.totalPromotionDiscount ?? "0.00"),
 
     averageTransactionValue: Number(
       Number(transactionRows[0]?.averageTransactionValue || 0).toFixed(2),
@@ -270,6 +274,12 @@ const getTransactionReport = async (startDate, endDate) => {
     },
   );
 
+  const [gross] = await sequelize.query(
+    `SELECT COALESCE(SUM(d.subtotal),0) AS grossServiceRevenue
+     FROM transaction_details d JOIN transactions t ON t.id=d.transaction_id
+     WHERE t.status='completed' AND t.transaction_date>=:startDate AND t.transaction_date<:endDate`,
+    { replacements:{startDate:`${startDate} 00:00:00`,endDate:`${addDays(endDate,1)} 00:00:00`}, type: QueryTypes.SELECT }
+  );
   // Top customers
   const topCustomers = await sequelize.query(
     `
@@ -322,6 +332,7 @@ const getTransactionReport = async (startDate, endDate) => {
   );
 
   return {
+    grossServiceRevenue: Number(gross?.grossServiceRevenue || 0),
     monthlyTrend: fillMonths(
       monthlyTrend.map((row) => ({
         month: row.month,
@@ -663,7 +674,10 @@ const getCampaignReport = async (startDate, endDate) => {
           (SELECT COUNT(DISTINCT cdl.customer_id) FROM campaign_delivery_logs cdl
            WHERE cdl.campaign_id=c.id AND cdl.status='simulated') AS uniqueSimulatedTargets,
           (SELECT COUNT(*) FROM campaign_delivery_logs cdl
-           WHERE cdl.campaign_id=c.id AND cdl.status='pending') AS pendingCount
+           WHERE cdl.campaign_id=c.id AND cdl.status='pending') AS pendingCount,
+          (SELECT COUNT(*) FROM transactions t WHERE t.promo_campaign_id=c.id AND t.status='completed') AS redeemedTransactions,
+          (SELECT COUNT(DISTINCT t.customer_id) FROM transactions t WHERE t.promo_campaign_id=c.id AND t.status='completed') AS redeemedCustomers,
+          (SELECT COALESCE(SUM(t.promotion_discount),0) FROM transactions t WHERE t.promo_campaign_id=c.id AND t.status='completed') AS redeemedDiscount
         FROM campaigns c
 
         LEFT JOIN segments s
@@ -728,6 +742,7 @@ const getCampaignReport = async (startDate, endDate) => {
 
     failed: Number(row.failedCount),
     pending: Number(row.pendingCount),
+    redeemedTransactions:Number(row.redeemedTransactions||0),redeemedCustomers:Number(row.redeemedCustomers||0),redeemedDiscount:String(row.redeemedDiscount??"0.00"),
     uniqueSimulatedTargets: Number(row.uniqueSimulatedTargets),
     countUnit: "channel_attempt",
     actualDeliveryVerified: false,

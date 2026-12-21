@@ -57,7 +57,8 @@ function serviceBody(body) {
 }
 function transactionBody(body, isUpdate = false) {
   const fields = ["customerId", "transactionDate", "items"];
-  checkBody(body, isUpdate ? [...fields, "revision"] : fields, isUpdate ? [...fields, "revision"] : fields);
+  const optional=["otherFee","promoCampaignId"];
+  checkBody(body, isUpdate ? [...fields,...optional,"revision"] : [...fields,...optional], isUpdate ? [...fields, "revision"] : fields);
   if (!Array.isArray(body.items) || body.items.length < 1 || body.items.length > 100) {
     throw httpError(400, "Transaksi harus berisi 1-100 jenis layanan.");
   }
@@ -68,7 +69,10 @@ function transactionBody(body, isUpdate = false) {
   });
   if (new Set(items.map((x) => x.serviceId)).size !== items.length) throw httpError(400, "Layanan tidak boleh duplikat.");
   return { customerId: id(body.customerId), transactionDate: parseTransactionDate(body.transactionDate),
-    items, ...(isUpdate ? { revision: revision(body.revision) } : {}) };
+    items,
+    ...(Object.hasOwn(body,"otherFee")?{otherFee:decimal(cents(body.otherFee))}:{}),
+    ...(Object.hasOwn(body,"promoCampaignId")?{promoCampaignId:body.promoCampaignId===null?null:id(body.promoCampaignId)}:{}),
+    ...(isUpdate ? { revision: revision(body.revision) } : {}) };
 }
 function cancellationBody(body) {
   checkBody(body, ["reason", "revision"], ["reason", "revision"]);

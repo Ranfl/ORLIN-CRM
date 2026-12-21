@@ -88,7 +88,7 @@ test("lifecycle emits idempotent event inside transaction (mock DB)",async t=>{
 });
 test("weekly already-created legacy notification skipped, correct first-visit scope (mock DB)",async t=>{
   t.mock.method(sequelize,"transaction",async fn=>fn(fakeTx));
-  t.mock.method(sequelize,"query",async(sql,opts)=>{assert.match(sql,/status='completed'/);assert.equal(opts.replacements.endExclusive,"2026-12-14 00:00:00");return [{total:2}];});
+  t.mock.method(sequelize,"query",async(sql,opts)=>{assert.match(sql,/status\s*=\s*'completed'/);assert.equal(opts.replacements.endExclusive,"2026-12-14 00:00:00");return [{total:2}];});
   t.mock.method(M.User,"findAll",async()=>[{id:1}]);
   t.mock.method(M.Notification,"findOne",async()=>({id:1}));
   const result=await generateWeeklyNewCustomerNotification({weekStart:"2026-12-07"},undefined,now);
@@ -97,7 +97,7 @@ test("weekly already-created legacy notification skipped, correct first-visit sc
 test("report empty months and overlap SQL use completed and exclusive end (mock DB)",async t=>{
   t.mock.method(sequelize,"query",async(sql,opts)=>{
     if(sql.includes("FROM campaigns c")){assert.match(sql,/c.start_datetime < :endDate AND c.end_datetime > :startDate/);assert.equal(opts.replacements.endDate,"2026-12-20 00:00:00");return [];}
-    assert.match(sql,/status = 'completed'/);return [];
+    assert.match(sql,/status\s*=\s*'completed'/);return [];
   });
   const r=await getTransactionReport("2026-10-01","2026-12-19");
   assert.equal(r.monthlyTrend.length,3);assert.equal(r.monthlyTrend[0].revenue,0);

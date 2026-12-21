@@ -26,7 +26,7 @@ async function createCampaign(body,actor){
 async function editCampaign(id,body){
   return sequelize.transaction(async transaction=>{
     const c=await getCampaign(id,transaction,true);
-    if(c.status!=="draft"||await CampaignTarget.count({where:{campaignId:id},transaction})||await CampaignDeliveryLog.count({where:{campaignId:id},transaction}))throw httpError(409,"Campaign hanya boleh diedit sebelum target dibekukan.");
+    if(c.status!=="draft"||c.checkoutApprovedAt||await CampaignTarget.count({where:{campaignId:id},transaction})||await CampaignDeliveryLog.count({where:{campaignId:id},transaction}))throw httpError(409,"Campaign hanya boleh diedit sebelum target dibekukan.");
     return c.update(await references(body,transaction),{transaction});
   });
 }

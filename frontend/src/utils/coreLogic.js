@@ -37,7 +37,14 @@ export function transactionPayload(form, original = null) {
   if (new Set(items.map(i => i.serviceId)).size !== items.length) throw new Error('Layanan tidak boleh duplikat.');
   if (original && !editableTransaction(original)) throw new Error('Transaksi ini tidak dapat dikoreksi.');
   if (original && (original.revision == null || !Number.isSafeInteger(Number(original.revision)) || Number(original.revision) < 0)) throw new Error('Revision belum tersedia; muat ulang detail.');
-  return { customerId: id, transactionDate: date + '+07:00', items, ...(original ? { revision: Number(original.revision) } : {}) };
+  const fee=Object.hasOwn(form,'otherFee')?String(form.otherFee||'0'):undefined;
+  if(fee!==undefined&&cents(fee)===null)throw new Error('Biaya lainnya harus berupa nominal non-negatif maksimal 13 digit dan 2 desimal.');
+  const promo=Object.hasOwn(form,'promoCampaignId')?String(form.promoCampaignId||''):undefined;
+  if(promo&& !/^[1-9]\d*$/.test(promo))throw new Error('Promo tidak valid.');
+  return { customerId: id, transactionDate: date + '+07:00', items,
+    ...(fee!==undefined?{otherFee:fee}:{}),
+    ...(promo!==undefined?{promoCampaignId:promo||null}:{}),
+    ...(original ? { revision: Number(original.revision) } : {}) };
 }
 function cents(price) {
   const m = /^(\d{1,13})(?:\.(\d{1,2}))?$/.exec(String(price));
@@ -88,4 +95,45 @@ export async function collectPages(load, key, signal, cap = 10000) {
     if (rows.length === total) return rows;
     if (!current.length || rows.length > total || page >= Math.max(1, Number(p.totalPages))) throw new Error('Data ekspor tidak lengkap.');
   }
+}
+
+export function estimateCheckout(items,services,original,feeInput,policy){
+  const subtotalText=estimatedTotal(items,services,original);
+  if(subtotalText===null)return null;
+  const subtotal=cents(subtotalText),fee=cents(feeInput||'0');
+  if(subtotal===null||fee===null)throw new Error('Biaya lainnya atau subtotal tidak valid.');
+  let discount=0n;
+  if(policy?.type==='bundling'){
+    const prices=new Map(services.map(s=>[String(s.id),s.price]));
+    for(const i of original?.items||[])prices.set(String(i.serviceId),i.unitPrice);
+    let packageSubtotal=0n;
+    for(const i of policy.bundleItems||[]){
+      const row=items.find(x=>String(x.serviceId)===String(i.serviceId));
+      if(!row||Number(row.quantity)<Number(i.quantity))throw new Error('Lengkapi layanan dan jumlah pada paket.');
+      const price=cents(prices.get(String(i.serviceId)));if(price===null)throw new Error('Harga paket belum tersedia.');
+      packageSubtotal+=price*BigInt(i.quantity);
+    }
+    const packagePrice=cents(policy.bundlePrice);
+    if(packagePrice===null||packagePrice>packageSubtotal)throw new Error('Harga paket melebihi subtotal paket.');
+    discount=packageSubtotal-packagePrice;
+  }else if(policy?.value!=null){
+    const value=cents(policy.value);
+    if(value===null)throw new Error('Nilai promo tidak valid.');
+    discount=policy.unit==='percent'?(subtotal*value+5000n)/10000n:value;
+  }
+  if(discount>subtotal)discount=subtotal;
+  const dec=x=>String(x/100n)+'.'+String(x%100n).padStart(2,'0');
+  const total=subtotal+fee-discount;
+  if(total>999999999999999n)throw new Error('Total melebihi kapasitas nominal transaksi.');
+  return {subtotal:dec(subtotal),otherFee:dec(fee),promotionDiscount:dec(discount),totalAmount:dec(total)};
+}
+
+// Presentation only. Internal API storage remains digits-only for delivery compatibility.
+export function whatsappDisplay(value) {
+  if (value==null || String(value).trim()==='') return '';
+  const raw=String(value).trim();
+  if (!/^\+?[\d ()-]+$/.test(raw)) return raw;
+  let digits=raw.replace(/\D/g,'');
+  if (!raw.startsWith('+') && digits.startsWith('0')) digits='62'+digits.slice(1);
+  return /^[1-9]\d{7,14}$/.test(digits)?'+'+digits:raw;
 }

@@ -4,6 +4,7 @@ import {useResource} from '../../hooks/useResource.js';
 import {Button,Header,SummaryStrip,Resource,Status,Table,Cell,Pagination,Dialog,ErrorNote,Tabs,useTask,card,input} from '../CoreUI.jsx';
 import {ModeBadge,SegmentBadge,Readiness} from './MarketingShared.jsx';
 import CampaignForm from './CampaignForm.jsx';
+import CheckoutApproval from './CheckoutApproval.jsx';
 import {actionPolicy,campaignActionGroups,CHANNELS,LOG_STATES,maskRecipient,promotionText,campaignChannels} from '../../utils/marketingLogic.js';
 import {formatCount} from '../../utils/analysisLogic.js';
 import {showDate,collectPages,downloadCsv} from '../../utils/coreLogic.js';
@@ -74,6 +75,7 @@ export default function CampaignDetail({id,user,onBack,onShowToast,onNotificatio
     <Header title={c?.campaignName||'Detail Campaign'} description={c?.campaignCode||'Riwayat campaign'}><Button icon="arrow_back" onClick={onBack}>Daftar campaign</Button><Button icon="refresh" disabled={task.busy} onClick={refresh}>Muat ulang</Button></Header>
     <Resource resource={detail}>{c&&<>
       <section className={card+' space-y-3'}><div className="flex flex-wrap items-center gap-2"><ModeBadge mode={c.deliveryMode}/><Status value={c.status}/><SegmentBadge code={c.segment?.code} name={c.segment?.name}/></div><h2 className="font-serif text-2xl font-bold">{promotionText(c)}</h2><p className="text-sm whitespace-pre-wrap wrap-break-word">{c.offerDescription||'Tidak ada deskripsi penawaran.'}</p><div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs"><div><p className="text-on-surface-variant">Hasil analisis</p><b>{c.analysisRun?.name||'Analisis pelanggan'}</b><button className="block mt-1 underline text-primary cursor-pointer" onClick={()=>onOpenAnalysis(c.analysisRunId,c.segment?.code)}>Lihat analisis</button></div><div><p className="text-on-surface-variant">Strategi</p><b>{c.promotionStrategy?.strategyName||'Tanpa strategi master'}</b></div><div><p className="text-on-surface-variant">Mulai – selesai</p><b>{showDate(c.startDatetime)} – {showDate(c.endDatetime)}</b></div><div><p className="text-on-surface-variant">Cara pengiriman / pembuat</p><b>{campaignChannels(c).map(ch=>CHANNELS[ch]).join(' + ')} · {c.creator?.name||'—'}</b></div></div></section>
+      <CheckoutApproval campaign={c} owner={owner} usage={detail.data.checkoutUsage} onChanged={refresh} onShowToast={onShowToast}/>
       <SummaryStrip items={[
         {icon:'groups',label:'Target dikunci',value:formatCount(detail.data.targetCount),hint:detail.data.targetFrozen?'Dikunci':'Belum dikunci'},
         {icon:'science',label:'Pelanggan disimulasikan',value:formatCount(summary.data?.uniqueSimulatedTargets),hint:'Pelanggan unik'},

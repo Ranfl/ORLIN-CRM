@@ -111,7 +111,7 @@ export async function request(
         // Ngrok compatibility for public service catalog
         ...(typeof window !== "undefined" &&
         window.location.hostname === "paving-obtain-bouncy.ngrok-free.dev" &&
-        path === "/api/public/services"
+        path.startsWith("/api/")
           ? { "ngrok-skip-browser-warning": "1" }
           : {}),
 

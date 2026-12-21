@@ -112,7 +112,6 @@ export default function CampaignPage({
     <div className="space-y-5">
       <Header
         title="Campaign"
-        description="Kelola campaign dan pantau status pengirimannya."
       >
         <Button
           icon="auto_awesome"
@@ -129,43 +128,12 @@ export default function CampaignPage({
           </Button>
         )}
       </Header>
-      <SummaryStrip
-        items={[
-          {
-            icon: "campaign",
-            label: "Sesuai filter",
-            value: formatCount(list.data?.pagination?.totalData),
-            hint: "Total dari server",
-          },
-          {
-            icon: "edit_note",
-            label: "Draft",
-            value: list.data
-              ? formatCount(rows.filter((c) => c.status === "draft").length)
-              : "—",
-            hint: "Halaman ini",
-          },
-          {
-            icon: "schedule",
-            label: "Terjadwal / aktif",
-            value: list.data
-              ? formatCount(
-                  rows.filter((c) => ["scheduled", "active"].includes(c.status))
-                    .length,
-                )
-              : "—",
-            hint: "Halaman ini",
-          },
-          {
-            icon: "task_alt",
-            label: "Selesai",
-            value: list.data
-              ? formatCount(rows.filter((c) => c.status === "completed").length)
-              : "—",
-            hint: "Halaman ini",
-          },
-        ]}
-      />
+      <SummaryStrip items={[
+        { icon:"campaign", label:keyword||status!=="all"||mode!=="all"||startDate||endDate?"Hasil pencarian":"Total campaign", value:formatCount(list.data?.pagination?.totalData) },
+        { icon:"edit_note", label:"Draft", value:formatCount(list.data?.statusCounts?.draft) },
+        { icon:"schedule", label:"Terjadwal / aktif", value:list.data?.statusCounts?formatCount(list.data.statusCounts.scheduled+list.data.statusCounts.active):"—" },
+        { icon:"task_alt", label:"Selesai", value:formatCount(list.data?.statusCounts?.completed) },
+      ]}/>
       <section className={card + " space-y-4"}>
         <div className="flex flex-wrap justify-between gap-3">
           <Search

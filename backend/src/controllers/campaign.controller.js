@@ -1,4 +1,6 @@
+const checkout=require("../services/checkout.service");
 const { Op } = require("sequelize");
+const sequelize = require("../config/database");
 const {
   Campaign,
   CampaignTarget,
@@ -8,6 +10,7 @@ const {
   Customer,
   User,
   CampaignDeliveryLog,
+  Transaction,
 } = require("../models");
 const { campaignBody, STATES } = require("../utils/campaignPolicy");
 const {
@@ -81,28 +84,34 @@ const getCampaigns = handler(async (req, res) => {
     ];
   if (startDate) where.endDatetime = { [Op.gt]: startOfWibDay(startDate) };
   if (endDate) where.startDatetime = { [Op.lt]: endExclusiveWib(endDate) };
-  const { count, rows } = await Campaign.findAndCountAll({
-    where,
-    include: includes(),
-    limit,
-    offset,
-    distinct: true,
-    order: [
-      ["created_at", "DESC"],
-      ["id", "DESC"],
-    ],
+  const data = await sequelize.transaction(async transaction => {
+    const { count, rows } = await Campaign.findAndCountAll({
+      where, include: includes(), limit, offset, distinct: true,
+      order: [["created_at", "DESC"], ["id", "DESC"]], transaction,
+    });
+    const groups = await Campaign.count({where, group:["status"],transaction});
+    const statusCounts=Object.fromEntries(STATES.map(status=>[status,0]));
+    for(const group of groups) if(Object.hasOwn(statusCounts,group.status)) statusCounts[group.status]=Number(group.count);
+    return {campaigns:rows,pagination:pageInfo(count,page,limit),statusCounts};
   });
-  ok(res, { campaigns: rows, pagination: pageInfo(count, page, limit) });
+  ok(res,data);
 });
 const getCampaignById = handler(async (req, res) => {
   const campaignId = id(req.params.id);
   await S.getCampaign(campaignId);
   const campaign = await Campaign.findByPk(campaignId, { include: includes() });
   const targetCount = await CampaignTarget.count({ where: { campaignId } });
+  const usageWhere={promoCampaignId:campaignId,status:"completed"};
+  const [redeemedTransactions,redeemedCustomers,redeemedDiscount]=await Promise.all([
+    Transaction.count({where:usageWhere}),
+    Transaction.count({where:usageWhere,col:"customer_id",distinct:true}),
+    Transaction.sum("promotionDiscount",{where:usageWhere}),
+  ]);
   ok(res, {
     campaign,
+    checkoutUsage:{redeemedTransactions,redeemedCustomers,redeemedDiscount:String(redeemedDiscount??"0.00")},
     targetCount,
-    targetFrozen: targetCount > 0,
+    targetFrozen: !!campaign.targetsFrozenAt || targetCount > 0,
     deliveryReadiness: deliveryReadiness(campaign),
   });
 });
@@ -201,6 +210,8 @@ const getDeliveryLogs = handler(async (req, res) => {
   ok(res, { logs: rows, pagination: pageInfo(count, page, limit) });
 });
 module.exports = {
+  approveCheckout:handler(async(req,res)=>ok(res,{campaign:await checkout.approval(id(req.params.id),req.body,req.user.id)})),
+  revokeCheckout:handler(async(req,res)=>ok(res,{campaign:await checkout.revoke(id(req.params.id),req.user.id)})),
   createCampaign,
   editCampaign,
   getCampaigns,

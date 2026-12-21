@@ -19,7 +19,9 @@ export function reportSections(tab,data){
     {label:'Pelanggan unik bertransaksi',value:o.uniqueCustomers,format:'number'},
     {label:'Pelanggan kunjungan pertama',value:o.newCustomers,format:'number'},
     {label:'Jumlah transaksi',value:o.totalTransactions,format:'number'},
-    {label:'Pendapatan (Rp)',value:o.totalRevenueExact??o.totalRevenue,format:'money'},
+    {label:'Pendapatan bersih transaksi (Rp)',value:o.totalRevenueExact??o.totalRevenue,format:'money'},
+    {label:'Biaya lainnya (Rp)',value:o.totalOtherFees??0,format:'money'},
+    {label:'Potongan promo (Rp)',value:o.totalPromotionDiscount??0,format:'money'},
     {label:'Rata-rata transaksi (Rp)',value:o.averageTransactionValue,format:'money'},
     {label:'Minimum transaksi (Rp)',value:o.minimumTransaction,format:'money'},
     {label:'Maksimum transaksi (Rp)',value:o.maximumTransaction,format:'money'}
@@ -30,7 +32,7 @@ export function reportSections(tab,data){
   const t=tab==='summary'?data.transactions:data, scope=periodLabel(tp)+' · transaksi selesai';
   if(t){
    result.push(section('Tren bulanan transaksi',scope,[col('Bulan','month'),col('Transaksi','totalTransactions','number'),col('Pelanggan unik per bulan','uniqueCustomers','number'),col('Pendapatan (Rp)','revenue','money'),col('Rata-rata (Rp)','averageTransactionValue','money')],t.monthlyTrend||[]));
-   result.push(section('Top 10 layanan',scope+' · berdasarkan jumlah layanan',[col('Kode','serviceCode'),col('Layanan','serviceName'),col('Jumlah','totalQuantity','number'),col('Transaksi','totalTransactions','number'),col('Pendapatan (Rp)','revenue','money')],t.topServices||[]));
+   result.push(section('Top 10 layanan',scope+' · berdasarkan jumlah layanan',[col('Kode','serviceCode'),col('Layanan','serviceName'),col('Jumlah','totalQuantity','number'),col('Transaksi','totalTransactions','number'),col('Nilai layanan sebelum promo (Rp)','revenue','money')],t.topServices||[]));
    result.push(section('Top 10 pelanggan',scope+' · berdasarkan total belanja',[col('Kode','customerCode'),col('Nama','name'),col('Transaksi','totalTransactions','number'),col('Total belanja (Rp)','totalSpending','money')],t.topCustomers||[]));
   }
  }
@@ -45,6 +47,7 @@ export function reportSections(tab,data){
  if(['summary','campaigns'].includes(tab)){
   const rows=(data.campaigns||[]).map(r=>({...r,status:CAMPAIGN_STATES[r.status]||r.status,deliveryMode:MODES[r.deliveryMode]||r.deliveryMode,promotionType:TYPES[r.promotionType]||r.promotionType,promotionUnit:({percent:'Persen',amount:'Rupiah'})[r.promotionUnit]||r.promotionUnit})),scope=periodLabel(cp)+' · periode beririsan; status dan log saat laporan diambil';
   result.push(section('Daftar campaign',scope,[col('Kode','campaignCode'),col('Nama','campaignName'),col('Status','status'),col('Mode','deliveryMode'),col('Segmen','segmentCode'),col('Strategi','strategyName'),col('Tipe promo','promotionType'),col('Nilai','promotionValue','number'),col('Unit','promotionUnit'),col('Mulai WIB','startDatetime','date'),col('Selesai WIB','endDatetime','date')],rows));
+  result.push(section('Penggunaan promo transaksi',scope+' · seluruh transaksi selesai yang menggunakan campaign',[col('Kode','campaignCode'),col('Nama','campaignName'),col('Transaksi promo','redeemedTransactions','number'),col('Pelanggan berbeda','redeemedCustomers','number'),col('Potongan (Rp)','redeemedDiscount','money')],rows));
   result.push(section('Riwayat pengiriman campaign',scope+' · status per percobaan pengiriman; bukan pelanggan unik',[col('Kode','campaignCode'),col('Mode','deliveryMode'),col('Target dikunci','totalTargets','number'),col('Target unik disimulasikan','uniqueSimulatedTargets','number'),col('Simulasi','simulated','number'),col('Status terkirim','sent','number'),col('Gagal','failed','number'),col('Menunggu','pending','number'),col('Pengiriman terverifikasi','actualDeliveryVerified','boolean')],rows));
  }
  return result;

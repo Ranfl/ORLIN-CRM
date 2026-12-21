@@ -31,6 +31,8 @@ router.get("/:id/delivery-logs", c.getDeliveryLogs);
 // ==========================================
 
 router.post("/", authorize("owner"), c.createCampaign);
+router.post("/:id/checkout-approval",authorize("owner"),c.approveCheckout);
+router.patch("/:id/checkout-revoke",authorize("owner"),c.revokeCheckout);
 
 router.put("/:id", authorize("owner"), c.editCampaign);
 

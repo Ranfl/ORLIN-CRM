@@ -1,9 +1,12 @@
 openapi: 3.0.3
 info:
   title: ORLIN CRM API
-  version: 1.1.0
-  description: Kontrak backend Step 10–12; contoh sintetis, bukan hasil request aktual. Cookie HttpOnly per halaman dan header X-ORLIN-SESSION; wajib login. Password awal staff wajib diganti. WA/email tidak aktif; simulation tidak mengirim
-    pesan. Buka dokumentasi offline untuk review tanpa akses database.
+  version: 1.2.0
+  description: 'Kontrak backend Step 10–12; contoh sintetis, bukan hasil request aktual. Cookie HttpOnly per halaman
+    dan header X-ORLIN-SESSION; wajib login. Password awal staff wajib diganti. WA/email tidak aktif; simulation
+    tidak mengirim pesan. Buka dokumentasi offline untuk review tanpa akses database. Revisi client Step 1–3: promo
+    kasir terpisah dari pengiriman, biaya tambahan, kuota per pelanggan, dan total bersih transaksi. Semua contoh
+    sintetis.'
 servers:
 - url: /
 security:
@@ -16,34 +19,34 @@ components:
       name: X-ORLIN-SESSION
       description: Paste data.sessionKey from login. The corresponding HttpOnly cookie must also be present.
 paths:
-  '/api/customers/{id}/permanent':
+  /api/customers/{id}/permanent:
     delete:
       tags:
-        - customers
+      - customers
       operationId: delete_customer_permanently
-      summary: 'Hapus pelanggan permanen (Owner)'
-      description: 'Hanya untuk data tanpa riwayat bisnis, termasuk revisi transaksi. Tidak dapat dibatalkan. Berbeda dari DELETE /api/customers/{id} yang hanya menonaktifkan.'
+      summary: Hapus pelanggan permanen (Owner)
+      description: Hanya untuk data tanpa riwayat bisnis, termasuk revisi transaksi. Tidak dapat dibatalkan. Berbeda
+        dari DELETE /api/customers/{id} yang hanya menonaktifkan.
       parameters:
-        -
-          name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-            format: int64
-            minimum: 1
-            maximum: 9007199254740991
-          example: 123
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 9007199254740991
+        example: 123
       responses:
         '200':
-          description: 'Pelanggan dihapus permanen'
+          description: Pelanggan dihapus permanen
           content:
             application/json:
               schema:
                 type: object
                 required:
-                  - success
-                  - message
+                - success
+                - message
                 properties:
                   success:
                     type: boolean
@@ -52,9 +55,9 @@ paths:
                   data:
                     type: object
                     required:
-                      - id
-                      - code
-                      - type
+                    - id
+                    - code
+                    - type
                     properties:
                       id:
                         type: string
@@ -63,23 +66,23 @@ paths:
                       type:
                         type: string
                         enum:
-                          - customer
+                        - customer
               example:
                 success: true
-                message: 'Pelanggan berhasil dihapus permanen.'
+                message: Pelanggan berhasil dihapus permanen.
                 data:
                   id: '123'
                   code: CUS_EXAMPLE
                   type: customer
         '400':
-          description: 'ID tidak valid'
+          description: ID tidak valid
           content:
             application/json:
               schema:
                 type: object
                 required:
-                  - success
-                  - message
+                - success
+                - message
                 properties:
                   success:
                     type: boolean
@@ -89,16 +92,16 @@ paths:
                     type: string
               example:
                 success: false
-                message: 'ID tidak valid.'
+                message: ID tidak valid.
         '401':
-          description: 'Sesi tidak valid'
+          description: Sesi tidak valid
           content:
             application/json:
               schema:
                 type: object
                 required:
-                  - success
-                  - message
+                - success
+                - message
                 properties:
                   success:
                     type: boolean
@@ -108,16 +111,16 @@ paths:
                     type: string
               example:
                 success: false
-                message: 'Invalid or expired session'
+                message: Invalid or expired session
         '403':
-          description: 'Owner only atau akses ditolak'
+          description: Owner only atau akses ditolak
           content:
             application/json:
               schema:
                 type: object
                 required:
-                  - success
-                  - message
+                - success
+                - message
                 properties:
                   success:
                     type: boolean
@@ -127,16 +130,16 @@ paths:
                     type: string
               example:
                 success: false
-                message: 'Access forbidden'
+                message: Access forbidden
         '404':
-          description: 'Master tidak ditemukan'
+          description: Master tidak ditemukan
           content:
             application/json:
               schema:
                 type: object
                 required:
-                  - success
-                  - message
+                - success
+                - message
                 properties:
                   success:
                     type: boolean
@@ -146,17 +149,17 @@ paths:
                     type: string
               example:
                 success: false
-                message: 'Pelanggan tidak ditemukan.'
+                message: Pelanggan tidak ditemukan.
                 code: MASTER_NOT_FOUND
         '409':
-          description: 'Master memiliki riwayat transaksi atau relasi bisnis'
+          description: Master memiliki riwayat transaksi atau relasi bisnis
           content:
             application/json:
               schema:
                 type: object
                 required:
-                  - success
-                  - message
+                - success
+                - message
                 properties:
                   success:
                     type: boolean
@@ -166,17 +169,18 @@ paths:
                     type: string
               example:
                 success: false
-                message: 'Pelanggan memiliki riwayat atau relasi bisnis. Data tidak dapat dihapus permanen; nonaktifkan saja.'
+                message: Pelanggan memiliki riwayat atau relasi bisnis. Data tidak dapat dihapus permanen; nonaktifkan
+                  saja.
                 code: MASTER_HAS_HISTORY
         '503':
-          description: 'Migrasi perlindungan belum terpasang'
+          description: Migrasi perlindungan belum terpasang
           content:
             application/json:
               schema:
                 type: object
                 required:
-                  - success
-                  - message
+                - success
+                - message
                 properties:
                   success:
                     type: boolean
@@ -186,36 +190,36 @@ paths:
                     type: string
               example:
                 success: false
-                message: 'Fitur hapus permanen belum siap. Hubungi administrator.'
+                message: Fitur hapus permanen belum siap. Hubungi administrator.
                 code: MASTER_DELETE_UNAVAILABLE
-  '/api/services/{id}/permanent':
+  /api/services/{id}/permanent:
     delete:
       tags:
-        - services
+      - services
       operationId: delete_service_permanently
-      summary: 'Hapus layanan permanen (Owner)'
-      description: 'Hanya untuk data tanpa riwayat bisnis, termasuk revisi transaksi. Tidak dapat dibatalkan. Berbeda dari DELETE /api/services/{id} yang hanya menonaktifkan.'
+      summary: Hapus layanan permanen (Owner)
+      description: Hanya untuk data tanpa riwayat bisnis, termasuk revisi transaksi. Tidak dapat dibatalkan. Berbeda
+        dari DELETE /api/services/{id} yang hanya menonaktifkan.
       parameters:
-        -
-          name: id
-          in: path
-          required: true
-          schema:
-            type: integer
-            format: int64
-            minimum: 1
-            maximum: 9007199254740991
-          example: 123
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+          minimum: 1
+          maximum: 9007199254740991
+        example: 123
       responses:
         '200':
-          description: 'Layanan dihapus permanen'
+          description: Layanan dihapus permanen
           content:
             application/json:
               schema:
                 type: object
                 required:
-                  - success
-                  - message
+                - success
+                - message
                 properties:
                   success:
                     type: boolean
@@ -224,9 +228,9 @@ paths:
                   data:
                     type: object
                     required:
-                      - id
-                      - code
-                      - type
+                    - id
+                    - code
+                    - type
                     properties:
                       id:
                         type: string
@@ -235,23 +239,23 @@ paths:
                       type:
                         type: string
                         enum:
-                          - service
+                        - service
               example:
                 success: true
-                message: 'Layanan berhasil dihapus permanen.'
+                message: Layanan berhasil dihapus permanen.
                 data:
                   id: '123'
                   code: SRV_EXAMPLE
                   type: service
         '400':
-          description: 'ID tidak valid'
+          description: ID tidak valid
           content:
             application/json:
               schema:
                 type: object
                 required:
-                  - success
-                  - message
+                - success
+                - message
                 properties:
                   success:
                     type: boolean
@@ -261,16 +265,16 @@ paths:
                     type: string
               example:
                 success: false
-                message: 'ID tidak valid.'
+                message: ID tidak valid.
         '401':
-          description: 'Sesi tidak valid'
+          description: Sesi tidak valid
           content:
             application/json:
               schema:
                 type: object
                 required:
-                  - success
-                  - message
+                - success
+                - message
                 properties:
                   success:
                     type: boolean
@@ -280,16 +284,16 @@ paths:
                     type: string
               example:
                 success: false
-                message: 'Invalid or expired session'
+                message: Invalid or expired session
         '403':
-          description: 'Owner only atau akses ditolak'
+          description: Owner only atau akses ditolak
           content:
             application/json:
               schema:
                 type: object
                 required:
-                  - success
-                  - message
+                - success
+                - message
                 properties:
                   success:
                     type: boolean
@@ -299,16 +303,16 @@ paths:
                     type: string
               example:
                 success: false
-                message: 'Access forbidden'
+                message: Access forbidden
         '404':
-          description: 'Master tidak ditemukan'
+          description: Master tidak ditemukan
           content:
             application/json:
               schema:
                 type: object
                 required:
-                  - success
-                  - message
+                - success
+                - message
                 properties:
                   success:
                     type: boolean
@@ -318,17 +322,17 @@ paths:
                     type: string
               example:
                 success: false
-                message: 'Layanan tidak ditemukan.'
+                message: Layanan tidak ditemukan.
                 code: MASTER_NOT_FOUND
         '409':
-          description: 'Master memiliki riwayat transaksi atau relasi bisnis'
+          description: Master memiliki riwayat transaksi atau relasi bisnis
           content:
             application/json:
               schema:
                 type: object
                 required:
-                  - success
-                  - message
+                - success
+                - message
                 properties:
                   success:
                     type: boolean
@@ -338,17 +342,18 @@ paths:
                     type: string
               example:
                 success: false
-                message: 'Layanan memiliki riwayat atau relasi bisnis. Data tidak dapat dihapus permanen; nonaktifkan saja.'
+                message: Layanan memiliki riwayat atau relasi bisnis. Data tidak dapat dihapus permanen; nonaktifkan
+                  saja.
                 code: MASTER_HAS_HISTORY
         '503':
-          description: 'Migrasi perlindungan belum terpasang'
+          description: Migrasi perlindungan belum terpasang
           content:
             application/json:
               schema:
                 type: object
                 required:
-                  - success
-                  - message
+                - success
+                - message
                 properties:
                   success:
                     type: boolean
@@ -358,7 +363,7 @@ paths:
                     type: string
               example:
                 success: false
-                message: 'Fitur hapus permanen belum siap. Hubungi administrator.'
+                message: Fitur hapus permanen belum siap. Hubungi administrator.
                 code: MASTER_DELETE_UNAVAILABLE
   /api/public/services:
     get:
@@ -375,19 +380,24 @@ paths:
             application/json:
               schema:
                 type: object
-                required: [success, data]
+                required:
+                - success
+                - data
                 properties:
                   success:
                     type: boolean
                   data:
                     type: object
-                    required: [services]
+                    required:
+                    - services
                     properties:
                       services:
                         type: array
                         items:
                           type: object
-                          required: [serviceName, price]
+                          required:
+                          - serviceName
+                          - price
                           properties:
                             serviceName:
                               type: string
@@ -1416,6 +1426,7 @@ paths:
                     isActive: true
                     created_at: '2026-06-30T10:00:00.000Z'
                     updated_at: '2026-06-30T10:00:00.000Z'
+                    totalTransactions: 0
         '401':
           description: Contoh respons 401
           content:
@@ -1738,6 +1749,19 @@ paths:
                                       type: string
                                     updated_at:
                                       type: string
+                          otherFee: &id004
+                            type: string
+                            pattern: ^\d{1,13}(\.\d{1,2})?$
+                          promotionDiscount: *id004
+                          promoCampaignId:
+                            type: integer
+                            format: int64
+                            minimum: 1
+                            nullable: true
+                          promotionSnapshot:
+                            type: object
+                            nullable: true
+                            description: Snapshot ketentuan promo saat transaksi, bukan nilai yang diinput kasir.
               example:
                 success: true
                 data:
@@ -1751,13 +1775,17 @@ paths:
                     source: manual
                     revision: 1
                     customer: *id002
-                    items: &id004
+                    items: &id006
                     - id: 1
                       serviceId: 1
                       quantity: 1
                       unitPrice: '100000.00'
                       subtotal: '100000.00'
                       service: *id003
+                    otherFee: '0.00'
+                    promotionDiscount: '0.00'
+                    promoCampaignId: null
+                    promotionSnapshot: null
         '401':
           description: Contoh respons 401
           content:
@@ -1959,20 +1987,37 @@ paths:
                                       type: string
                                     updated_at:
                                       type: string
+                          otherFee: &id005
+                            type: string
+                            pattern: ^\d{1,13}(\.\d{1,2})?$
+                          promotionDiscount: *id005
+                          promoCampaignId:
+                            type: integer
+                            format: int64
+                            minimum: 1
+                            nullable: true
+                          promotionSnapshot:
+                            type: object
+                            nullable: true
+                            description: Snapshot ketentuan promo saat transaksi, bukan nilai yang diinput kasir.
               example:
                 success: true
                 data:
-                  transaction: &id005
+                  transaction: &id008
                     id: 2
                     transactionCode: TRX-DEMO
                     customerId: 1
                     transactionDate: '2026-06-30T10:00:00.000Z'
-                    totalAmount: '100000.00'
+                    totalAmount: '120000.00'
                     status: completed
                     source: manual
                     revision: 0
                     customer: *id002
-                    items: *id004
+                    items: *id006
+                    otherFee: '20000.00'
+                    promotionDiscount: '0.00'
+                    promoCampaignId: null
+                    promotionSnapshot: null
         '401':
           description: Contoh respons 401
           content:
@@ -2058,7 +2103,9 @@ paths:
       summary: Update transaksi
       description: 'Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif;
         schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Hanya transaksi manual completed,
-        revision harus cocok. Historis tidak dapat diubah.'
+        revision harus cocok. Historis tidak dapat diubah. Backend menghitung total subtotal layanan + otherFee
+        - potongan promo; promoCampaignId opsional (null = tanpa promo). PUT yang tidak menyertakan field baru mempertahankan
+        nilai sebelumnya. Kandidat promo harus disetujui, memenuhi syarat, dan kuota belum habis.'
       operationId: put_transactions_id
       responses:
         '200':
@@ -2143,10 +2190,23 @@ paths:
                                       type: string
                                     updated_at:
                                       type: string
+                          otherFee: &id007
+                            type: string
+                            pattern: ^\d{1,13}(\.\d{1,2})?$
+                          promotionDiscount: *id007
+                          promoCampaignId:
+                            type: integer
+                            format: int64
+                            minimum: 1
+                            nullable: true
+                          promotionSnapshot:
+                            type: object
+                            nullable: true
+                            description: Snapshot ketentuan promo saat transaksi, bukan nilai yang diinput kasir.
               example:
                 success: true
                 data:
-                  transaction: *id005
+                  transaction: *id008
         '401':
           description: Contoh respons 401
           content:
@@ -2254,6 +2314,14 @@ paths:
                         type: integer
                 revision:
                   type: integer
+                otherFee: &id015
+                  type: string
+                  pattern: ^\d{1,13}(\.\d{1,2})?$
+                promoCampaignId:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                  nullable: true
               required:
               - customerId
               - transactionDate
@@ -2267,6 +2335,8 @@ paths:
               - serviceId: 1
                 quantity: 1
               revision: 0
+              otherFee: '20000.00'
+              promoCampaignId: null
       parameters:
       - name: id
         in: path
@@ -2334,7 +2404,7 @@ paths:
                     totalMessages: 2
                     createdAt: '2026-06-30T10:00:00.000Z'
                     updatedAt: '2026-06-30T10:00:00.000Z'
-                  pagination: &id006
+                  pagination: &id009
                     page: 1
                     limit: 20
                     totalData: 1
@@ -2614,7 +2684,7 @@ paths:
                     role: user
                     message: Promo untuk pelanggan loyal?
                     createdAt: '2026-06-30T10:00:00.000Z'
-                  pagination: *id006
+                  pagination: *id009
         '401':
           description: Contoh respons 401
           content:
@@ -2779,7 +2849,7 @@ paths:
                 success: true
                 data:
                   analyses:
-                  - &id010
+                  - &id013
                     id: 4
                     name: Baseline RFM ORLIN 2023-2026
                     startDate: '2023-07-01'
@@ -2796,7 +2866,7 @@ paths:
                     inputSha256: null
                     artifactSha256: null
                     comparabilityNote: Baseline periode tetap, hanya transaksi historical_import.
-                  pagination: *id006
+                  pagination: *id009
         '401':
           description: Contoh respons 401
           content:
@@ -3230,15 +3300,15 @@ paths:
                     artifactSha256: null
                     comparabilityNote: Baseline periode tetap, hanya transaksi historical_import.
                     clusterResults:
-                    - &id007
+                    - &id010
                       clusterNumber: 3
-                      segment: &id009
+                      segment: &id012
                         id: 1
                         code: LOYAL
                         name: Loyal Customer
                       silhouetteValue: null
                       customer: *id002
-                      rfmResult: &id008
+                      rfmResult: &id011
                         recency: 10
                         frequency: 30
                         monetary: '5000000.00'
@@ -3381,7 +3451,7 @@ paths:
                     recency: 10
                     frequency: 30
                     monetary: 5000000
-                  pagination: *id006
+                  pagination: *id009
         '401':
           description: Contoh respons 401
           content:
@@ -3555,8 +3625,8 @@ paths:
                 success: true
                 data:
                   customers:
-                  - *id007
-                  pagination: *id006
+                  - *id010
+                  pagination: *id009
         '401':
           description: Contoh respons 401
           content:
@@ -3727,11 +3797,11 @@ paths:
                 success: true
                 data:
                   customer: *id002
-                  rfm: *id008
+                  rfm: *id011
                   clustering:
                     clusterNumber: 3
                     silhouetteValue: null
-                    segment: *id009
+                    segment: *id012
         '401':
           description: Contoh respons 401
           content:
@@ -4138,18 +4208,18 @@ paths:
               example:
                 success: true
                 data:
-                  analysis: *id010
-                  metrics: &id022
+                  analysis: *id013
+                  metrics: &id025
                     silhouetteScore: 0.482529
                     daviesBouldinIndex: 0.572103
                     calinskiHarabaszScore: 430.407199
-                  segmentDistribution: &id018
+                  segmentDistribution: &id021
                   - code: LOYAL
                     name: Loyal Customer
                     objective: Retention
                     total: 101
                     percentage: 50.5
-                  - &id019
+                  - &id022
                     code: AT_RISK
                     name: At Risk Customer
                     objective: Reactivation
@@ -4304,7 +4374,7 @@ paths:
               example:
                 success: true
                 data:
-                  user: &id029
+                  user: &id034
                     id: 2
                     name: Staff Contoh
                     username: staff_demo
@@ -4460,6 +4530,17 @@ paths:
                               nullable: true
                             cancelledAt:
                               nullable: true
+                            checkoutOffer:
+                              type: object
+                              nullable: true
+                            checkoutApprovedAt:
+                              type: string
+                              format: date-time
+                              nullable: true
+                            checkoutRevokedAt:
+                              type: string
+                              format: date-time
+                              nullable: true
                       pagination:
                         type: object
                         properties:
@@ -4471,11 +4552,24 @@ paths:
                             type: integer
                           totalPages:
                             type: integer
+                      statusCounts:
+                        type: object
+                        properties:
+                          draft:
+                            type: integer
+                          scheduled:
+                            type: integer
+                          active:
+                            type: integer
+                          completed:
+                            type: integer
+                          cancelled:
+                            type: integer
               example:
                 success: true
                 data:
                   campaigns:
-                  - &id011
+                  - &id014
                     id: 1
                     campaignCode: CMP-DEMO
                     campaignName: Campaign Contoh
@@ -4500,7 +4594,16 @@ paths:
                     startedAt: null
                     completedAt: null
                     cancelledAt: null
-                  pagination: *id006
+                    checkoutOffer: null
+                    checkoutApprovedAt: null
+                    checkoutRevokedAt: null
+                  pagination: *id009
+                  statusCounts:
+                    draft: 1
+                    scheduled: 0
+                    active: 0
+                    completed: 0
+                    cancelled: 0
         '401':
           description: Contoh respons 401
           content:
@@ -4618,7 +4721,8 @@ paths:
       summary: Buat campaign
       description: 'Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output
         capture E2E.  Gunakan tanggal campaign masa depan. simulation/test/live dapat disiapkan; hanya simulation
-        dapat menjalani lifecycle saat ini.'
+        dapat menjalani lifecycle saat ini. Cashback tidak tersedia untuk campaign baru. Persetujuan kasir melalui
+        endpoint checkout-approval.'
       operationId: post_campaigns
       responses:
         '201':
@@ -4684,10 +4788,21 @@ paths:
                             nullable: true
                           cancelledAt:
                             nullable: true
+                          checkoutOffer:
+                            type: object
+                            nullable: true
+                          checkoutApprovedAt:
+                            type: string
+                            format: date-time
+                            nullable: true
+                          checkoutRevokedAt:
+                            type: string
+                            format: date-time
+                            nullable: true
               example:
                 success: true
                 data:
-                  campaign: *id011
+                  campaign: *id014
         '401':
           description: Contoh respons 401
           content:
@@ -4786,7 +4901,7 @@ paths:
                   type: integer
                 segmentCode:
                   type: string
-                  enum: &id012
+                  enum: &id016
                   - VVIP
                   - LOYAL
                   - AT_RISK
@@ -4797,9 +4912,8 @@ paths:
                   minimum: 1
                 promotionType:
                   type: string
-                  enum: &id013
+                  enum:
                   - discount
-                  - cashback
                   - voucher
                   - bundling
                   - other
@@ -4808,7 +4922,7 @@ paths:
                   nullable: true
                 promotionUnit:
                   type: string
-                  enum: &id014
+                  enum: &id017
                   - percent
                   - amount
                 offerDescription:
@@ -4830,7 +4944,7 @@ paths:
                   type: string
                 deliveryMode:
                   type: string
-                  enum: &id015
+                  enum: &id018
                   - simulation
                   - test
                   - live
@@ -4842,7 +4956,7 @@ paths:
               - startDatetime
               - endDatetime
               additionalProperties: false
-            example: &id016
+            example: &id019
               campaignName: Campaign Contoh
               analysisRunId: 4
               segmentCode: LOYAL
@@ -4932,6 +5046,17 @@ paths:
                             nullable: true
                           cancelledAt:
                             nullable: true
+                          checkoutOffer:
+                            type: object
+                            nullable: true
+                          checkoutApprovedAt:
+                            type: string
+                            format: date-time
+                            nullable: true
+                          checkoutRevokedAt:
+                            type: string
+                            format: date-time
+                            nullable: true
                       targetCount:
                         type: integer
                       targetFrozen:
@@ -4963,13 +5088,21 @@ paths:
                                     type: string
                           note:
                             type: string
+                      checkoutUsage:
+                        type: object
+                        properties:
+                          redeemedTransactions:
+                            type: integer
+                          redeemedCustomers:
+                            type: integer
+                          redeemedDiscount: *id015
               example:
                 success: true
                 data:
-                  campaign: *id011
+                  campaign: *id014
                   targetCount: 0
                   targetFrozen: false
-                  deliveryReadiness: &id017
+                  deliveryReadiness: &id020
                     mode: simulation
                     canPrepare: true
                     testReady: false
@@ -4981,6 +5114,10 @@ paths:
                         liveReady: false
                         reason: Email provider integration deferred
                     note: Pengiriman aktual belum aktif.
+                  checkoutUsage:
+                    redeemedTransactions: 0
+                    redeemedCustomers: 0
+                    redeemedDiscount: '0.00'
         '401':
           description: Contoh respons 401
           content:
@@ -5066,7 +5203,8 @@ paths:
       summary: PUT /campaigns/{id}
       description: 'Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output
         capture E2E.  Gunakan tanggal campaign masa depan. simulation/test/live dapat disiapkan; hanya simulation
-        dapat menjalani lifecycle saat ini.'
+        dapat menjalani lifecycle saat ini. Cashback tidak tersedia untuk campaign baru. Persetujuan kasir melalui
+        endpoint checkout-approval.'
       operationId: put_campaigns_id
       responses:
         '200':
@@ -5132,10 +5270,21 @@ paths:
                             nullable: true
                           cancelledAt:
                             nullable: true
+                          checkoutOffer:
+                            type: object
+                            nullable: true
+                          checkoutApprovedAt:
+                            type: string
+                            format: date-time
+                            nullable: true
+                          checkoutRevokedAt:
+                            type: string
+                            format: date-time
+                            nullable: true
               example:
                 success: true
                 data:
-                  campaign: *id011
+                  campaign: *id014
         '401':
           description: Contoh respons 401
           content:
@@ -5234,20 +5383,24 @@ paths:
                   type: integer
                 segmentCode:
                   type: string
-                  enum: *id012
+                  enum: *id016
                 promotionStrategyId:
                   nullable: true
                   type: integer
                   minimum: 1
                 promotionType:
                   type: string
-                  enum: *id013
+                  enum:
+                  - discount
+                  - voucher
+                  - bundling
+                  - other
                 promotionValue:
                   type: number
                   nullable: true
                 promotionUnit:
                   type: string
-                  enum: *id014
+                  enum: *id017
                 offerDescription:
                   type: string
                 startDatetime:
@@ -5267,7 +5420,7 @@ paths:
                   type: string
                 deliveryMode:
                   type: string
-                  enum: *id015
+                  enum: *id018
               required:
               - campaignName
               - analysisRunId
@@ -5276,7 +5429,7 @@ paths:
               - startDatetime
               - endDatetime
               additionalProperties: false
-            example: *id016
+            example: *id019
       parameters:
       - name: id
         in: path
@@ -5373,7 +5526,7 @@ paths:
                       id: 1
                       customerCode: CUS-DEMO
                       name: Pelanggan Contoh
-                  pagination: *id006
+                  pagination: *id009
         '401':
           description: Contoh respons 401
           content:
@@ -5523,7 +5676,7 @@ paths:
                         type: string
               example:
                 success: true
-                data: *id017
+                data: *id020
         '401':
           description: Contoh respons 401
           content:
@@ -5684,13 +5837,13 @@ paths:
                     status: draft
                   summary:
                     total: 2
-                    whatsapp: &id030
+                    whatsapp: &id036
                       total: 0
                       pending: 0
                       simulated: 0
                       sent: 0
                       failed: 0
-                    email: &id031
+                    email: &id037
                       total: 2
                       pending: 0
                       simulated: 2
@@ -5991,7 +6144,7 @@ paths:
                       customerCode: CUS-DEMO
                       name: Pelanggan Contoh
                       isActive: true
-                  pagination: *id006
+                  pagination: *id009
         '401':
           description: Contoh respons 401
           content:
@@ -6216,7 +6369,7 @@ paths:
                     totalCustomers: 200
                     analysisMode: baseline
                   previousAnalysis: null
-                  segmentDistribution: *id018
+                  segmentDistribution: *id021
                   segmentChanges: []
                   comparison:
                     available: false
@@ -6225,7 +6378,7 @@ paths:
                     atRiskThreshold: 30
                     changeThreshold: 5
                     note: Perubahan proporsi, bukan perpindahan pelanggan individual atau bukti dampak promosi.
-                  topService: &id020
+                  topService: &id023
                     id: 1
                     serviceCode: SRV-DEMO
                     serviceName: Hair Spa
@@ -6239,7 +6392,7 @@ paths:
                     title: Customer At Risk Perlu Perhatian
                     message: 82 customer (41%) berada pada segmen At Risk.
                     data:
-                      segment: *id019
+                      segment: *id022
                       threshold: 30
         '401':
           description: Contoh respons 401
@@ -6378,7 +6531,7 @@ paths:
                 data:
                   customers:
                   - *id002
-                  pagination: *id006
+                  pagination: *id009
         '401':
           description: Contoh respons 401
           content:
@@ -6629,7 +6782,9 @@ paths:
       - dashboard
       summary: Ringkasan dashboard CRM
       description: 'Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif;
-        schema respons menggambarkan bentuk contoh dan bukan output capture E2E. '
+        schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Weekly activity berisi 7 hari
+        WIB + periode pembanding. Active campaign dan target terkini tidak mengikuti tanggal referensi. Angka contoh
+        hanya ilustrasi kontrak.'
       operationId: get_dashboard_summary
       responses:
         '200':
@@ -6698,6 +6853,8 @@ paths:
                             type: number
                           newCustomersThisWeek:
                             type: integer
+                          totalOtherFees: *id015
+                          totalPromotionDiscount: *id015
                       analysis:
                         type: object
                         properties:
@@ -6782,7 +6939,84 @@ paths:
                               type: integer
                       recentCampaigns:
                         type: array
-                        items: {}
+                        maxItems: 5
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                              format: int64
+                            campaignCode:
+                              type: string
+                            campaignName:
+                              type: string
+                            deliveryMode:
+                              type: string
+                              enum:
+                              - simulation
+                              - test
+                              - live
+                            status:
+                              type: string
+                              enum:
+                              - draft
+                              - scheduled
+                              - active
+                              - completed
+                              - cancelled
+                            startDatetime:
+                              type: string
+                              format: date-time
+                            endDatetime:
+                              type: string
+                              format: date-time
+                            segmentCode:
+                              type: string
+                              nullable: true
+                            segmentName:
+                              type: string
+                              nullable: true
+                            promotionType:
+                              type: string
+                              enum:
+                              - discount
+                              - cashback
+                              - voucher
+                              - bundling
+                              - other
+                            promotionValue:
+                              type: string
+                              nullable: true
+                            promotionUnit:
+                              type: string
+                              nullable: true
+                            bundlePrice:
+                              type: string
+                              nullable: true
+                            whatsappEnabled:
+                              type: integer
+                              enum:
+                              - 0
+                              - 1
+                            emailEnabled:
+                              type: integer
+                              enum:
+                              - 0
+                              - 1
+                            totalTargets:
+                              type: integer
+                              minimum: 0
+                            simulatedTargets:
+                              type: integer
+                              minimum: 0
+                            sentLogTargets:
+                              type: integer
+                              minimum: 0
+                              description: Pelanggan target unik dengan status sent pada log; bukan bukti penerimaan.
+                            redeemedTransactions:
+                              type: integer
+                              minimum: 0
+                              description: Jumlah transaksi completed yang memakai campaign, seluruh riwayat.
                       campaignCounts:
                         type: object
                         properties:
@@ -6804,6 +7038,160 @@ paths:
                           recent:
                             type: array
                             items: {}
+                      weeklyActivity:
+                        type: object
+                        description: 7 hari kalender WIB hingga referenceDate dan 7 hari pembanding sebelumnya,
+                          hanya transaksi completed. Hari tanpa transaksi diisi nol.
+                        required:
+                        - days
+                        - current
+                        - previous
+                        properties:
+                          days:
+                            type: array
+                            minItems: 7
+                            maxItems: 7
+                            items:
+                              type: object
+                              required:
+                              - date
+                              - transactions
+                              - revenue
+                              properties:
+                                date:
+                                  type: string
+                                  format: date
+                                transactions:
+                                  type: integer
+                                  minimum: 0
+                                revenue:
+                                  type: string
+                                  pattern: ^\d+\.\d{2}$
+                                  description: Total akhir transaksi completed dalam rupiah, decimal string
+                          current:
+                            type: object
+                            required:
+                            - startDate
+                            - endDate
+                            - transactions
+                            - revenue
+                            properties:
+                              startDate:
+                                type: string
+                                format: date
+                              endDate:
+                                type: string
+                                format: date
+                              transactions:
+                                type: integer
+                                minimum: 0
+                              revenue:
+                                type: string
+                                pattern: ^\d+\.\d{2}$
+                                description: Total akhir transaksi completed dalam rupiah, decimal string
+                          previous:
+                            type: object
+                            required:
+                            - startDate
+                            - endDate
+                            - transactions
+                            - revenue
+                            properties:
+                              startDate:
+                                type: string
+                                format: date
+                              endDate:
+                                type: string
+                                format: date
+                              transactions:
+                                type: integer
+                                minimum: 0
+                              revenue:
+                                type: string
+                                pattern: ^\d+\.\d{2}$
+                                description: Total akhir transaksi completed dalam rupiah, decimal string
+                      activeCampaigns:
+                        type: array
+                        maxItems: 2
+                        description: Maksimal dua campaign berstatus active saat ini, bukan status historis pada
+                          tanggal referensi.
+                        items:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                              format: int64
+                            campaignCode:
+                              type: string
+                            campaignName:
+                              type: string
+                            deliveryMode:
+                              type: string
+                              enum:
+                              - simulation
+                              - test
+                              - live
+                            status:
+                              type: string
+                              enum:
+                              - draft
+                              - scheduled
+                              - active
+                              - completed
+                              - cancelled
+                            startDatetime:
+                              type: string
+                              format: date-time
+                            endDatetime:
+                              type: string
+                              format: date-time
+                            segmentCode:
+                              type: string
+                              nullable: true
+                            segmentName:
+                              type: string
+                              nullable: true
+                            promotionType:
+                              type: string
+                              enum:
+                              - discount
+                              - cashback
+                              - voucher
+                              - bundling
+                              - other
+                            promotionValue:
+                              type: string
+                              nullable: true
+                            promotionUnit:
+                              type: string
+                              nullable: true
+                            bundlePrice:
+                              type: string
+                              nullable: true
+                            whatsappEnabled:
+                              type: integer
+                              enum:
+                              - 0
+                              - 1
+                            emailEnabled:
+                              type: integer
+                              enum:
+                              - 0
+                              - 1
+                            totalTargets:
+                              type: integer
+                              minimum: 0
+                            simulatedTargets:
+                              type: integer
+                              minimum: 0
+                            sentLogTargets:
+                              type: integer
+                              minimum: 0
+                              description: Pelanggan target unik dengan status sent pada log; bukan bukti penerimaan.
+                            redeemedTransactions:
+                              type: integer
+                              minimum: 0
+                              description: Jumlah transaksi completed yang memakai campaign, seluruh riwayat.
               example:
                 success: true
                 data:
@@ -6831,6 +7219,8 @@ paths:
                     totalRevenueExact: '1353685000.00'
                     averageTransactionValue: 270412.5
                     newCustomersThisWeek: 0
+                    totalOtherFees: '0.00'
+                    totalPromotionDiscount: '0.00'
                   analysis:
                     id: 4
                     startDate: '2023-07-01'
@@ -6851,8 +7241,8 @@ paths:
                     silhouetteScore: 0.482529
                     daviesBouldinIndex: 0.572103
                     calinskiHarabaszScore: 430.407199
-                  segmentDistribution: *id018
-                  topService: *id020
+                  segmentDistribution: *id021
+                  topService: *id023
                   transactionTrend:
                   - month: 2026-06
                     transactions: 10
@@ -6867,6 +7257,40 @@ paths:
                   notifications:
                     unreadCount: 0
                     recent: []
+                  activeCampaigns: []
+                  weeklyActivity:
+                    days:
+                    - date: '2026-06-24'
+                      transactions: 0
+                      revenue: '0.00'
+                    - date: '2026-06-25'
+                      transactions: 0
+                      revenue: '0.00'
+                    - date: '2026-06-26'
+                      transactions: 0
+                      revenue: '0.00'
+                    - date: '2026-06-27'
+                      transactions: 0
+                      revenue: '0.00'
+                    - date: '2026-06-28'
+                      transactions: 1
+                      revenue: '100000.00'
+                    - date: '2026-06-29'
+                      transactions: 0
+                      revenue: '0.00'
+                    - date: '2026-06-30'
+                      transactions: 1
+                      revenue: '100000.00'
+                    current:
+                      startDate: '2026-06-24'
+                      endDate: '2026-06-30'
+                      transactions: 2
+                      revenue: '200000.00'
+                    previous:
+                      startDate: '2026-06-17'
+                      endDate: '2026-06-23'
+                      transactions: 1
+                      revenue: '100000.00'
         '401':
           description: Contoh respons 401
           content:
@@ -7144,7 +7568,7 @@ paths:
                     isRead: false
                     createdAt: '2026-06-30T10:00:00.000Z'
                     readAt: null
-                  pagination: *id006
+                  pagination: *id009
         '401':
           description: Contoh respons 401
           content:
@@ -7384,12 +7808,12 @@ paths:
                 success: true
                 data:
                   strategies:
-                  - &id021
+                  - &id024
                     id: 1
                     segmentId: 1
                     strategyName: Loyalty Promotion
                     isActive: true
-                    segment: *id009
+                    segment: *id012
         '401':
           description: Contoh respons 401
           content:
@@ -7511,7 +7935,7 @@ paths:
               example:
                 success: true
                 data:
-                  strategy: *id021
+                  strategy: *id024
         '401':
           description: Contoh respons 401
           content:
@@ -7781,13 +8205,15 @@ paths:
                             type: integer
                           maximumTransaction:
                             type: integer
+                          totalOtherFees: *id015
+                          totalPromotionDiscount: *id015
               example:
                 success: true
                 data:
-                  period: &id023
+                  period: &id026
                     startDate: '2023-07-01'
                     endDate: '2026-06-30'
-                  overview: &id024
+                  overview: &id027
                     customerScope: current_master
                     totalCustomers: 200
                     activeCustomers: 200
@@ -7800,6 +8226,8 @@ paths:
                     averageTransactionValue: 270412.5
                     minimumTransaction: 50000
                     maximumTransaction: 1000000
+                    totalOtherFees: '0.00'
+                    totalPromotionDiscount: '0.00'
         '401':
           description: Contoh respons 401
           content:
@@ -7977,7 +8405,7 @@ paths:
                                   type: integer
               example:
                 success: true
-                data: &id025
+                data: &id028
                   analysis:
                     id: 4
                     analysisName: Baseline RFM ORLIN 2023-2026
@@ -7989,7 +8417,7 @@ paths:
                     analysisMode: baseline
                     artifactSha256: null
                     kValue: 4
-                    metrics: *id022
+                    metrics: *id025
                   distribution:
                   - code: LOYAL
                     name: Loyal Customer
@@ -8179,6 +8607,8 @@ paths:
                             type: integer
                           maximumTransaction:
                             type: integer
+                          totalOtherFees: *id015
+                          totalPromotionDiscount: *id015
                       transactions:
                         type: object
                         properties:
@@ -8229,6 +8659,8 @@ paths:
                                   type: integer
                                 totalSpending:
                                   type: integer
+                          grossServiceRevenue:
+                            type: number
                       segmentation:
                         type: object
                         properties:
@@ -8308,25 +8740,26 @@ paths:
                 success: true
                 data:
                   periods:
-                    transactions: *id023
+                    transactions: *id026
                     campaigns: null
-                  overview: *id024
+                  overview: *id027
                   transactions:
-                    monthlyTrend: &id026
+                    monthlyTrend: &id029
                     - month: 2026-06
                       totalTransactions: 10
                       uniqueCustomers: 9
                       revenue: 1000000
                       averageTransactionValue: 100000
-                    topServices: &id027
-                    - *id020
-                    topCustomers: &id028
+                    topServices: &id030
+                    - *id023
+                    topCustomers: &id031
                     - id: 1
                       customerCode: CUS-DEMO
                       name: Pelanggan Contoh
                       totalTransactions: 1
                       totalSpending: 100000
-                  segmentation: *id025
+                    grossServiceRevenue: 1200000
+                  segmentation: *id028
                   campaigns: []
                   scope:
                     transactionStatus: completed
@@ -8513,13 +8946,16 @@ paths:
                               type: integer
                             totalSpending:
                               type: integer
+                      grossServiceRevenue:
+                        type: number
               example:
                 success: true
                 data:
-                  period: *id023
-                  monthlyTrend: *id026
-                  topServices: *id027
-                  topCustomers: *id028
+                  period: *id026
+                  monthlyTrend: *id029
+                  topServices: *id030
+                  topCustomers: *id031
+                  grossServiceRevenue: 1200000
         '401':
           description: Contoh respons 401
           content:
@@ -8658,6 +9094,9 @@ paths:
                               type: string
                             updated_at:
                               type: string
+                            totalTransactions:
+                              type: integer
+                              description: Jumlah transaksi selesai sepanjang riwayat yang menggunakan layanan.
               example:
                 success: true
                 data:
@@ -8982,6 +9421,19 @@ paths:
                                         type: string
                                       updated_at:
                                         type: string
+                            otherFee: &id032
+                              type: string
+                              pattern: ^\d{1,13}(\.\d{1,2})?$
+                            promotionDiscount: *id032
+                            promoCampaignId:
+                              type: integer
+                              format: int64
+                              minimum: 1
+                              nullable: true
+                            promotionSnapshot:
+                              type: object
+                              nullable: true
+                              description: Snapshot ketentuan promo saat transaksi, bukan nilai yang diinput kasir.
                       pagination:
                         type: object
                         properties:
@@ -8997,8 +9449,8 @@ paths:
                 success: true
                 data:
                   transactions:
-                  - *id005
-                  pagination: *id006
+                  - *id008
+                  pagination: *id009
         '401':
           description: Contoh respons 401
           content:
@@ -9121,7 +9573,10 @@ paths:
       - transactions
       summary: Buat transaksi
       description: 'Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif;
-        schema respons menggambarkan bentuk contoh dan bukan output capture E2E. '
+        schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Backend menghitung total subtotal
+        layanan + otherFee - potongan promo; promoCampaignId opsional (null = tanpa promo). PUT yang tidak menyertakan
+        field baru mempertahankan nilai sebelumnya. Kandidat promo harus disetujui, memenuhi syarat, dan kuota belum
+        habis.'
       operationId: post_transactions
       responses:
         '201':
@@ -9206,10 +9661,23 @@ paths:
                                       type: string
                                     updated_at:
                                       type: string
+                          otherFee: &id033
+                            type: string
+                            pattern: ^\d{1,13}(\.\d{1,2})?$
+                          promotionDiscount: *id033
+                          promoCampaignId:
+                            type: integer
+                            format: int64
+                            minimum: 1
+                            nullable: true
+                          promotionSnapshot:
+                            type: object
+                            nullable: true
+                            description: Snapshot ketentuan promo saat transaksi, bukan nilai yang diinput kasir.
               example:
                 success: true
                 data:
-                  transaction: *id005
+                  transaction: *id008
         '401':
           description: Contoh respons 401
           content:
@@ -9315,6 +9783,12 @@ paths:
                         type: integer
                       quantity:
                         type: integer
+                otherFee: *id015
+                promoCampaignId:
+                  type: integer
+                  format: int64
+                  minimum: 1
+                  nullable: true
               required:
               - customerId
               - transactionDate
@@ -9326,6 +9800,8 @@ paths:
               items:
               - serviceId: 1
                 quantity: 1
+              otherFee: '20000.00'
+              promoCampaignId: null
   /api/transactions/{id}/history:
     get:
       tags:
@@ -9505,7 +9981,7 @@ paths:
               example:
                 success: true
                 data:
-                - *id029
+                - *id034
         '401':
           description: Contoh respons 401
           content:
@@ -11017,6 +11493,19 @@ paths:
                                       type: string
                                     updated_at:
                                       type: string
+                          otherFee: &id035
+                            type: string
+                            pattern: ^\d{1,13}(\.\d{1,2})?$
+                          promotionDiscount: *id035
+                          promoCampaignId:
+                            type: integer
+                            format: int64
+                            minimum: 1
+                            nullable: true
+                          promotionSnapshot:
+                            type: object
+                            nullable: true
+                            description: Snapshot ketentuan promo saat transaksi, bukan nilai yang diinput kasir.
               example:
                 success: true
                 data:
@@ -11030,7 +11519,11 @@ paths:
                     source: manual
                     revision: 1
                     customer: *id002
-                    items: *id004
+                    items: *id006
+                    otherFee: '0.00'
+                    promotionDiscount: '0.00'
+                    promoCampaignId: null
+                    promotionSnapshot: null
         '401':
           description: Contoh respons 401
           content:
@@ -11183,7 +11676,7 @@ paths:
                         type: string
               example:
                 success: true
-                data: *id029
+                data: *id034
         '401':
           description: Contoh respons 401
           content:
@@ -11736,7 +12229,7 @@ paths:
               example:
                 success: true
                 data:
-                  analysisRun: *id010
+                  analysisRun: *id013
         '401':
           description: Contoh respons 401
           content:
@@ -12044,7 +12537,7 @@ paths:
                     properties:
                       sessionKey:
                         type: string
-                        pattern: "^[a-f0-9]{64}$"
+                        pattern: ^[a-f0-9]{64}$
                         description: Secret selector for X-ORLIN-SESSION; never persist in browser storage.
                       user:
                         type: object
@@ -12071,8 +12564,8 @@ paths:
                 success: true
                 message: Login berhasil
                 data:
-                  sessionKey: "0000000000000000000000000000000000000000000000000000000000000000"
-                  user: *id029
+                  sessionKey: '0000000000000000000000000000000000000000000000000000000000000000'
+                  user: *id034
           headers:
             Set-Cookie:
               description: HttpOnly session cookie khusus sesi dengan path /api.
@@ -12537,17 +13030,17 @@ paths:
                 success: true
                 data:
                   campaignId: 1
-                  campaign: &id032
+                  campaign: &id038
                     id: 1
                     campaignCode: CMP-DEMO
                     campaignName: Campaign Contoh
                     deliveryMode: simulation
                     segmentId: 1
                   alreadySimulated: false
-                  summary: &id033
+                  summary: &id039
                     total: 2
-                    whatsapp: *id030
-                    email: *id031
+                    whatsapp: *id036
+                    email: *id037
                     totalTargets: 2
                     totalDeliveryRecords: 2
                   deliveryMode: simulation
@@ -12708,9 +13201,9 @@ paths:
                 success: true
                 data:
                   campaignId: 1
-                  campaign: *id032
+                  campaign: *id038
                   alreadySimulated: true
-                  summary: *id033
+                  summary: *id039
                   deliveryMode: simulation
                   note: Tidak ada pesan yang dikirim.
       x-role: Owner
@@ -13230,3 +13723,356 @@ paths:
           type: integer
           minimum: 1
         example: 1
+  /api/public/services/featured:
+    get:
+      tags:
+      - public
+      operationId: get_public_featured_services
+      summary: Dua layanan aktif terlaris sepanjang riwayat
+      description: Urutan total kuantitas layanan pada transaksi selesai, lalu jumlah transaksi dan ID. Hanya nama
+        dan harga master saat ini. Tidak mengembalikan ID, jumlah, pelanggan, atau pendapatan. Kosong bila belum
+        ada layanan yang memenuhi kriteria.
+      security: []
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+              example:
+                success: true
+                data:
+                  services:
+                  - serviceName: Layanan Contoh
+                    price: '150000.00'
+        '500':
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+              example:
+                success: false
+                message: Internal server error.
+  /api/transactions/eligible-promos:
+    get:
+      tags:
+      - transactions
+      operationId: get_eligible_checkout_promos
+      summary: Pilihan promo untuk pelanggan dan waktu transaksi
+      description: Owner/Staff; validasi anggota segmen, periode, persetujuan, status aktif pelanggan, dan batas
+        penggunaan. Tidak menjamin kuota sampai transaksi disimpan. transactionId opsional untuk koreksi.
+      parameters:
+      - name: customerId
+        in: query
+        required: true
+        schema: &id040
+          type: integer
+          format: int64
+          minimum: 1
+      - name: transactionDate
+        in: query
+        required: true
+        schema:
+          type: string
+          example: '2026-12-21T11:00:00+07:00'
+      - name: transactionId
+        in: query
+        required: false
+        schema: *id040
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+              example:
+                success: true
+                data:
+                  offers:
+                  - campaignId: '12'
+                    campaignName: Promo contoh
+                    type: discount
+                    value: '10.00'
+                    unit: percent
+                    description: Potongan layanan
+                    maxUsesPerCustomer: 2
+                    bundleItems: null
+                    bundlePrice: null
+                    approvedAt: '2026-12-20T03:00:00.000Z'
+                    remainingUses: 1
+                    endDatetime: '2026-12-31T16:59:59.000Z'
+        '400':
+          description: Input tidak valid.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+              example:
+                success: false
+                message: Input tidak valid.
+        '401':
+          description: Sesi tidak valid.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+              example:
+                success: false
+                message: Sesi tidak valid.
+        '403':
+          description: Akses ditolak.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+              example:
+                success: false
+                message: Akses ditolak.
+        '409':
+          description: Promo tidak memenuhi syarat atau sudah berubah.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+              example:
+                success: false
+                message: Promo tidak memenuhi syarat atau sudah berubah.
+        '500':
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+              example:
+                success: false
+                message: Internal server error.
+  /api/campaigns/{id}/checkout-approval:
+    post:
+      tags:
+      - campaigns
+      operationId: approve_checkout_offer
+      summary: Setujui promo kasir (Owner)
+      description: Terpisah dari status delivery; tidak mengirim pesan. Aturan immutable setelah approved; periode
+        campaign dan segmen existing. Untuk bundling tambahkan bundleItems dan bundlePrice; satu paket per transaksi.
+        Diskon/voucher harus bernilai nominal/persen. Paket minimal 2 unit layanan, dapat terdiri dari satu jenis
+        layanan dengan kuantitas lebih dari satu.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id040
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required:
+              - maxUsesPerCustomer
+              properties:
+                maxUsesPerCustomer:
+                  type: integer
+                  minimum: 1
+                  maximum: 10000
+                bundleItems:
+                  type: array
+                  items:
+                    type: object
+                    required:
+                    - serviceId
+                    - quantity
+                    properties:
+                      serviceId: *id040
+                      quantity:
+                        type: integer
+                        minimum: 1
+                        maximum: 1000
+                  minItems: 1
+                  maxItems: 100
+                bundlePrice: *id015
+            example:
+              maxUsesPerCustomer: 2
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+              example:
+                success: true
+                data:
+                  campaign:
+                    id: 12
+                    campaignName: Promo contoh
+                    promotionType: discount
+                    checkoutOffer: &id041
+                      maxUsesPerCustomer: 2
+                      bundleItems: null
+                      bundlePrice: null
+                      approvedBy: '1'
+                    checkoutApprovedAt: '2026-12-20T03:00:00.000Z'
+                    checkoutRevokedAt: null
+        '400':
+          description: Input tidak valid.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+              example:
+                success: false
+                message: Input tidak valid.
+        '401':
+          description: Sesi tidak valid.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+              example:
+                success: false
+                message: Sesi tidak valid.
+        '403':
+          description: Akses ditolak.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+              example:
+                success: false
+                message: Akses ditolak.
+        '404':
+          description: Data tidak ditemukan.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+              example:
+                success: false
+                message: Data tidak ditemukan.
+        '409':
+          description: Promo tidak memenuhi syarat atau sudah berubah.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+              example:
+                success: false
+                message: Promo tidak memenuhi syarat atau sudah berubah.
+        '500':
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+              example:
+                success: false
+                message: Internal server error.
+  /api/campaigns/{id}/checkout-revoke:
+    patch:
+      tags:
+      - campaigns
+      operationId: revoke_checkout_offer
+      summary: Cabut persetujuan promo kasir (Owner)
+      description: Mencegah penukaran baru. Riwayat dan snapshot transaksi tetap tersimpan; idempoten.
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: *id040
+      responses:
+        '200':
+          description: Berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+              example:
+                success: true
+                data:
+                  campaign:
+                    id: 12
+                    campaignName: Promo contoh
+                    promotionType: discount
+                    checkoutOffer: *id041
+                    checkoutApprovedAt: '2026-12-20T03:00:00.000Z'
+                    checkoutRevokedAt: '2026-12-22T03:00:00.000Z'
+        '400':
+          description: Input tidak valid.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+              example:
+                success: false
+                message: Input tidak valid.
+        '401':
+          description: Sesi tidak valid.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+              example:
+                success: false
+                message: Sesi tidak valid.
+        '403':
+          description: Akses ditolak.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+              example:
+                success: false
+                message: Akses ditolak.
+        '404':
+          description: Data tidak ditemukan.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+              example:
+                success: false
+                message: Data tidak ditemukan.
+        '409':
+          description: Promo tidak memenuhi syarat atau sudah berubah.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+              example:
+                success: false
+                message: Promo tidak memenuhi syarat atau sudah berubah.
+        '500':
+          description: Internal server error.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+              example:
+                success: false
+                message: Internal server error.

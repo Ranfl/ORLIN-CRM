@@ -20,6 +20,7 @@ export const SALON = {
     "Jl. Letnan Karjono No. 76, Parakancanggah, Kec. Banjarnegara, Jawa Tengah 53412",
   phone: "0815-6653-476",
   phoneHref: "tel:+628156653476",
+  whatsappHref: "https://wa.me/628156653476",
   mapsUrl: "https://maps.app.goo.gl/TzBVWyxWRm2EBdyE6",
   rating: 4.7,
   reviewCount: 93,
@@ -61,14 +62,14 @@ export const LANDING_FAQS = [
     num: "02",
     question: "Apakah Daftar harga layanan di website ini up to date?",
     answer:
-      "Daftar ini bersumber langsung dari harga master layanan aktif ORLIN. Konfirmasikan kebutuhan perawatan dan biaya akhir kepada salon.",
+      "Ya! Daftar harga layanan di website ini up to date.",
   },
   { num: "03", question: "Di mana lokasi salon?", answer: SALON.address },
   {
     num: "04",
     question: "Apakah bisa memesan jadwal melalui website ini?",
     answer:
-      "Website menampilkan katalog dan informasi salon. Untuk menanyakan ketersediaan jadwal, hubungi salon langsung; pemesanan otomatis belum tersedia.",
+      "Website menampilkan katalog dan informasi salon. Untuk menanyakan ketersediaan jadwal, hubungi salon langsung (pemesanan otomatis belum tersedia).",
   },
   {
     num: "05",

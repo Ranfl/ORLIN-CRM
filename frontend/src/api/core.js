@@ -15,6 +15,7 @@ export const coreApi = {
   saveService: (id, body) => write('services', id ? 'PUT' : 'POST', body, id ? '/' + id : ''),
   serviceStatus: (id, active) => write('services', active ? 'PATCH' : 'DELETE', undefined, '/' + id + (active ? '/reactivate' : '')),
   transactions: (query, signal) => list('transactions', query, signal),
+  eligiblePromos: (query,signal) => list('transactions/eligible-promos',query,signal),
   transaction: (id, signal) => detail('transactions', id, signal),
   saveTransaction: (id, body) => write('transactions', id ? 'PUT' : 'POST', body, id ? '/' + id : ''),
   cancelTransaction: (id, body) => write('transactions', 'PATCH', body, '/' + id + '/cancel'),

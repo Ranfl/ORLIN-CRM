@@ -7,7 +7,7 @@ export const CAMPAIGN_STATES={draft:'Draft',scheduled:'Terjadwal',active:'Aktif'
 export const LOG_STATES={pending:'Menunggu',simulated:'Disimulasikan',sent:'Terkirim',failed:'Gagal'};
 const yes=v=>v===true||v===1;
 export const campaignChannels=c=>Object.keys(CHANNELS).filter(ch=>yes(c?.[ch+'Enabled']));
-export const promotionText=c=>[TYPES[c.promotionType]||c.promotionType,c.promotionValue!=null?(c.promotionUnit==='percent'?String(c.promotionValue).replace(/\.00$/,'')+'%':money(c.promotionValue)):null].filter(Boolean).join(' · ');
+export const promotionText=c=>[TYPES[c.promotionType]||c.promotionType,c.promotionType==='bundling'&&c.checkoutOffer?.bundlePrice!=null?money(c.checkoutOffer.bundlePrice):c.promotionValue!=null?(c.promotionUnit==='percent'?String(c.promotionValue).replace(/\.00$/,'')+'%':money(c.promotionValue)):null].filter(Boolean).join(' · ');
 export function initialCampaign(c=null,intent={},now=Date.now()){
   return {campaignName:c?.campaignName??'',analysisRunId:String(c?.analysisRunId??intent.analysisRunId??''),segmentCode:c?.segment?.code??intent.segmentCode??'',promotionStrategyId:String(c?.promotionStrategyId??intent.strategyId??''),promotionType:c?.promotionType??'discount',promotionValue:String(c?.promotionValue??''),promotionUnit:c?.promotionUnit??'percent',offerDescription:c?.offerDescription??'',startDatetime:c?wibLocal(c.startDatetime).slice(0,19):wibLocal(now+3600000).slice(0,16),endDatetime:c?wibLocal(c.endDatetime).slice(0,19):wibLocal(now+8*86400000).slice(0,16),whatsappEnabled:c?yes(c.whatsappEnabled):true,emailEnabled:c?yes(c.emailEnabled):false,whatsappMessage:c?.whatsappMessage??'',emailSubject:c?.emailSubject??'',emailBody:c?.emailBody??'',deliveryMode:c?.deliveryMode??'simulation'};
 }
@@ -28,19 +28,19 @@ export function campaignPayload(f,{run,strategies,now=Date.now()}={}){
   if(!SEGMENTS.some(s=>s.code===f.segmentCode))throw new Error('Pilih segmen pelanggan.');
   const strategyId=f.promotionStrategyId?validRunId(f.promotionStrategyId):null;
   if(f.promotionStrategyId&&(!strategyId||!strategies?.some(s=>String(s.id)===strategyId&&s.segment?.code===f.segmentCode&&yes(s.isActive))))throw new Error('Strategi aktif harus sesuai dengan segment.');
-  if(!Object.hasOwn(TYPES,f.promotionType)||!Object.hasOwn(MODES,f.deliveryMode))throw new Error('Jenis promosi atau mode tidak valid.');
+  if(!Object.hasOwn(TYPES,f.promotionType)||f.promotionType==='cashback'||!Object.hasOwn(MODES,f.deliveryMode))throw new Error('Jenis promosi atau mode tidak valid.');
   const startDatetime=campaignDatetime(f.startDatetime),endDatetime=campaignDatetime(f.endDatetime);
   const start=Date.parse(startDatetime),end=Date.parse(endDatetime);
   if(start<=now||end<=start||end-start>366*86400000)throw new Error('Waktu mulai harus di masa depan, selesai setelah mulai, maksimal 366 hari (WIB).');
   if(typeof f.whatsappEnabled!=='boolean'||typeof f.emailEnabled!=='boolean'||!f.whatsappEnabled&&!f.emailEnabled)throw new Error('Aktifkan minimal satu channel.');
-  const value=String(f.promotionValue??'').trim();
+  const value=f.promotionType==='bundling'?'':String(f.promotionValue??'').trim();
   const promotionUnit=value?f.promotionUnit:null;
   if(value){
     const m=/^(\d{1,13})(?:\.(\d{1,2}))?$/.exec(value);
     if(!m||!['percent','amount'].includes(promotionUnit))throw new Error('Nominal positif maksimal 13 digit dan 2 desimal, dengan unit.');
     const cents=BigInt(m[1])*100n+BigInt((m[2]||'').padEnd(2,'0'));
     if(cents===0n||promotionUnit==='percent'&&cents>10000n)throw new Error('Nominal harus positif; persentase maksimal 100%.');
-  }else if(['discount','cashback'].includes(f.promotionType))throw new Error('Diskon/cashback memerlukan nominal dan unit.');
+  }else if(f.promotionType==='discount')throw new Error('Diskon memerlukan nominal dan unit.');
   return {campaignName:field(f.campaignName,150,'Nama campaign',true),analysisRunId,segmentCode:f.segmentCode,promotionStrategyId:strategyId,promotionType:f.promotionType,promotionValue:value||null,promotionUnit,offerDescription:field(f.offerDescription,5000,'Deskripsi penawaran',!value&&['voucher','bundling','other'].includes(f.promotionType),true),startDatetime,endDatetime,whatsappEnabled:f.whatsappEnabled,emailEnabled:f.emailEnabled,whatsappMessage:f.whatsappEnabled?field(f.whatsappMessage,4096,'Pesan WhatsApp',true,true):null,emailSubject:f.emailEnabled?field(f.emailSubject,255,'Subject email',true):null,emailBody:f.emailEnabled?field(f.emailBody,10000,'Isi email',true,true):null,deliveryMode:f.deliveryMode};
 }
 export function actionPolicy(detail,preview,readiness,summary,owner,now=Date.now()){
@@ -51,7 +51,7 @@ export function actionPolicy(detail,preview,readiness,summary,owner,now=Date.now
   const validMode=readiness?.mode===mode;
   const live=validMode&&readiness.actualDeliveryEnabled===true&&readiness.liveReady===true;
   return {
-    edit:!!(owner&&draft&&!frozen&&logs&&logs.total===0),
+    edit:!!(owner&&draft&&!c.checkoutApprovedAt&&!frozen&&logs&&logs.total===0),
     freeze:!!(owner&&draft&&!frozen&&preview?.eligibleTargets>0),
     simulate:!!(owner&&mode==='simulation'&&draft&&frozen&&logs&&logs.total===0),
     test:!!(owner&&draft&&mode==='test'&&frozen&&validMode&&readiness.actualDeliveryEnabled===true&&readiness.testReady===true),

@@ -1,4 +1,5 @@
 const { Op } = require("sequelize");
+const checkout = require("./checkout.service");
 const sequelize = require("../config/database");
 const { User, Customer, Service, Transaction, TransactionDetail } = require("../models");
 const TransactionRevision = require("../models/TransactionRevision");
@@ -61,6 +62,8 @@ function snapshot(row, items) {
     transactionId: String(row.id), customerId: String(row.customerId),
     transactionDate: new Date(row.transactionDate).toISOString(),
     totalAmount: decimal(cents(row.totalAmount)), status: row.status, revision: Number(row.revision),
+    otherFee:decimal(cents(row.otherFee??0)),promotionDiscount:decimal(cents(row.promotionDiscount??0)),
+    promoCampaignId:row.promoCampaignId==null?null:String(row.promoCampaignId),promotionSnapshot:row.promotionSnapshot??null,
     cancelledAt: row.cancelledAt ? new Date(row.cancelledAt).toISOString() : null,
     cancelledBy: row.cancelledBy == null ? null : String(row.cancelledBy),
     cancellationReason: row.cancellationReason || null,
@@ -70,12 +73,14 @@ function snapshot(row, items) {
 }
 
 async function createTransaction(body, actorId) {
-  return retryCode(() => sequelize.transaction(async (transaction) => {
+  return retryCode(() => sequelize.transaction(checkout.options,async (transaction) => {
+    const campaigns=await checkout.lockCampaigns([body.promoCampaignId],transaction);
     const services = await loadMaster(body, transaction);
-    const { details, totalAmount } = buildDetails(body.items, services);
+    const { details } = buildDetails(body.items, services);
+    const financial=await checkout.resolveForWrite({body,details,campaigns,transaction});
     const row = await Transaction.create({
       transactionCode: transactionCode(), customerId: body.customerId,
-      transactionDate: body.transactionDate, totalAmount, source: "manual",
+      transactionDate: body.transactionDate, ...financial, source: "manual",
       status: "completed", revision: 0, createdBy: actorId,
     }, { transaction });
     await TransactionDetail.bulkCreate(details.map((i) => ({ ...i, transactionId: row.id })), { transaction });
@@ -84,15 +89,17 @@ async function createTransaction(body, actorId) {
 }
 
 async function updateTransaction(id, body, actorId) {
-  return sequelize.transaction(async (transaction) => {
+  return sequelize.transaction(checkout.options,async (transaction) => {
     const row = await Transaction.findByPk(id, { transaction, lock: transaction.LOCK.UPDATE });
     assertEditable(row, body.revision);
+    const campaigns=await checkout.lockCampaigns([row.promoCampaignId,body.promoCampaignId],transaction);
     const oldItems = await getOldItems(id, transaction);
     const beforeData = snapshot(row, oldItems);
     const services = await loadMaster(body, transaction, row.customerId);
-    const { details, totalAmount } = buildDetails(body.items, services, oldItems);
+    const { details } = buildDetails(body.items, services, oldItems);
+    const financial=await checkout.resolveForWrite({body,row,details,campaigns,transaction});
     await row.update({
-      customerId: body.customerId, transactionDate: body.transactionDate, totalAmount,
+      customerId: body.customerId, transactionDate: body.transactionDate, ...financial,
       revision: Number(row.revision) + 1,
     }, { transaction });
 
@@ -116,9 +123,10 @@ async function updateTransaction(id, body, actorId) {
 }
 
 async function cancelTransaction(id, body, actorId) {
-  return sequelize.transaction(async (transaction) => {
+  return sequelize.transaction(checkout.options,async (transaction) => {
     const row = await Transaction.findByPk(id, { transaction, lock: transaction.LOCK.UPDATE });
     assertEditable(row, body.revision);
+    await checkout.lockCampaigns([row.promoCampaignId],transaction);
     const items = await getOldItems(id, transaction);
     const beforeData = snapshot(row, items);
     await row.update({

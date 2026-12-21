@@ -6,6 +6,7 @@ const {
   validateCancellation,
 } = require("../middleware/transaction.validation");
 const {
+  getEligiblePromos,
   getTransactions,
   getTransactionById,
   getTransactionHistory,
@@ -18,6 +19,7 @@ const router = express.Router();
 router.use(authenticate);
 
 router.get("/", getTransactions);
+router.get("/eligible-promos",getEligiblePromos);
 router.get("/:id/history", validateTransactionId, getTransactionHistory);
 router.get("/:id", validateTransactionId, getTransactionById);
 router.post("/", validateTransaction, createTransaction);

@@ -25,6 +25,7 @@ test('validate exact decimal and require offer for non-numeric promotion',()=>{
   for(const value of ['0','100.01','1.001','1e2','-1','1,5','10000000000000'])assert.throws(()=>payload({promotionValue:value}));
   assert.throws(()=>payload({promotionValue:''}),/nominal/);
   assert.throws(()=>payload({promotionType:'voucher',promotionValue:''}),/Deskripsi/);
+  assert.equal(payload({promotionType:'voucher',promotionValue:'',offerDescription:'Voucher hadiah'}).promotionUnit,null);
   assert.equal(payload({promotionType:'bundling',promotionValue:'',offerDescription:'Paket perawatan'}).promotionUnit,null);
   assert.equal(payload({promotionValue:'9999999999999.99',promotionUnit:'amount'}).promotionValue,'9999999999999.99');
 });

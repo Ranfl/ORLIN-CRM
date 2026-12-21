@@ -56,7 +56,7 @@ function aggregateContext(dashboard, snapshot) {
     referenceDate:validDate(dashboard.referenceDate),
     periods:{newCustomer:dates(dashboard.periods?.newCustomer),topService:dates(dashboard.periods?.topService),trend:dates(dashboard.periods?.trend)},
     scope:{customers:"current_master",transactions:"completed_through_reference_date",newCustomers:"rolling_7_days",campaigns:"current_status"},
-    kpi:numberFields(dashboard.kpi,["totalCustomers","activeCustomers","totalTransactions","totalRevenue","averageTransactionValue","newCustomersThisWeek"]),
+    kpi:numberFields(dashboard.kpi,["totalCustomers","activeCustomers","totalTransactions","totalRevenue","totalOtherFees","totalPromotionDiscount","averageTransactionValue","newCustomersThisWeek"]),
     latestAnalysis:a?{...numberFields(a,["id","totalCustomers","kValue","silhouetteScore","daviesBouldinIndex","calinskiHarabaszScore"]),
       startDate:validDate(a.startDate),endDate:validDate(a.endDate),referenceDate:validDate(a.referenceDate),
       analysisMode:["baseline","operational","legacy","custom"].includes(a.analysisMode)?a.analysisMode:"legacy"}:null,

@@ -51,6 +51,17 @@ async function removeMasterPermanently({ kind, id, actorUserId }) {
         if (linked.length) throw historyConflict(type.label);
       }
 
+      if(kind==="service"){
+        const columns=await select("SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='campaigns' AND COLUMN_NAME='checkout_offer'");
+        if(columns.length){
+          const linked=await select(`SELECT 1 AS linked FROM campaigns
+            WHERE JSON_CONTAINS(JSON_EXTRACT(checkout_offer,'$.bundleItems[*].serviceId'),:numericId)=1
+            OR JSON_CONTAINS(JSON_EXTRACT(checkout_offer,'$.bundleItems[*].serviceId'),:stringId)=1 LIMIT 1`,
+            {numericId:String(id),stringId:JSON.stringify(String(id))});
+          if(linked.length)throw historyConflict(type.label);
+        }
+      }
+
       // Corrections can change the current customer or service, so preserve
       // old and new snapshots as well (both string and numeric legacy IDs).
       const clauses = ["before_data", "after_data"].flatMap(column =>

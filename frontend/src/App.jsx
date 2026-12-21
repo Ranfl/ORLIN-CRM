@@ -266,11 +266,21 @@ export default function App() {
         </div>
       ) : visible === "dashboard" ? (
         <DashboardPage
+          user={session.user}
           onNavigate={navigate}
           onShowToast={showToast}
           onOpenCampaign={(id) => {
             navigate("campaign");
             setAction({ page: "campaign", mode: "detail", id });
+          }}
+          onCreateCampaign={() => {
+            if (session.user?.role !== "owner") return;
+            navigate("campaign");
+            setAction({ page: "campaign", mode: "create" });
+          }}
+          onOpenTransaction={(id) => {
+            navigate("transaksi");
+            setAction({ page: "transaksi", mode: "detail", id });
           }}
         />
       ) : visible === "customers" ? (

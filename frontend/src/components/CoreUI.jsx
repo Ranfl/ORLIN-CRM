@@ -10,7 +10,7 @@ export function IconAction({ icon, title, ...props }) {
   return <button type="button" title={title} aria-label={title} className="p-2 rounded-lg text-primary hover:bg-primary-fixed/50 disabled:opacity-50 cursor-pointer" {...props}><span className="material-symbols-outlined text-[19px]">{icon}</span></button>;
 }
 export function Header({ title, description, children }) {
-  return <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4"><div className="min-w-0"><h1 className="text-2xl sm:text-[28px] font-bold text-on-surface wrap-break-word">{title}</h1><p className="text-sm text-on-surface-variant mt-1">{description}</p></div><div className="flex flex-wrap items-center gap-2.5">{children}</div></div>;
+  return <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4"><div className="min-w-0"><h1 className="text-2xl sm:text-[28px] font-bold text-on-surface wrap-break-word">{title}</h1>{description&&<p className="text-sm text-on-surface-variant mt-1">{description}</p>}</div><div className="flex flex-wrap items-center gap-2.5">{children}</div></div>;
 }
 export function Kpi({ label, value, hint, icon }) {
   return <div className="bg-surface-container-lowest rounded-2xl p-4 sm:p-5 border border-outline-variant/20 shadow-xs min-w-0"><div className="flex items-start justify-between gap-2"><div className="min-w-0"><div className="text-xs font-semibold text-on-surface-variant">{label}</div><div className="text-xl sm:text-2xl font-bold tabular-nums text-on-surface mt-1 wrap-break-word">{value}</div></div>{icon && <span className="material-symbols-outlined text-primary text-[24px]">{icon}</span>}</div>{hint && <div className="text-[11px] text-on-surface-variant mt-2">{hint}</div>}</div>;

@@ -8,13 +8,15 @@ import {initialCampaign,campaignPayload,TYPES,MODES} from '../../utils/marketing
 
 export default function CampaignForm({campaign,intent,onClose,onSaved}){
   const [form,setForm]=useState(()=>initialCampaign(campaign,intent));
-  const change=(key,value)=>setForm(f=>({...f,[key]:value,...(key==='segmentCode'?{promotionStrategyId:''}:{})}));
+  const change=(key,value)=>setForm(f=>({...f,[key]:value,...(key==='segmentCode'?{promotionStrategyId:''}:{}),...(key==='promotionType'&&value==='bundling'?{promotionValue:''}:{})}));
   const context=useMarketingRun(form.analysisRunId);
   const strategies=useResource(['form-strategies',form.segmentCode],signal=>marketingApi.strategies(form.segmentCode,signal),{enabled:!!form.segmentCode});
   const task=useTask();
   const rows=strategies.data?.strategies||[];
   const segment=context.summary.data?.segmentDistribution?.find(s=>s.code===form.segmentCode);
   const save=e=>{e.preventDefault();task.run(async signal=>{
+    if(context.detail.status==='loading')throw new Error('Tunggu hasil analisis selesai dimuat.');
+    if(form.promotionStrategyId&&strategies.status!=='ready')throw new Error('Strategi belum dimuat. Pilih kembali atau tunggu.');
     const body=campaignPayload(form,{run:context.run,strategies:rows});
     const result=await marketingApi.save(campaign?.id,body);
     if(!signal.aborted)onSaved(result.campaign.id);
@@ -30,10 +32,10 @@ export default function CampaignForm({campaign,intent,onClose,onSaved}){
         {context.run?.status==='completed'&&<Resource resource={context.summary}>{form.segmentCode&&<p className="text-xs text-on-surface-variant">Jumlah pelanggan dalam segmen: {formatCount(segment?.total??(context.summary.data?.segmentDistribution?0:null))} pelanggan. Target yang memenuhi syarat dihitung setelah draft tersimpan.</p>}</Resource>}
       </section>
       <section className="border-t border-outline-variant/25 pt-4 space-y-3"><h3 className="text-base font-bold">Penawaran & periode</h3><div className="grid sm:grid-cols-3 gap-3">
-        <Field label="Jenis promosi"><select className={input} value={form.promotionType} onChange={e=>change('promotionType',e.target.value)}>{Object.entries(TYPES).map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></Field>
-        <Field label="Nilai (gunakan titik desimal)"><input className={input} inputMode="decimal" maxLength={16} value={form.promotionValue} onChange={e=>change('promotionValue',e.target.value)}/></Field>
-        <Field label="Unit"><select className={input} value={form.promotionUnit} onChange={e=>change('promotionUnit',e.target.value)}><option value="percent">Persen (%)</option><option value="amount">Nominal (Rp)</option></select></Field>
-        </div>{field('offerDescription','Deskripsi penawaran / syarat',5000,true)}
+        <Field label="Jenis promosi"><select className={input} value={form.promotionType} onChange={e=>change('promotionType',e.target.value)}>{Object.entries(TYPES).filter(([id])=>id!=="cashback").map(([id,label])=><option key={id} value={id}>{label}</option>)}</select></Field>
+        {form.promotionType!=='bundling'&&<><Field label="Nilai (gunakan titik desimal)"><input className={input} inputMode="decimal" maxLength={16} value={form.promotionValue} onChange={e=>change('promotionValue',e.target.value)}/></Field>
+        <Field label="Unit"><select className={input} value={form.promotionUnit} onChange={e=>change('promotionUnit',e.target.value)}><option value="percent">Persen (%)</option><option value="amount">Nominal (Rp)</option></select></Field></>}
+        </div>{form.promotionType==='bundling'&&<p className="text-xs text-on-surface-variant">Layanan, jumlah, dan harga paket diatur ketika Owner menyetujui promo transaksi.</p>}{field('offerDescription','Deskripsi penawaran / syarat',5000,true)}
         <div className="grid sm:grid-cols-2 gap-3">{[['startDatetime','Mulai (WIB)'],['endDatetime','Selesai (WIB)']].map(([key,label])=><Field key={key} label={label}><input type="datetime-local" step="1" required className={input} value={form[key]} onChange={e=>change(key,e.target.value)}/></Field>)}</div>
       </section>
       <section className="border-t border-outline-variant/25 pt-4 space-y-3"><h3 className="text-base font-bold">Channel & pesan</h3>
@@ -46,6 +48,6 @@ export default function CampaignForm({campaign,intent,onClose,onSaved}){
       </section>
     </fieldset>
     <ErrorNote error={task.error}/>
-    <div className="flex flex-wrap justify-end gap-2"><Button disabled={task.busy} onClick={onClose}>Batal</Button><Button primary type="submit" disabled={task.busy||context.run?.status!=='completed'||!!form.promotionStrategyId&&strategies.status!=='ready'}>{task.busy?'Menyimpan...':'Simpan draft'}</Button></div>
+    <div className="flex flex-wrap justify-end gap-2"><Button disabled={task.busy} onClick={onClose}>Batal</Button><Button primary type="submit" disabled={task.busy}>{task.busy?'Menyimpan...':'Simpan draft'}</Button></div>
   </form></Dialog>;
 }

@@ -1,3 +1,4 @@
+import BrandWordmark from './BrandWordmark.jsx';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { coreApi } from '../api/core.js';
 import { useResource, useDebounced } from '../hooks/useResource.js';
@@ -137,16 +138,9 @@ export default function DashboardLayout({
               onClick={() => handleNavClick('dashboard')}
               className="flex items-center gap-3 text-left group cursor-pointer"
             >
-              <div className="w-10 h-10 rounded-full bg-linear-to-br from-primary to-primary-container text-white flex items-center justify-center font-serif font-bold text-lg shadow-sm group-hover:scale-105 transition-transform">
-                O
-              </div>
               <div>
-                <div className="font-serif font-bold text-xl tracking-tight text-on-surface leading-none">
-                  ORLINA
-                </div>
-                <div className="text-[11px] font-medium text-on-surface-variant mt-1">
-                  Atelier CRM · Luxury Edition
-                </div>
+                <BrandWordmark className="text-xl text-on-surface" />
+                <div className="text-[11px] font-medium text-on-surface-variant mt-1">Customer Relationship Management</div>
               </div>
             </button>
             <button
@@ -218,11 +212,9 @@ export default function DashboardLayout({
           <div className="p-3 rounded-2xl bg-surface-container-low/70 border border-outline-variant/20 flex items-center gap-3">
             <div aria-hidden="true" className="w-10 h-10 rounded-full bg-primary-fixed text-primary font-bold flex items-center justify-center border-2 border-primary-fixed shrink-0">{initials}</div>
             <div className="min-w-0 flex-1">
-              <div className="text-xs font-bold text-on-surface truncate">{user.name}</div>
+              <div className="text-xs font-bold text-on-surface truncate">{user.name || user.username}</div>
               <div className="text-[11px] text-on-surface-variant truncate">{user.email || user.username}</div>
-              <span className="inline-block mt-1 px-1.5 py-0.5 rounded bg-primary-fixed text-on-primary-fixed-variant text-[9px] font-bold tracking-wider uppercase">
-                ROLE: {user.role.toUpperCase()}
-              </span>
+
             </div>
             <button
               type="button"
@@ -288,9 +280,6 @@ export default function DashboardLayout({
                     <span className="material-symbols-outlined text-[17px]">close</span>
                   </button>
                 )}
-                <kbd className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md bg-surface-container text-[11px] font-semibold text-on-surface-variant border border-outline-variant/30">
-                  ⌘K
-                </kbd>
               </div>
 
               {searchDropdownOpen && keyword && (
@@ -383,7 +372,7 @@ export default function DashboardLayout({
             >
               <div aria-hidden="true" className="w-9 h-9 rounded-full bg-primary-fixed text-primary font-bold flex items-center justify-center border border-primary/30">{initials}</div>
               <div className="hidden md:block text-left leading-tight">
-                <div className="text-xs font-bold text-on-surface">{user.name}</div>
+                <div className="text-xs font-bold text-on-surface">{user.name || user.username}</div>
                 <div className="text-[10px] text-on-surface-variant">{user.role === "owner" ? "Owner" : "Staff"}</div>
               </div>
             </button>

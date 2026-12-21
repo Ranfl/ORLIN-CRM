@@ -175,6 +175,10 @@ const Campaign = sequelize.define(
       field: "last_transition_reason",
     },
 
+    checkoutOffer: { type: DataTypes.JSON, allowNull: true, field: "checkout_offer" },
+    checkoutApprovedAt: { type: DataTypes.DATE(3), allowNull: true, field: "checkout_approved_at" },
+    checkoutRevokedAt: { type: DataTypes.DATE(3), allowNull: true, field: "checkout_revoked_at" },
+
     createdBy: {
       type: DataTypes.BIGINT.UNSIGNED,
       allowNull: true,

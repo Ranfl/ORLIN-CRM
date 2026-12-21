@@ -33,6 +33,11 @@ const fakeDb = {
       const tables = [...new Set(["customers","services","transaction_revisions","master_deletion_audits",...expected.map(r=>r[0])])];
       return tables.filter(table=>!(scenario.noAudit&&table==="master_deletion_audits")).map(tableName=>({tableName,engine:"InnoDB"}));
     }
+    if(sql.includes("information_schema.COLUMNS")) return [{COLUMN_NAME:"checkout_offer"}];
+    if(sql.includes("checkout_offer")){
+      assert.match(sql,/bundleItems/);
+      return scenario.bundle?[{linked:1}]:[];
+    }
     if (sql.includes("LIMIT 0")) return [];
     if (sql.includes("JSON_CONTAINS")) {
       assert.match(sql, /before_data/); assert.match(sql, /after_data/);
@@ -143,3 +148,5 @@ test("audit insert failure rolls back, race with FK constraint returns 409",asyn
   reset({fkRace:true});assert.equal((await hit()).status,409);
   assert.equal(rollbacks,1);assert.deepEqual(writes,[]);
 });
+
+test("service referenced by approved bundle cannot be permanently deleted",async()=>{reset({kind:"service",bundle:true});assert.equal((await hit("service")).status,409);assert.deepEqual(writes,[]);});

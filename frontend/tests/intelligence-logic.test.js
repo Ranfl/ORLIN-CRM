@@ -44,13 +44,14 @@ test('report summary preserves independent scopes and null clustering metrics',(
  segmentation:{analysis:{id:4,analysisMode:'baseline',startDate:'2023-07-01',endDate:'2026-06-30',referenceDate:'2026-06-30',metrics:{silhouetteScore:null}},distribution:[{code:'VVIP',total:9,rfm:{averageRecency:3}}]},
  campaigns:[{id:1,campaignCode:'=danger',totalTargets:9,simulated:18,sent:0,uniqueSimulatedTargets:9,actualDeliveryVerified:false}]};
  const s=reportSections('summary',d);
- assert.equal(s.length,9);
+ assert.equal(s.length,10);
+ assert.ok(s.some(x=>x.title==='Penggunaan promo transaksi'));
  assert.match(s[0].scope,/sekarang/);assert.match(s.find(x=>x.title==='Riwayat pengiriman campaign').scope,/2026-11-01/);
  assert.equal(s.find(x=>x.title==='Profil segmen RFM').rows[0].averageRecency,3);
  const csv=reportCsvRows(s);
  assert.equal(csv.some(r=>r.field==='Silhouette Score'),false);
  assert.equal(reportCsvRows(technicalReportSections('summary',d)).find(r=>r.field==='Silhouette Score').value,'');
- assert.equal(csv.find(r=>r.field==='Pendapatan (Rp)'&&r.section==='Aktivitas transaksi selesai').value,'1353685000.00');
+ assert.equal(csv.find(r=>r.field==='Pendapatan bersih transaksi (Rp)'&&r.section==='Aktivitas transaksi selesai').value,'1353685000.00');
  assert.ok(csvText(REPORT_CSV_COLUMNS,csv).includes("'=danger"));
 });
 test('campaign counts separate targets, unique simulated targets per campaign and channel attempts',()=>{

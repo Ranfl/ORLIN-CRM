@@ -96,8 +96,8 @@ export default function ServicesPage({
     coreApi.services({ status: "all" }, signal),
   );
   const [dates, setDates] = useState(() => ({
-    startDate: monthStart(),
-    endDate: todayWib(),
+    startDate: "",
+    endDate: "",
   }));
   const [periodForm, setPeriodForm] = useState(dates);
   const performance = useResource(["service-report", dates], (signal) =>
@@ -155,6 +155,7 @@ export default function ServicesPage({
           ["Kode", (s) => s.serviceCode],
           ["Nama", (s) => s.serviceName],
           ["Harga", (s) => s.price],
+          ["Jumlah transaksi", (s) => s.totalTransactions],
           ["Status", (s) => (active(s) ? "Aktif" : "Nonaktif")],
         ],
         result.services,
@@ -204,7 +205,7 @@ export default function ServicesPage({
                 performance.status === "ready"
                   ? top[0]?.serviceName || "—"
                   : "—",
-              hint: dates.startDate + " – " + dates.endDate,
+              hint: performance.data?.period ? performance.data.period.startDate + " – " + performance.data.period.endDate : "Seluruh riwayat",
             },
           ]}
         />
@@ -223,7 +224,7 @@ export default function ServicesPage({
             className="flex flex-wrap items-end gap-2 text-xs"
             onSubmit={(e) => {
               e.preventDefault();
-              if (periodForm.startDate <= periodForm.endDate)
+              if (!periodForm.startDate || !periodForm.endDate || periodForm.startDate <= periodForm.endDate)
                 setDates({ ...periodForm });
             }}
           >
@@ -231,7 +232,6 @@ export default function ServicesPage({
               <input
                 type="date"
                 className={input}
-                required
                 max={periodForm.endDate || todayWib()}
                 value={periodForm.startDate}
                 onChange={(e) =>
@@ -243,7 +243,6 @@ export default function ServicesPage({
               <input
                 type="date"
                 className={input}
-                required
                 min={periodForm.startDate}
                 max={todayWib()}
                 value={periodForm.endDate}
@@ -265,6 +264,9 @@ export default function ServicesPage({
             >
               Bulan ini
             </Button>
+            <Button onClick={()=>{const now=todayWib(); const last=new Date(now.slice(0,7)+"-01T00:00:00Z");last.setUTCDate(0);const range={startDate:last.toISOString().slice(0,7)+"-01",endDate:last.toISOString().slice(0,10)};setPeriodForm(range);setDates(range);}}>Bulan lalu</Button>
+            <Button onClick={()=>{const range={startDate:todayWib().slice(0,4)+"-01-01",endDate:todayWib()};setPeriodForm(range);setDates(range);}}>Tahun ini</Button>
+            <Button onClick={()=>{const range={startDate:"",endDate:""};setPeriodForm(range);setDates(range);}}>Semua waktu</Button>
           </form>
           <Resource
             resource={performance}
@@ -296,7 +298,7 @@ export default function ServicesPage({
             </Table>
             <p className="text-xs text-on-surface-variant">
               Top 10 berdasarkan jumlah layanan pada transaksi selesai,{" "}
-              {dates.startDate} – {dates.endDate}. Di luar top 10 bukan berarti
+              {performance.data?.period?.startDate} – {performance.data?.period?.endDate}. Di luar top 10 bukan berarti
               nol.
             </p>
           </Resource>
@@ -333,7 +335,7 @@ export default function ServicesPage({
           </div>
           <Resource resource={list} empty={!list.data?.services?.length}>
             <Table
-              headers={["Layanan", "Kode", "Harga satuan", "Status", "Aksi"]}
+              headers={["Layanan", "Kode", "Harga satuan", "Jumlah transaksi", "Status", "Aksi"]}
             >
               {list.data?.services?.map((s) => {
                 return (
@@ -350,6 +352,7 @@ export default function ServicesPage({
                     <Cell className="font-bold text-primary">
                       {money(s.price)}
                     </Cell>
+                    <Cell>{numberText(s.totalTransactions)}</Cell>
                     <Cell>
                       <Status value={active(s) ? "active" : "inactive"} />
                     </Cell>

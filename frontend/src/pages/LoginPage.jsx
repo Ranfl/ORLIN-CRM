@@ -40,9 +40,9 @@ export default function LoginPage({ onNavigate, onLogin, busy, notice }) {
           <div className="absolute -bottom-24 right-10 w-72 h-72 rounded-full bg-espresso/20 blur-2xl pointer-events-none" />
 
           <div className="relative z-10 space-y-5 lg:pr-20">
-            <h1 className="font-serif text-4xl sm:text-5xl font-bold tracking-tight">LOG IN.</h1>
+            <h1 className="text-5xl sm:text-6xl lg:text-7xl font-bold tracking-tight leading-none">LOG IN.</h1>
 
-            <p className="text-sm sm:text-base text-white/90 leading-relaxed max-w-sm">Welcome to ORLIN Salon Banjarnegara. Akses sistem manajemen pelanggan, analitik RFM, dan kendali campaign eksklusif Anda.</p>
+            <p className="text-sm sm:text-base text-white/90 leading-relaxed max-w-sm">Selamat datang di ORLIN Salon Banjarnegara. Masuk untuk mengelola pelanggan, transaksi, dan strategi promosi.</p>
 
             <div className="pt-2">
               <button
@@ -50,8 +50,8 @@ export default function LoginPage({ onNavigate, onLogin, busy, notice }) {
                 onClick={() => onNavigate("landing-page")}
                 className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/15 border border-white/30 text-xs font-bold tracking-wider uppercase hover:bg-white/25 transition-colors cursor-pointer"
               >
-                <span>KEMBALI KE WEBSITE</span>
-                <span className="material-symbols-outlined text-base">arrow_forward</span>
+                <span>Kembali ke halaman utama</span>
+                <span className="material-symbols-outlined text-base">arrow_back</span>
               </button>
             </div>
           </div>
@@ -62,9 +62,7 @@ export default function LoginPage({ onNavigate, onLogin, busy, notice }) {
           {/* Card Tabs & Close */}
           <div className="flex items-center justify-between border-b border-white/10 pb-4">
             <div className="flex items-center gap-5">
-              <button type="button" className="text-xs font-bold tracking-widest text-white border-b-2 border-terracotta-light pb-1 cursor-pointer">
-                MASUK
-              </button>
+              <span className="text-xs font-bold tracking-widest text-white border-b-2 border-terracotta-light pb-1">MASUK</span>
 
             </div>
 
@@ -74,7 +72,7 @@ export default function LoginPage({ onNavigate, onLogin, busy, notice }) {
           {/* Login Form */}
           <form onSubmit={handleSubmit} className="space-y-5 my-auto py-4">
             <div>
-              <h2 className="font-serif text-2xl font-bold text-white">Portal Login</h2>
+              <h2 className="font-serif text-2xl font-bold text-white">Login</h2>
               <p className="text-xs text-white/60 mt-1">Masukkan username dan password Owner atau Staff ORLIN.</p>
             </div>
 
@@ -121,7 +119,7 @@ export default function LoginPage({ onNavigate, onLogin, busy, notice }) {
               </div>
             </div>
 
-            <p className="text-xs text-white/75">Lupa kata sandi? Hubungi Owner untuk reset password.</p>
+            <p className="text-xs text-white/75 italic">Lupa kata sandi? Hubungi Owner untuk reset password.</p>
             {error && <p role="alert" className="text-xs text-red-200 wrap-break-word">{error}</p>}
             {!error && notice && <p role="status" className="text-xs text-cream wrap-break-word">{notice}</p>}
             <button type="submit" disabled={busy} className="w-full py-3.5 rounded-xl bg-white text-espresso font-bold text-xs tracking-widest uppercase hover:bg-cream transition-colors shadow-lg cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed">
@@ -131,7 +129,7 @@ export default function LoginPage({ onNavigate, onLogin, busy, notice }) {
 
           {/* Footer Switch */}
           <div className="text-center text-xs text-white/60 pt-3 border-t border-white/10">
-            Akses internal ORLIN. Akun dibuat oleh Owner.
+            Khusus pengguna internal ORLIN Salon.
           </div>
         </div>
       </div>

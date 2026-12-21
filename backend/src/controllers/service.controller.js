@@ -22,6 +22,9 @@ const getServices = async (req, res, next) => {
       }));
     const services = await Service.findAll({
       where,
+      attributes: { include: [[sequelize.literal(`(SELECT COUNT(DISTINCT d.transaction_id)
+        FROM transaction_details d INNER JOIN transactions t ON t.id=d.transaction_id
+        WHERE d.service_id=\`Service\`.\`id\` AND t.status='completed')`), "totalTransactions"]] },
       order: [
         ["service_name", "ASC"],
         ["id", "ASC"],

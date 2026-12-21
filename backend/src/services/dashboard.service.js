@@ -3,6 +3,7 @@ const sequelize = require("../config/database");
 const { QueryTypes } = require("sequelize");
 const { fillMonths } = require("../utils/calendarPolicy");
 const { addDays } = require("../utils/businessDate");
+const { weeklyActivity } = require("../utils/dashboardActivity");
 
 // DATE HELPERS
 const formatDateUTC = (date) => {
@@ -72,6 +73,8 @@ const getMainKPI = async ({ weekStart, referenceDate }) => {
           SUM(total_amount),
           0
         ) AS totalRevenue,
+        COALESCE(SUM(other_fee),0) AS totalOtherFees,
+        COALESCE(SUM(promotion_discount),0) AS totalPromotionDiscount,
 
         COALESCE(
           AVG(total_amount),
@@ -131,6 +134,8 @@ const getMainKPI = async ({ weekStart, referenceDate }) => {
 
     totalRevenue: Number(transactionRows[0]?.totalRevenue || 0),
     totalRevenueExact: String(transactionRows[0]?.totalRevenue ?? "0.00"),
+    totalOtherFees: String(transactionRows[0]?.totalOtherFees ?? "0.00"),
+    totalPromotionDiscount: String(transactionRows[0]?.totalPromotionDiscount ?? "0.00"),
 
     averageTransactionValue: Number(
       Number(transactionRows[0]?.averageTransactionValue || 0).toFixed(2),
@@ -435,56 +440,52 @@ const getTransactionTrend = async ({ trendStartDate, referenceDate }) => {
   );
 };
 
-// RECENT CAMPAIGNS
-const getRecentCampaigns = async () => {
+// Rolling 7 calendar days ending on referenceDate, compared to the preceding 7.
+const getWeeklyActivity = async (referenceDate) => {
   const rows = await sequelize.query(
-    `
-        SELECT
-
-          c.id,
-
-          c.campaign_code
-            AS campaignCode,
-
-          c.campaign_name
-            AS campaignName,
-
-          c.delivery_mode
-            AS deliveryMode,
-
-          c.status,
-
-          c.start_datetime
-            AS startDatetime,
-
-          c.end_datetime
-            AS endDatetime,
-
-          s.segment_code
-            AS segmentCode,
-
-          s.segment_name
-            AS segmentName
-
-        FROM campaigns c
-
-        LEFT JOIN segments s
-          ON c.segment_id = s.id
-
-        ORDER BY
-          c.created_at DESC,c.id DESC
-
-        LIMIT 5
-        `,
-    {
-      type: QueryTypes.SELECT,
-    },
+    `SELECT DATE_FORMAT(transaction_date, '%Y-%m-%d') AS date,
+      COUNT(*) AS transactions, COALESCE(SUM(total_amount), 0) AS revenue
+      FROM transactions
+      WHERE status = 'completed' AND transaction_date >= :startDate AND transaction_date < :endDate
+      GROUP BY DATE_FORMAT(transaction_date, '%Y-%m-%d') ORDER BY date ASC`,
+    { replacements: { startDate: addDays(referenceDate, -13) + " 00:00:00", endDate: addDays(referenceDate, 1) + " 00:00:00" }, type: QueryTypes.SELECT }
   );
+  return weeklyActivity(rows,referenceDate);
+};
 
-  return rows.map((row) => ({
-    ...row,
-
-    id: Number(row.id),
+// Current campaign status, not historical as-of-reference date. Never infer conversion
+// or delivery receipts from attempts: simulation, sent logs, and checkout uses are distinct.
+const getRecentCampaigns = async (activeOnly = false) => {
+  const rows = await sequelize.query(
+    `SELECT c.id,
+      c.campaign_code AS campaignCode, c.campaign_name AS campaignName,
+      c.delivery_mode AS deliveryMode, c.status,
+      c.start_datetime AS startDatetime, c.end_datetime AS endDatetime,
+      c.promotion_type AS promotionType, c.promotion_value AS promotionValue,
+      c.promotion_unit AS promotionUnit,
+      JSON_UNQUOTE(JSON_EXTRACT(c.checkout_offer,'$.bundlePrice')) AS bundlePrice,
+      c.whatsapp_enabled AS whatsappEnabled, c.email_enabled AS emailEnabled,
+      s.segment_code AS segmentCode, s.segment_name AS segmentName,
+      (SELECT COUNT(*) FROM campaign_targets ct WHERE ct.campaign_id=c.id) AS totalTargets,
+      (SELECT COUNT(DISTINCT ct.customer_id) FROM campaign_targets ct
+        WHERE ct.campaign_id=c.id AND EXISTS
+          (SELECT 1 FROM campaign_delivery_logs l WHERE l.campaign_id=c.id AND l.customer_id=ct.customer_id AND l.status='simulated')) AS simulatedTargets,
+      (SELECT COUNT(DISTINCT ct.customer_id) FROM campaign_targets ct
+        WHERE ct.campaign_id=c.id AND EXISTS
+          (SELECT 1 FROM campaign_delivery_logs l WHERE l.campaign_id=c.id AND l.customer_id=ct.customer_id AND l.status='sent')) AS sentLogTargets,
+      (SELECT COUNT(*) FROM transactions t WHERE t.promo_campaign_id=c.id AND t.status='completed') AS redeemedTransactions
+      FROM campaigns c LEFT JOIN segments s ON c.segment_id=s.id
+      ${activeOnly ? "WHERE c.status='active'" : ""}
+      ORDER BY c.created_at DESC,c.id DESC LIMIT ${activeOnly ? 2 : 5}`,
+    { type: QueryTypes.SELECT }
+  );
+  return rows.map(row=>({
+    ...row, id:Number(row.id),
+    bundlePrice:row.bundlePrice==null||row.bundlePrice==="null"?null:String(row.bundlePrice),
+    totalTargets:Number(row.totalTargets),
+    simulatedTargets:Number(row.simulatedTargets),
+    sentLogTargets:Number(row.sentLogTargets),
+    redeemedTransactions:Number(row.redeemedTransactions),
   }));
 };
 
@@ -613,6 +614,8 @@ const buildDashboardSummary = async ({
     topService,
     transactionTrend,
     recentCampaigns,
+    activeCampaigns,
+    weeklyActivityData,
     recentNotifications,
     unreadNotifications,
     campaignCounts,
@@ -636,6 +639,8 @@ const buildDashboardSummary = async ({
     }),
 
     getRecentCampaigns(),
+    getRecentCampaigns(true),
+    getWeeklyActivity(referenceDate),
 
     getRecentNotifications(userId),
 
@@ -684,6 +689,8 @@ const buildDashboardSummary = async ({
     transactionTrend,
 
     recentCampaigns,
+    activeCampaigns,
+    weeklyActivity:weeklyActivityData,
     campaignCounts,
 
     notifications: {

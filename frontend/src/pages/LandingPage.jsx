@@ -10,24 +10,25 @@ import { useResource } from "../hooks/useResource.js";
 import {
   CATEGORIES,
   categorySummary,
-  featuredServices,
   filterCatalog,
 } from "../utils/publicCatalogLogic.js";
 import { money } from "../utils/coreLogic.js";
+import BrandWordmark from "../components/BrandWordmark.jsx";
 
 export default function LandingPage({ onNavigate }) {
   const [activeTab, setActiveTab] = useState("all");
   const [openFaq, setOpenFaq] = useState("01");
   const [mobileNav, setMobileNav] = useState(false);
   const catalog = useResource("public-catalog", publicCatalogApi.list);
+  const featuredResource=useResource("public-featured",publicCatalogApi.featured);
   // Re-query each visit and when the visitor returns to the page or window.
   useEffect(() => {
     const onVisible = () => {
-      if (document.visibilityState === "visible") catalog.reload();
+      if (document.visibilityState === "visible") { catalog.reload(); featuredResource.reload(); }
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => document.removeEventListener("visibilitychange", onVisible);
-  }, [catalog.reload]);
+  }, [catalog.reload,featuredResource.reload]);
   const services = catalog.data || [];
   const ready = catalog.status === "ready";
   const filteredServices = useMemo(
@@ -42,7 +43,7 @@ export default function LandingPage({ onNavigate }) {
     { id: "all", label: "Semua Layanan", count: services.length },
     ...groups.filter((g) => g.count > 0),
   ];
-  const featured = featuredServices(services);
+  const featured = featuredResource.data || [];
   useEffect(() => {
     if (
       ready &&
@@ -62,12 +63,9 @@ export default function LandingPage({ onNavigate }) {
     <div className="landing-page min-h-screen bg-surface text-on-surface selection:bg-primary/20">
       {/* Fixed Floating Pill Header */}
       <header className="fixed top-4 inset-x-0 z-50 px-4">
-        <div className="max-w-7xl mx-auto h-16 px-4 sm:px-space-lg flex items-center justify-between gap-3 lg:gap-gutter rounded-full bg-surface-container-lowest/85 backdrop-blur-xl shadow-md border border-outline-variant/30">
+        <div className="max-w-7xl mx-auto h-16 px-4 sm:px-space-lg flex items-center justify-between gap-3 lg:gap-gutter rounded-full bg-surface-container-lowest/55 backdrop-blur-xl shadow-md border border-outline-variant/30">
           <a href="#beranda" className="flex items-center gap-2.5 group">
-            <span className="w-2.5 h-2.5 rounded-full bg-primary group-hover:scale-125 transition-transform" />
-            <span className="font-serif font-bold text-xl tracking-wider text-on-surface">
-              ORLINA
-            </span>
+            <BrandWordmark className="text-xl text-on-surface" />
           </a>
 
           <nav className="hidden lg:flex items-center gap-5 text-sm font-medium text-on-surface-variant">
@@ -175,15 +173,7 @@ export default function LandingPage({ onNavigate }) {
                     arrow_forward
                   </span>
                 </a>
-                <a
-                  href="#layanan"
-                  className="inline-flex items-center gap-2 px-7 py-4 rounded-full bg-surface-container-lowest border border-outline-variant/40 text-on-surface font-semibold text-sm hover:border-primary/50 hover:text-primary transition-all"
-                >
-                  <span className="material-symbols-outlined text-[18px] text-primary">
-                    spa
-                  </span>
-                  <span>Jelajahi Layanan</span>
-                </a>
+
               </div>
 
               <div className="grid grid-cols-3 gap-4 pt-6 border-t border-outline-variant/25 max-w-lg">
@@ -229,54 +219,7 @@ export default function LandingPage({ onNavigate }) {
                   className="relative z-10 w-[86%] h-[86%] object-cover rounded-[42%_58%_55%_45%/46%_44%_56%_54%] shadow-xl border-4 border-surface-container-lowest"
                 />
 
-                {/* 3 Floating Badges */}
-                <div className="hidden sm:flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-surface-container-lowest/95 backdrop-blur-md shadow-lg border border-outline-variant/20 absolute top-8 -left-2 z-20">
-                  <div className="w-8 h-8 rounded-full bg-primary-fixed flex items-center justify-center text-primary">
-                    <span className="material-symbols-outlined text-[18px]">
-                      eco
-                    </span>
-                  </div>
-                  <div>
-                    <div className="text-xs font-bold text-on-surface">
-                      Hair Care
-                    </div>
-                    <div className="text-[10px] text-on-surface-variant">
-                      Perawatan rambut
-                    </div>
-                  </div>
-                </div>
 
-                <div className="hidden sm:flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-surface-container-lowest/95 backdrop-blur-md shadow-lg border border-outline-variant/20 absolute bottom-20 -left-4 z-20">
-                  <div className="w-8 h-8 rounded-full bg-secondary-fixed flex items-center justify-center text-secondary">
-                    <span className="material-symbols-outlined text-[18px]">
-                      workspace_premium
-                    </span>
-                  </div>
-                  <div>
-                    <div className="text-xs font-bold text-on-surface">
-                      Chemical &amp; Smoothing
-                    </div>
-                    <div className="text-[10px] text-on-surface-variant">
-                      Penataan rambut
-                    </div>
-                  </div>
-                </div>
-
-                <div className="hidden sm:flex items-center gap-2.5 px-4 py-2.5 rounded-2xl bg-surface-container-lowest/95 backdrop-blur-md shadow-lg border border-outline-variant/20 absolute bottom-6 right-0 z-20">
-                  <div className="w-8 h-8 rounded-full bg-tertiary-fixed flex items-center justify-center text-tertiary">
-                    <span className="material-symbols-outlined text-[18px]">
-                      calendar_month
-                    </span>
-                  </div>
-                  <div>
-                    <div className="text-xs font-bold text-on-surface">
-                      Grooming &amp; Bridal
-                    </div>
-                    <div className="text-[10px] text-on-surface-variant">
-                      Katalog layanan
-                    </div>
-                  </div>
-                </div>
               </div>
             </div>
           </div>
@@ -288,29 +231,11 @@ export default function LandingPage({ onNavigate }) {
           className="bg-surface-container-low py-16 lg:py-24 relative overflow-hidden"
         >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
-            <div
-              aria-hidden="true"
-              className="font-serif text-6xl sm:text-8xl font-bold text-on-surface/4 select-none pointer-events-none text-center -mb-8 sm:-mb-12"
-            >
-              Our Services
-            </div>
-
-            <div className="text-center max-w-2xl mx-auto mb-14 relative z-10">
-              <div className="text-xs font-bold tracking-[0.28em] uppercase text-primary mb-2">
-                O U R &nbsp; S E R V I C E S
-              </div>
-              <h2 className="font-serif text-3xl sm:text-4xl font-bold text-on-surface">
-                Pilar Keahlian Kecantikan ORLIN
-              </h2>
-              <p className="text-sm sm:text-base text-on-surface-variant mt-3">
-                Pilih kategori untuk melihat layanan yang tersedia dalam
-                katalog.
-              </p>
-            </div>
+            <h2 className="text-center text-4xl sm:text-5xl font-bold tracking-tight text-primary mb-12">Our Services</h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6 items-stretch">
               {groups
-                .filter((g) => g.id !== "other" || g.count > 0)
+                .filter((g) => ready ? g.count > 0 : g.id !== "other")
                 .map((g) => (
                   <button
                     type="button"
@@ -348,29 +273,20 @@ export default function LandingPage({ onNavigate }) {
           className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24"
         >
           <div className="text-center max-w-3xl mx-auto mb-12">
-            <div className="text-xs font-bold uppercase tracking-[0.2em] text-primary mb-2">
-              TRANSPARANSI HARGA ATELIER
-            </div>
-            <h2 className="font-serif text-3xl sm:text-4xl font-bold text-on-surface">
+            <h2 className="text-3xl sm:text-4xl font-bold text-on-surface">
               Pilihan Layanan &amp; Daftar Harga
             </h2>
-            <p className="text-sm sm:text-base text-on-surface-variant mt-3">
-              Daftar harga layanan aktif bersumber langsung dari master layanan
-              ORLIN Salon.
-            </p>
           </div>
 
           {/* Original highlighted card layout; no fabricated bundles or discounts. */}
           <div className="bg-linear-to-br from-primary-container to-primary rounded-3xl p-6 sm:p-10 text-white shadow-sm mb-12">
-            <h3 className="text-lg font-semibold mb-4">Layanan Unggulan</h3>
-            {!ready ? (
-              <p className="text-sm text-white/90">
-                {catalog.status === "error"
-                  ? "Katalog belum dapat dimuat."
-                  : "Memuat layanan…"}
-              </p>
+            <h3 className="text-lg font-semibold mb-4">Layanan Terlaris</h3>
+            {featuredResource.status !== "ready" ? (
+              <div className="text-sm text-white/90">
+                {featuredResource.status === "error" ? <>Layanan terlaris belum dapat dimuat. <button type="button" className="underline" onClick={featuredResource.reload}>Coba lagi</button></> : "Memuat layanan…"}
+              </div>
             ) : !featured.length ? (
-              <p className="text-sm">Belum ada layanan aktif.</p>
+              <p className="text-sm">Belum ada riwayat transaksi selesai untuk layanan aktif.</p>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {featured.map((s) => (
@@ -492,8 +408,11 @@ export default function LandingPage({ onNavigate }) {
                             {CATEGORIES.find((c) => c.id === srv.cat)?.label}
                           </span>
                         </td>
-                        <td className="py-4 px-6 text-right font-bold text-primary whitespace-nowrap tabular-nums">
-                          {money(srv.price)}
+                        <td className="py-4 px-4 sm:px-6 text-right font-bold text-primary whitespace-nowrap tabular-nums">
+                          <span className="inline-grid w-36 grid-cols-[auto_1fr] gap-3" aria-label={money(srv.price)}>
+                            <span className="text-left" aria-hidden="true">Rp</span>
+                            <span aria-hidden="true">{money(srv.price).replace(/^Rp /, '')}</span>
+                          </span>
                         </td>
                       </tr>
                     ))}
@@ -510,15 +429,10 @@ export default function LandingPage({ onNavigate }) {
         >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="text-center max-w-2xl mx-auto mb-14">
-              <div className="text-xs font-bold uppercase tracking-[0.2em] text-primary mb-2">
-                KENYAMANAN &amp; STANDAR LAYANAN
-              </div>
               <h2 className="font-serif text-3xl sm:text-4xl font-bold text-on-surface">
                 Tentang ORLIN Salon Banjarnegara
               </h2>
-              <p className="text-sm sm:text-base text-on-surface-variant mt-3">
-                Temukan informasi dan suasana perawatan salon.
-              </p>
+
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch pt-4">
@@ -571,14 +485,14 @@ export default function LandingPage({ onNavigate }) {
               <div className="bg-surface-container-lowest rounded-2xl p-4 shadow-sm border border-outline-variant/30">
                 <img
                   src={IMAGES.facilityBooking}
-                  alt="Ilustrasi sistem manajemen"
+                  alt="Ilustrasi kunjungan perawatan salon"
                   className="w-full h-52 object-cover rounded-2xl mb-4"
                 />
                 <h3 className="font-serif text-lg font-bold text-on-surface">
-                  Manajemen Pelanggan
+                  Kunjungan Salon
                 </h3>
                 <p className="text-xs text-on-surface-variant mt-1">
-                  Portal internal untuk riwayat pelanggan dan strategi promosi.
+                  Hubungi salon untuk menanyakan ketersediaan jadwal.
                 </p>
               </div>
             </div>
@@ -595,12 +509,10 @@ export default function LandingPage({ onNavigate }) {
               <span className="text-amber-500">★</span>{" "}
               {SALON.rating.toLocaleString("id-ID")} / 5{" "}
               <span className="text-sm font-normal text-on-surface-variant">
-                · {SALON.reviewCount} ulasan Google Maps
+                · {SALON.reviewCount} ulasan Google Maps ({SALON.verifiedLabel})
               </span>
             </p>
-            <p className="mt-2 text-xs text-on-surface-variant">
-              Ringkasan pilihan ulasan asli · diperiksa {SALON.verifiedLabel}
-            </p>
+
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-6">
             {GOOGLE_REVIEWS.map((review) => (
@@ -662,9 +574,6 @@ export default function LandingPage({ onNavigate }) {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
             {/* Left Support Card */}
             <div className="lg:col-span-5 bg-linear-to-br from-primary-container to-primary text-white rounded-3xl p-8 shadow-xl">
-              <span className="inline-block px-3 py-1 rounded-full bg-white/20 text-xs font-bold uppercase tracking-wider mb-4">
-                Pusat Bantuan Tamu
-              </span>
               <h2 className="font-serif text-3xl font-bold leading-snug mb-3">
                 Butuh Panduan Khusus?
               </h2>
@@ -701,11 +610,8 @@ export default function LandingPage({ onNavigate }) {
             {/* Right FAQ Accordion */}
             <div className="lg:col-span-7 space-y-4">
               <div className="mb-4">
-                <div className="text-xs font-bold uppercase tracking-[0.2em] text-primary mb-1">
-                  INFORMASI UMUM
-                </div>
                 <h2 className="font-serif text-3xl font-bold text-on-surface">
-                  Pertanyaan yang Sering Diajukan (FAQ)
+                  Frequently Asked Questions (FAQ)
                 </h2>
               </div>
 
@@ -787,11 +693,8 @@ export default function LandingPage({ onNavigate }) {
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
           <div className="rounded-3xl bg-espresso text-cream p-8 sm:p-12 flex flex-col lg:flex-row items-center justify-between gap-6 shadow-2xl">
             <div className="space-y-2 text-center lg:text-left">
-              <div className="text-xs font-bold uppercase tracking-[0.2em] text-secondary-container">
-                JADWALKAN KUNJUNGAN ANDA
-              </div>
               <h2 className="font-serif text-2xl sm:text-3xl font-bold">
-                Siap Tampil Memukau Bersama ORLIN Salon?
+                Ingin berkunjung ke ORLIN Salon?
               </h2>
               <p className="text-sm text-cream/75 max-w-xl">
                 Lihat layanan dan harga, atau hubungi salon untuk menanyakan
@@ -799,13 +702,14 @@ export default function LandingPage({ onNavigate }) {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={() => onNavigate("login")}
-                className="px-6 py-3.5 rounded-full bg-terracotta text-white font-semibold text-sm hover:bg-terracotta-light transition-colors cursor-pointer"
+              <a
+                href={SALON.whatsappHref}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="px-6 py-3.5 rounded-full bg-terracotta text-white font-semibold text-sm hover:bg-terracotta-light transition-colors"
               >
-                Masuk Staff Portal
-              </button>
+                Hubungi Kami
+              </a>
               <a
                 href="#paket-dan-harga"
                 className="px-6 py-3.5 rounded-full border border-cream/30 text-cream font-semibold text-sm hover:bg-white/10 transition-colors"
@@ -821,9 +725,7 @@ export default function LandingPage({ onNavigate }) {
       <footer className="bg-surface-container-low border-t border-outline-variant/25 py-10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           <div>
-            <div className="font-serif text-xl font-bold tracking-wider text-on-surface">
-              ORLINA
-            </div>
+            <BrandWordmark className="text-xl text-on-surface" />
             <p className="text-xs text-on-surface-variant mt-1">
               {SALON.address}
             </p>
@@ -838,13 +740,6 @@ export default function LandingPage({ onNavigate }) {
             <a href="#faq" className="hover:text-primary">
               FAQ
             </a>
-            <button
-              type="button"
-              onClick={() => onNavigate("login")}
-              className="text-primary font-semibold hover:underline cursor-pointer"
-            >
-              Staff Portal
-            </button>
           </div>
         </div>
       </footer>

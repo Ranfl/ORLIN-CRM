@@ -36,6 +36,11 @@ const Transaction = sequelize.define(
       field: "total_amount",
     },
 
+    otherFee: { type: DataTypes.DECIMAL(15,2), allowNull: false, defaultValue: 0, field:"other_fee" },
+    promotionDiscount: { type: DataTypes.DECIMAL(15,2), allowNull: false, defaultValue: 0, field:"promotion_discount" },
+    promoCampaignId: { type: DataTypes.BIGINT.UNSIGNED, allowNull:true, field:"promo_campaign_id" },
+    promotionSnapshot: { type: DataTypes.JSON, allowNull:true, field:"promotion_snapshot" },
+
     source: {
       type: DataTypes.ENUM("historical_import", "manual"),
       allowNull: false,

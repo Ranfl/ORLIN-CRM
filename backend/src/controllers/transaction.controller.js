@@ -1,3 +1,5 @@
+const checkout=require("../services/checkout.service");
+const {parseTransactionDate}=require("../utils/businessDate");
 const { Op } = require("sequelize");
 const { Transaction } = require("../models");
 const TransactionRevision = require("../models/TransactionRevision");
@@ -84,6 +86,7 @@ const getTransactionHistory = async (req, res, next) => {
       throw httpError(404, "Transaksi tidak ditemukan.");
     const { count, rows } = await TransactionRevision.findAndCountAll({
       where: { transactionId: req.validatedId },
+      include:[{model:require("../models/User"),as:"actor",attributes:["id","name"],required:false}],
       order: [["revision", "DESC"]],
       limit,
       offset,
@@ -153,7 +156,14 @@ const cancelTransaction = async (req, res, next) => {
     return next(err);
   }
 };
+const getEligiblePromos=async(req,res,next)=>{
+  try {
+    const offers=await checkout.eligible(id(req.query.customerId),parseTransactionDate(req.query.transactionDate),req.query.transactionId==null?null:id(req.query.transactionId));
+    res.json({success:true,data:{offers}});
+  } catch(error){next(error);}
+};
 module.exports = {
+  getEligiblePromos,
   getTransactions,
   getTransactionById,
   getTransactionHistory,
