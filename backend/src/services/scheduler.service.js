@@ -76,31 +76,30 @@ async function insightLatest(now = new Date()) {
     );
   });
 }
-async function runTick(now = new Date()) {
+async function campaignTick(now = new Date()) {
+  const modes=automationModes();
+  if(!modes.length)return;
   const due = await Campaign.findAll({
     where: {
-      deliveryMode: { [Op.in]: automationModes() },
+      deliveryMode: { [Op.in]: modes },
       [Op.or]: [
         { status: "scheduled", startDatetime: { [Op.lte]: now } },
         { status: "active", endDatetime: { [Op.lte]: now } },
       ],
     },
-    attributes: ["id"],
-    order: [["id", "ASC"]],
-    limit: 100,
+    attributes: ["id"], order: [["id", "ASC"]], limit: 100,
   });
   for (const row of due) {
-    try {
-      await transition(row.id, null, { automatic: true, now });
-    } catch (error) {
-      console.error(
-        "[Scheduler] Campaign transition failed:",
-        error.code || error.name,
-      );
-    }
+    try { await transition(row.id, null, { automatic: true, now }); }
+    catch (error) { console.error("[Scheduler] Campaign transition failed:", error.code || error.name); }
   }
-  await weeklyCatchup(now);
-  await insightLatest(now);
+}
+async function runTick(now = new Date()) {
+  // Jobs are isolated: a campaign query failure must not block weekly notifications.
+  for(const [name,job] of [["campaign",campaignTick],["weekly",weeklyCatchup],["insight",insightLatest]]){
+    try{await job(now);}
+    catch(error){console.error("[Scheduler] "+name+" failed:",error.code||error.name);}
+  }
 }
 let timer = null,
   running = false;
@@ -124,7 +123,7 @@ function startScheduler() {
   timer = setInterval(tick, 30000);
   timer.unref();
   void tick();
-  console.log("[Scheduler] Enabled: 30s polling, simulation only.");
+  console.log("[Scheduler] Enabled: 30s polling; customer notifications and CRM insights. Live dispatch stays gated.");
 }
 function stopScheduler() {
   if (timer) clearInterval(timer);
@@ -134,6 +133,7 @@ module.exports = {
   startScheduler,
   stopScheduler,
   runTick,
+  campaignTick,
   weeklyCatchup,
   insightLatest,
 };

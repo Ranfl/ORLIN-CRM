@@ -38,6 +38,7 @@ const getOverviewReport = async (startDate, endDate) => {
         ) AS totalRevenue,
         COALESCE(SUM(other_fee),0) AS totalOtherFees,
         COALESCE(SUM(promotion_discount),0) AS totalPromotionDiscount,
+        COUNT(CASE WHEN promo_campaign_id IS NOT NULL THEN 1 END) AS transactionsWithPromo,
 
         COALESCE(
           AVG(total_amount),
@@ -151,6 +152,7 @@ const getOverviewReport = async (startDate, endDate) => {
     totalRevenueExact: String(transactionRows[0]?.totalRevenue ?? "0.00"),
     totalOtherFees: String(transactionRows[0]?.totalOtherFees ?? "0.00"),
     totalPromotionDiscount: String(transactionRows[0]?.totalPromotionDiscount ?? "0.00"),
+    transactionsWithPromo: Number(transactionRows[0]?.transactionsWithPromo ?? 0),
 
     averageTransactionValue: Number(
       Number(transactionRows[0]?.averageTransactionValue || 0).toFixed(2),

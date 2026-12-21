@@ -23,7 +23,7 @@ function bodyText(value,max,label,required=false) {
 function flag(v,label) {if(v===undefined)return false;if(typeof v!=="boolean")throw httpError(400,label+" harus boolean.");return v;}
 function campaignBody(body,now=new Date()){
   checkBody(body,FIELDS,["campaignName","analysisRunId","segmentCode","promotionType","startDatetime","endDatetime"]);
-  const deliveryMode=option(body.deliveryMode,["simulation","test","live"],"simulation","Delivery mode");
+  const deliveryMode=option(body.deliveryMode,["simulation","test","live"],"live","Delivery mode");
   const promotionType=option(body.promotionType,["discount","voucher","bundling","other"],null,"Tipe promosi");
   const segmentCode=option(body.segmentCode,CODES,null,"Segment");
   const startDatetime=datetime(body.startDatetime),endDatetime=datetime(body.endDatetime);

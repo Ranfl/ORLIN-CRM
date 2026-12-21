@@ -5,21 +5,19 @@ import {Button,Header,SummaryStrip,Resource,Status,Table,Cell,Pagination,Dialog,
 import {ModeBadge,SegmentBadge,Readiness} from './MarketingShared.jsx';
 import CampaignForm from './CampaignForm.jsx';
 import CheckoutApproval from './CheckoutApproval.jsx';
-import {actionPolicy,campaignActionGroups,CHANNELS,LOG_STATES,maskRecipient,promotionText,campaignChannels} from '../../utils/marketingLogic.js';
+import {operationalActionPolicy,campaignActionGroups,CHANNELS,LOG_STATES,maskRecipient,promotionText,campaignChannels} from '../../utils/marketingLogic.js';
 import {nextSort,sortRows} from '../../utils/tableSorting.js';
 import {formatCount,validRunId} from '../../utils/analysisLogic.js';
 import {showDate,collectPages,downloadCsv} from '../../utils/coreLogic.js';
 
 const ACTIONS={
  freeze:['Kunci target','lock','Target dibentuk dari pelanggan aktif dengan kontak valid. Setelah dikunci, draft dan target tidak dapat diubah. Persetujuan menerima pesan tetap perlu diverifikasi.'],
- simulate:['Jalankan simulasi','science','Buat log simulasi untuk setiap target dan channel yang dipilih. Tidak ada pesan yang dikirim.'],
- test:['Kirim uji coba','send','Kirim uji ke kontak uji yang terdaftar, bukan seluruh target. Pastikan layanan pengiriman dan penerima uji sudah diverifikasi.'],
- schedule:['Jadwalkan','event','Jadwalkan campaign sesuai periode yang tersimpan. Simulasi tidak mengirim pesan.'],
- start:['Mulai campaign','play_arrow','Mulai campaign dalam periode WIB yang telah ditetapkan. Perhatikan mode pengiriman.'],
+ schedule:['Jadwalkan','event','Jadwalkan campaign sesuai periode yang tersimpan. Sistem memeriksa kesiapan pengiriman.'],
+ start:['Mulai campaign','play_arrow','Mulai campaign dalam periode WIB yang ditetapkan setelah kesiapan pengiriman terverifikasi.'],
  complete:['Selesaikan campaign','check_circle','Tutup campaign setelah mencapai waktu akhir. Tidak mengubah riwayat pengiriman atau mencatat penggunaan voucher.'],
  cancel:['Batalkan campaign','cancel','Batalkan campaign dan pertahankan target serta log untuk audit. Campaign tidak dapat dibuka kembali.'],
 };
-function CampaignRecords({id,version,tab,owner}){
+function CampaignRecords({id,version,tab,owner,legacy=false}){
   const [page,setPage]=useState(1),[channel,setChannel]=useState('all'),[status,setStatus]=useState('all');
   const task=useTask(),logs=tab==='logs';
   const [technical,setTechnical]=useState(false);
@@ -38,7 +36,7 @@ function CampaignRecords({id,version,tab,owner}){
   });}
   return <div className="space-y-4">
     <h2 className="text-lg font-bold">{logs?'Riwayat pengiriman':'Daftar pelanggan sasaran'}</h2>
-    <div className="flex flex-wrap gap-2 justify-between items-center"><div className="flex flex-wrap gap-2">{logs&&<><select className={input+' w-auto!'} aria-label="Cara pengiriman" value={channel} onChange={e=>{setChannel(e.target.value);setPage(1);}}><option value="all">Semua cara pengiriman</option>{Object.entries(CHANNELS).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select><select className={input+' w-auto!'} aria-label="Status log" value={status} onChange={e=>{setStatus(e.target.value);setPage(1);}}><option value="all">Semua status</option>{Object.entries(LOG_STATES).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></>}</div><div className="flex gap-2"><Button icon="refresh" onClick={resource.reload}>Muat ulang</Button><Button icon="download" disabled={task.busy||!resource.data?.pagination?.totalData} onClick={exportRows}>{task.busy?'Mengekspor...':'Ekspor CSV'}</Button></div></div>
+    <div className="flex flex-wrap gap-2 justify-between items-center"><div className="flex flex-wrap gap-2">{logs&&<><select className={input+' w-auto!'} aria-label="Cara pengiriman" value={channel} onChange={e=>{setChannel(e.target.value);setPage(1);}}><option value="all">Semua cara pengiriman</option>{Object.entries(CHANNELS).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select><select className={input+' w-auto!'} aria-label="Status log" value={status} onChange={e=>{setStatus(e.target.value);setPage(1);}}><option value="all">Semua status</option>{Object.entries(LOG_STATES).filter(([key])=>legacy||key!=='simulated').map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></>}</div><div className="flex gap-2"><Button icon="refresh" onClick={resource.reload}>Muat ulang</Button><Button icon="download" disabled={task.busy||!resource.data?.pagination?.totalData} onClick={exportRows}>{task.busy?'Mengekspor...':'Ekspor CSV'}</Button></div></div>
     <ErrorNote error={task.error}/>
     {owner&&<label className="inline-flex items-center gap-2 text-xs"><input type="checkbox" checked={technical} onChange={e=>{setTechnical(e.target.checked);if(!e.target.checked&&sort.sortBy==='analysisRunId'){setSort({sortBy:'id',sortDirection:'asc'});setPage(1);}}}/> Tampilkan detail teknis (termasuk CSV)</label>}
 
@@ -81,9 +79,9 @@ export default function CampaignDetail({id,user,onBack,onShowToast,onNotificatio
   const summary=useResource(['campaign-summary',id,version],signal=>api.summary(id,signal));
   const task=useTask(),c=detail.data?.campaign;
   const owner=user.role==='owner';
-  const allowed=actionPolicy(detail.data,preview.data,readiness.data,summary.data,owner,now);
+  const allowed=operationalActionPolicy(detail.data,preview.data,readiness.data,summary.data,owner,now);
   const summaryRows=sortRows(Object.entries(CHANNELS).map(([ch,name])=>({ch,name,...summary.data?.summary?.[ch]})),summarySort,{name:r=>r.name,...Object.fromEntries(['total','pending','simulated','sent','failed'].map(key=>[key,{type:'number',get:r=>r[key]}]))});
-  const groups=campaignActionGroups(c?.deliveryMode,allowed);
+  const groups=c?.deliveryMode==='live'?campaignActionGroups('live',allowed):{ready:allowed.cancel?['cancel']:[],blocked:[]};
   const actionButton=a=>{const [title,icon]=ACTIONS[a];return <Button key={a} icon={icon} primary={a!=='cancel'&&allowed[a]} disabled={!allowed[a]||task.busy} onClick={()=>{task.clear();setConfirm(a);}}>{title}</Button>;};
   function refresh(){setVersion(v=>v+1);setNow(Date.now());}
   useEffect(()=>{const timer=setInterval(()=>setNow(Date.now()),1000);return()=>clearInterval(timer);},[]);
@@ -93,12 +91,10 @@ export default function CampaignDetail({id,user,onBack,onShowToast,onNotificatio
     if(!allowed[action])return;
     task.run(async signal=>{
       if(action==='freeze')await api.freeze(id);
-      else if(action==='simulate')await api.simulate(id);
-      else if(action==='test')await api.testDelivery(id);
       else await api.transition(id,action);
       if(signal.aborted)return;
       setConfirm(null);refresh();onNotificationsChanged?.();
-      onShowToast?.(action==='simulate'?'Simulasi selesai. Tidak ada pesan dikirim.':'Aksi campaign berhasil. Status dimuat ulang.','check_circle');
+      onShowToast?.('Aksi campaign berhasil. Status dimuat ulang.','check_circle');
     });
   }
   return <div className="space-y-5">
@@ -106,18 +102,18 @@ export default function CampaignDetail({id,user,onBack,onShowToast,onNotificatio
     <Resource resource={detail} empty={!c} message="Detail campaign tidak ditemukan. Muat ulang atau kembali ke daftar campaign.">{c&&<>
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant/25 pb-3">
         <Tabs value={tab} onChange={setTab} options={ [['overview','Promo transaksi'],['delivery','Pengiriman'],['targets','Pelanggan sasaran'],['logs','Riwayat pengiriman'],['message','Pesan & riwayat']] }/>
-        <div className="flex flex-wrap items-center gap-2.5"><SegmentBadge code={c.segment?.code} name={c.segment?.name}/><Status value={c.status}/><ModeBadge mode={c.deliveryMode}/></div>
+        <div className="flex flex-wrap items-center gap-2.5"><SegmentBadge code={c.segment?.code} name={c.segment?.name}/><Status value={c.status}/>{c.deliveryMode!=='live'&&<ModeBadge mode={c.deliveryMode}/>}</div>
       </div>
       {tab==='overview'&&<CheckoutApproval campaign={c} owner={owner} usage={detail.data.checkoutUsage} onChanged={refresh} onShowToast={onShowToast}><CampaignInfo c={c} onOpenAnalysis={onOpenAnalysis}/></CheckoutApproval>}
       {tab==='delivery'&&<>
       <SummaryStrip items={[
         {icon:'groups',label:'Target dikunci',value:formatCount(detail.data.targetCount),hint:detail.data.targetFrozen?'Dikunci':''},
-        {icon:'science',label:'Pelanggan disimulasikan',value:formatCount(summary.data?.uniqueSimulatedTargets),hint:''},
+        {icon:'schedule',label:'Menunggu pengiriman',value:summary.data?.summary?formatCount(Number(summary.data.summary.whatsapp?.pending||0)+Number(summary.data.summary.email?.pending||0)):'—'},
         {icon:'receipt_long',label:'Percobaan pengiriman',value:formatCount(summary.data?.summary?.total),hint:''},
-        {icon:'send',label:'Status terkirim',value:summary.data?.summary?formatCount(Number(summary.data.summary.whatsapp?.sent||0)+Number(summary.data.summary.email?.sent||0)):'—',hint:''}
+        {icon:'send',label:'Status terkirim',value:summary.data?.summary?formatCount(Number(summary.data.summary.whatsapp?.sent||0)+Number(summary.data.summary.email?.sent||0)):'—',hint:'Bukan bukti pesan diterima'}
       ]}/>
       <section className={card+' space-y-3'}><div className="flex flex-wrap justify-between gap-2"><h2 className="text-lg font-bold">Aksi campaign</h2></div>
-        <p className="text-xs text-on-surface-variant">{c.deliveryMode==='simulation'?'':c.deliveryMode==='test'?'Uji coba hanya untuk kontak uji terdaftar.':'Pengiriman aktual hanya dapat dimulai jika layanan pengiriman siap.'}</p>
+        <p className="text-xs text-on-surface-variant">{c.deliveryMode==='live'?'Pengiriman hanya tersedia setelah layanan dan persetujuan penerima siap.':'Riwayat campaign pengujian lama. Tidak dapat dijalankan kembali melalui sistem client.'}</p>
         {owner?<><div className="flex flex-wrap gap-2">{groups.ready.length?groups.ready.map(actionButton):<p className="text-xs text-on-surface-variant">Belum ada tindakan yang dapat dijalankan.</p>}</div>
           {groups.blocked.length>0&&<details className="text-xs"><summary className="cursor-pointer font-semibold text-primary">Aksi belum tersedia ({groups.blocked.length})</summary><div className="mt-2 flex flex-wrap gap-2">{groups.blocked.map(actionButton)}</div></details>}</>:<p className="text-xs font-semibold">Aksi campaign hanya dapat dilakukan Owner.</p>}
         {owner&&c.status==='draft'&&detail.data.targetFrozen&&<p className="text-xs font-semibold text-primary">Target sudah dibekukan; untuk mengubah penawaran atau target, buat campaign baru.</p>}
@@ -126,12 +122,12 @@ export default function CampaignDetail({id,user,onBack,onShowToast,onNotificatio
       </section>
 
         <div className="grid gap-5 xl:grid-cols-2 items-start">
-        <section className={card+' space-y-4 min-w-0'}><h2 className="text-lg font-bold">Perkiraan target saat ini</h2><Resource resource={preview}>{preview.data&&<><div className="grid grid-cols-2 gap-4">{[['Pelanggan dalam segmen',preview.data.totalSegment],['Nonaktif',preview.data.inactive],['Tanpa kontak valid',preview.data.missingContact],['Memenuhi syarat',preview.data.eligibleTargets]].map(([k,v])=><div key={k} className="border-b border-outline-variant/20 pb-3 min-w-0"><p className="text-xs text-on-surface-variant">{k}</p><b className="block text-xl mt-1 tabular-nums">{formatCount(v)}</b></div>)}</div><p className="text-xs font-semibold">{Object.entries(preview.data.channelCounts||{}).map(([ch,total])=>CHANNELS[ch]+': '+formatCount(total)).join(' · ')}</p></>}</Resource></section>
+        <section className={card+' space-y-4 min-w-0'}><h2 className="text-lg font-bold">Perkiraan target saat ini</h2><Resource resource={preview}>{preview.data&&<><div className="grid grid-cols-2 gap-4">{[['Pelanggan dalam segmen',preview.data.totalSegment],['Nonaktif',preview.data.inactive],['Tanpa kontak valid',preview.data.missingContact],['Memenuhi syarat',preview.data.eligibleTargets]].map(([k,v])=><div key={k} className="border-b border-outline-variant/20 pb-3 min-w-0"><p className="text-xs text-on-surface-variant">{k}</p><b className="block text-xl mt-1 tabular-nums">{formatCount(v)}</b></div>)}</div><p className="text-xs font-semibold">{Object.entries(preview.data.channelCounts||{}).map(([ch,total])=>CHANNELS[ch]+': '+formatCount(total)).join(' · ')}</p><p className="text-xs text-on-surface-variant">Kontak berformat valid belum berarti pelanggan menyetujui pengiriman promosi.</p></>}</Resource></section>
         <Readiness resource={readiness} owner={owner}/>
         </div>
-        <section className={card+' space-y-3'}><h2 className="text-lg font-bold">Ringkasan pengiriman</h2><Resource resource={summary}>{summary.data&&<><Table headers={['Cara pengiriman','Total','Menunggu','Simulasi','Terkirim','Gagal']} sortKeys={['name','total','pending','simulated','sent','failed']} sort={summarySort} onSort={key=>setSummarySort(old=>nextSort(old,key))}>{summaryRows.map(row=><tr key={row.ch}><Cell>{row.name}</Cell>{['total','pending','simulated','sent','failed'].map(k=><Cell key={k}>{formatCount(row[k])}</Cell>)}</tr>)}</Table></>}</Resource></section>
+        <section className={card+' space-y-3'}><h2 className="text-lg font-bold">Ringkasan pengiriman</h2><Resource resource={summary}>{summary.data&&<><Table headers={['Cara pengiriman','Total','Menunggu',...(c.deliveryMode!=='live'?['Simulasi lama']:[]),'Terkirim','Gagal']} sortKeys={['name','total','pending',...(c.deliveryMode!=='live'?['simulated']:[]),'sent','failed']} sort={summarySort} onSort={key=>setSummarySort(old=>nextSort(old,key))}>{summaryRows.map(row=><tr key={row.ch}><Cell>{row.name}</Cell>{['total','pending',...(c.deliveryMode!=='live'?['simulated']:[]),'sent','failed'].map(k=><Cell key={k}>{formatCount(row[k])}</Cell>)}</tr>)}</Table></>}</Resource></section>
       </>}
-      {(tab==='targets'||tab==='logs')&&<section className={card}><CampaignRecords owner={owner} key={tab} id={id} version={version} tab={tab}/></section>}
+      {(tab==='targets'||tab==='logs')&&<section className={card}><CampaignRecords owner={owner} key={tab} id={id} version={version} tab={tab} legacy={c.deliveryMode!=='live'}/></section>}
       {tab==='message'&&<div className="grid gap-5 xl:grid-cols-2 items-start">
         <section className={card+' space-y-4 min-w-0'}>
           <h2 className="text-lg font-bold">Pesan campaign</h2>

@@ -44,10 +44,10 @@ test("locked baseline, rolling defaults, custom validation",()=>{
 });
 const payload=[{transaction_id:1,customer_id:3,transaction_date:"2026-06-29",total_amount:"0.10"},{transaction_id:2,customer_id:3,transaction_date:"2026-06-29",total_amount:"0.20"}];
 const reference="2026-06-30";
-const base={reference_date:reference,total_transactions:2,total_customers:1,model_version:"kmeans-v1",k:4,preprocessing:"StandardScaler",artifact_fingerprint:MODEL_FINGERPRINT,metrics:{silhouette_score:null,davies_bouldin_index:null,calinski_harabasz_score:null},results:[{customer_id:3,last_transaction_date:"2026-06-29",recency:1,frequency:2,monetary:0.3,cluster:3,segment_code:"LOYAL",segment_name:"Loyal",silhouette_value:null}]};
-test("multiple genuine same-date visits, duplicate input rejected, fingerprint order independent",()=>{
+const base={reference_date:reference,total_transactions:2,total_customers:1,frequency_policy:"distinct_customer_wib_date_v1",model_version:"kmeans-v1",k:4,preprocessing:"StandardScaler",artifact_fingerprint:MODEL_FINGERPRINT,metrics:{silhouette_score:null,davies_bouldin_index:null,calinski_harabasz_score:null},results:[{customer_id:3,last_transaction_date:"2026-06-29",recency:1,frequency:1,monetary:0.3,cluster:3,segment_code:"LOYAL",segment_name:"Loyal",silhouette_value:null}]};
+test("same-date transactions count a single visit, duplicate input rejected, fingerprint order independent",()=>{
   const data=expectedRfm(payload,reference);
-  assert.equal(data.get(3).frequency,2);
+  assert.equal(data.get(3).frequency,1);
   assert.equal(data.get(3).money,30n);
   assert.throws(()=>expectedRfm([payload[0],payload[0]],reference),{status:422});
   const request={analysisMode:"baseline",startDate:"2023-07-01",endDate:reference,referenceDate:reference};
@@ -57,7 +57,13 @@ test("reject inconsistent ML identity, cluster, monetary, frequency and invalid 
   const expected=expectedRfm(payload,reference);
   assert.equal(validateMLResult(base,expected,reference,2).rows[0].monetary,"0.30");
   for(const mod of [
-    r=>r.artifact_fingerprint="bad",r=>r.results[0].frequency=1,r=>r.results[0].monetary=0.31,
+    r=>r.artifact_fingerprint="bad",r=>r.results[0].frequency=2,r=>r.frequency_policy="old",r=>r.results[0].monetary=0.31,
     r=>r.results[0].segment_code="VVIP",r=>r.metrics.silhouette_score=0,r=>r.results.push(r.results[0]),
   ]) { const wrong=structuredClone(base);mod(wrong);assert.throws(()=>validateMLResult(wrong,expected,reference,2),{status:502});}
+});
+
+test("distinct WIB dates per customer; all monetary values still counted",()=>{
+ const rows=expectedRfm([...payload,{transaction_id:3,customer_id:3,transaction_date:"2026-06-30",total_amount:"1.00"},{transaction_id:4,customer_id:4,transaction_date:"2026-06-30",total_amount:"2.00"}],reference);
+ assert.equal(rows.get(3).frequency,2);assert.equal(rows.get(3).money,130n);
+ assert.equal(rows.get(4).frequency,1);assert.equal(rows.get(4).money,200n);
 });

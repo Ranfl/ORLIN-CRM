@@ -2,6 +2,7 @@ const {Op}=require("sequelize");
 const sequelize=require("../config/database");
 const {Campaign,CampaignTarget,PromotionStrategy,AnalysisRun,Segment,ClusterResult,Customer,CampaignDeliveryLog}=require("../models");
 const {httpError}=require("../utils/account");
+const {assertOperationalMode}=require("../utils/operationalPolicy");
 const {randomCode,retryCode}=require("../utils/coreCodes");
 const {validatedContact,channels}=require("../utils/campaignPolicy");
 async function getCampaign(id,transaction,lock=false){
@@ -18,14 +19,17 @@ async function references(body,transaction){
   return {...fields,segmentId:segment.id};
 }
 async function createCampaign(body,actor){
+  assertOperationalMode(body.deliveryMode);
   return retryCode(()=>sequelize.transaction(async transaction=>{
     const fields=await references(body,transaction);
     return Campaign.create({...fields,campaignCode:randomCode("CMP"),status:"draft",createdBy:actor},{transaction});
   }),["campaign_code","campaignCode"]);
 }
 async function editCampaign(id,body){
+  assertOperationalMode(body.deliveryMode);
   return sequelize.transaction(async transaction=>{
     const c=await getCampaign(id,transaction,true);
+    assertOperationalMode(c.deliveryMode);
     if(c.status!=="draft"||c.checkoutApprovedAt||await CampaignTarget.count({where:{campaignId:id},transaction})||await CampaignDeliveryLog.count({where:{campaignId:id},transaction}))throw httpError(409,"Campaign hanya boleh diedit sebelum target dibekukan.");
     return c.update(await references(body,transaction),{transaction});
   });
@@ -50,6 +54,7 @@ async function previewTargets(id){
 async function freezeTargets(id){
   return sequelize.transaction(async transaction=>{
     const c=await getCampaign(id,transaction,true);
+    assertOperationalMode(c.deliveryMode);
     if(c.status!=="draft")throw httpError(409,"Target hanya dapat dibuat saat draft.");
     const count=await CampaignTarget.count({where:{campaignId:id},transaction});
     if(count)return {campaignId:c.id,totalTargets:count,alreadyFrozen:true};

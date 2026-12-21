@@ -2,9 +2,9 @@ import React,{useState} from 'react';
 import {marketingApi} from '../../api/marketing.js';
 import {useResource} from '../../hooks/useResource.js';
 import {Button,Dialog,Field,ErrorNote,Resource,input,useTask} from '../CoreUI.jsx';
-import {RunPicker,useMarketingRun,ModeBadge} from './MarketingShared.jsx';
+import {RunPicker,useMarketingRun} from './MarketingShared.jsx';
 import {SEGMENTS,formatCount,validRunId} from '../../utils/analysisLogic.js';
-import {initialCampaign,campaignPayload,TYPES,MODES} from '../../utils/marketingLogic.js';
+import {initialCampaign,campaignPayload,TYPES} from '../../utils/marketingLogic.js';
 
 export default function CampaignForm({campaign,intent,onClose,onSaved}){
   const [form,setForm]=useState(()=>initialCampaign(campaign,intent));
@@ -17,7 +17,7 @@ export default function CampaignForm({campaign,intent,onClose,onSaved}){
   const save=e=>{e.preventDefault();task.run(async signal=>{
     if(context.detail.status==='loading')throw new Error('Tunggu hasil analisis selesai dimuat.');
     if(form.promotionStrategyId&&strategies.status!=='ready')throw new Error('Strategi belum dimuat. Pilih kembali atau tunggu.');
-    const body=campaignPayload(form,{run:context.run,strategies:rows});
+    const body=campaignPayload({...form,deliveryMode:'live'},{run:context.run,strategies:rows});
     const result=await marketingApi.save(campaign?.id,body);
     if(signal.aborted)return;
     const savedId=validRunId(result?.campaign?.id);
@@ -30,8 +30,8 @@ export default function CampaignForm({campaign,intent,onClose,onSaved}){
     <fieldset disabled={task.busy} className="space-y-4">
       <section className="space-y-3"><h3 className="text-base font-bold">Target & strategi</h3>{field('campaignName','Nama campaign',150,false,true)}
         <RunPicker value={form.analysisRunId} onChange={v=>change('analysisRunId',v)} context={context} disabled={task.busy}/>
-        <div className="grid sm:grid-cols-2 gap-3"><Field label="Segmen pelanggan *"><select className={input} value={form.segmentCode} onChange={e=>change('segmentCode',e.target.value)}><option value="">Pilih segment</option>{SEGMENTS.map(s=><option key={s.code} value={s.code}>{s.label}</option>)}</select></Field>
-        <Field label="Strategi promosi (opsional)"><select className={input} value={form.promotionStrategyId} onChange={e=>change('promotionStrategyId',e.target.value)} disabled={!form.segmentCode||strategies.status!=='ready'}><option value="">Tanpa strategi master</option>{form.promotionStrategyId&&!rows.some(s=>String(s.id)===form.promotionStrategyId)&&<option value={form.promotionStrategyId}>Strategi #{form.promotionStrategyId} (verifikasi)</option>}{rows.map(s=><option key={s.id} value={s.id}>{s.strategyName}</option>)}</select></Field></div>
+        <div className="grid sm:grid-cols-2 gap-3"><Field label="Segmen pelanggan *"><select className={input} value={form.segmentCode} onChange={e=>change('segmentCode',e.target.value)}><option value="">Pilih segmen</option>{SEGMENTS.map(s=><option key={s.code} value={s.code}>{s.label}</option>)}</select></Field>
+        <Field label="Strategi promosi (opsional)"><select className={input} value={form.promotionStrategyId} onChange={e=>change('promotionStrategyId',e.target.value)} disabled={!form.segmentCode||strategies.status!=='ready'}><option value="">Tanpa strategi</option>{form.promotionStrategyId&&!rows.some(s=>String(s.id)===form.promotionStrategyId)&&<option value={form.promotionStrategyId}>Strategi #{form.promotionStrategyId} (verifikasi)</option>}{rows.map(s=><option key={s.id} value={s.id}>{s.strategyName}</option>)}</select></Field></div>
         {form.segmentCode&&strategies.status!=='ready'&&<Resource resource={strategies}/>}
         {context.run?.status==='completed'&&<Resource resource={context.summary}>{form.segmentCode&&<p className="text-xs text-on-surface-variant">Jumlah pelanggan dalam segmen: {formatCount(segment?.total??(context.summary.data?.segmentDistribution?0:null))} pelanggan. Target yang memenuhi syarat dihitung setelah draft tersimpan.</p>}</Resource>}
       </section>
@@ -46,9 +46,7 @@ export default function CampaignForm({campaign,intent,onClose,onSaved}){
         <div className="flex flex-wrap gap-4 text-sm font-semibold">{[['whatsappEnabled','WhatsApp'],['emailEnabled','Email']].map(([key,label])=><label key={key} className="flex items-center gap-2"><input type="checkbox" className="accent-primary" checked={form[key]} onChange={e=>change(key,e.target.checked)}/>{label}</label>)}</div>
         {form.whatsappEnabled&&field('whatsappMessage','Pesan WhatsApp',4096,true,true)}
         {form.emailEnabled&&<>{field('emailSubject','Subjek email',255,false,true)}{field('emailBody','Isi email',10000,true,true)}</>}
-        <h3 className="text-base font-bold pt-2">Mode pengiriman</h3>
-        <div className="grid sm:grid-cols-3 gap-2">{Object.entries(MODES).map(([id,label])=><label key={id} className={'border rounded-xl p-3 space-y-1 cursor-pointer '+(form.deliveryMode===id?'border-primary bg-primary-fixed/30':'border-outline-variant/30')}><div className="flex gap-2 items-center"><input type="radio" name="deliveryMode" className="accent-primary" value={id} checked={form.deliveryMode===id} onChange={()=>change('deliveryMode',id)}/><ModeBadge mode={id}/></div><p className="text-xs text-on-surface-variant">{id==='simulation'?'Simulasi tanpa mengirim pesan.':id==='test'?'Uji terkendali setelah layanan pengiriman siap.':'Campaign bisnis setelah layanan pengiriman dan persetujuan siap.'}</p></label>)}</div>
-        <p className="text-xs text-on-surface-variant">Pilih minimal satu cara pengiriman. Simpan draft tidak mengirim pesan; persetujuan promo kasir tidak bergantung pada pengiriman pesan.</p>
+        <p className="text-xs text-on-surface-variant">Simpan draft tidak mengirim pesan. Pengiriman dapat dijadwalkan ketika layanan siap. Promo kasir disetujui terpisah.</p>
       </section>
     </fieldset>
     <div className="sticky bottom-0 bg-surface-container-lowest border-t border-outline-variant/25 pt-3 space-y-2">

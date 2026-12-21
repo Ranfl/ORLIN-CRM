@@ -43,7 +43,7 @@ function analysisContext(run) {
     artifactSha256: run.artifactSha256 ?? null,
     comparabilityNote: run.analysisMode === "custom" ? "Periode custom: hasil tidak otomatis sebanding dengan baseline atau rolling 36 bulan." :
       run.analysisMode === "legacy" ? "Run lama: fingerprint input dan artifact belum tercatat." :
-      run.analysisMode === "operational" ? "Rolling 36 bulan; bandingkan run operational dengan artifact yang sama." :
+      run.analysisMode === "operational" ? "Rolling 36 bulan; bandingkan hanya run dengan artifact, periode sebanding, dan aturan Frequency yang sama. Run lama tidak dihitung ulang." :
       "Baseline periode tetap, hanya transaksi historical_import.",
   };
 }

@@ -1,3 +1,4 @@
+process.env.CRM_DEV_TOOLS_ENABLED="true";
 const test=require("node:test"),assert=require("node:assert/strict");
 Object.assign(process.env,{DB_NAME:"unit_test",DB_USER:"unit_test",DB_PASSWORD:"",DB_HOST:"127.0.0.1",DB_PORT:"3306",NODE_ENV:"test"});
 const P=require("../src/utils/campaignPolicy"),C=require("../src/utils/calendarPolicy");
@@ -158,7 +159,9 @@ test("live and test are valid planning modes; actual dispatch fails closed",()=>
   assert.throws(()=>checkTransition(c,"schedule",now),{status:503});
   assert.throws(()=>assertScheduleReady({...c,deliveryMode:"test"}),{status:409});
   assert.throws(()=>P.assertSimulation(c),{status:409});
-  assert.deepEqual(automationModes(),["simulation"]);
+  assert.deepEqual(automationModes({NODE_ENV:"test",CRM_DEV_TOOLS_ENABLED:"true"}),["simulation"]);
+  assert.deepEqual(automationModes({NODE_ENV:"production",CRM_DEV_TOOLS_ENABLED:"true"}),[]);
+  assert.deepEqual(automationModes({NODE_ENV:"development"}),[]);
 });
 test("live freeze prepares targets but cannot write simulation logs (mock DB)",async t=>{
   const {freezeTargets}=require("../src/services/campaign.service");
@@ -174,4 +177,40 @@ test("live freeze prepares targets but cannot write simulation logs (mock DB)",a
   t.mock.method(M.CampaignTarget,"bulkCreate",async rows=>{stored=rows;});
   assert.equal((await freezeTargets(2)).totalTargets,1);
   await assert.rejects(simulateCampaignDelivery(2),{status:409});
+});
+
+test("client operation flags are idempotent and preserve unrelated env",()=>{
+  const {configure,FLAGS}=require("../scripts/configure-client-operation");
+  const input="DB_PASSWORD=example\r\nCRM_SCHEDULER_ENABLED=false\r\nCRM_SCHEDULER_ENABLED=false\r\n# keep this\r\n";
+  const output=configure(input);
+  assert.equal(configure(output),output);
+  assert.match(output,/DB_PASSWORD=example\r\n/);
+  assert.match(output,/# keep this/);
+  for(const [k,v] of Object.entries(FLAGS)){
+    assert.equal(output.split(k+"=").length,2);
+    assert.ok(output.includes(k+"="+v));
+  }
+});
+
+test("developer operations cannot be activated in production or without opt-in",()=>{
+ const {developerToolsEnabled,assertOperationalMode}=require("../src/utils/operationalPolicy");
+ for(const env of [{NODE_ENV:"production",CRM_DEV_TOOLS_ENABLED:"true"},{NODE_ENV:"development"}]){
+  assert.equal(developerToolsEnabled(env),false);
+  assert.throws(()=>assertOperationalMode("simulation",env),{status:403});
+  assert.throws(()=>assertOperationalMode("test",env),{status:403});
+  assert.doesNotThrow(()=>assertOperationalMode("live",env));
+ }
+ assert.equal(developerToolsEnabled({NODE_ENV:"test",CRM_DEV_TOOLS_ENABLED:"true"}),true);
+});
+test("scheduler skips archived campaigns in client mode; weekly and insight jobs isolated",async t=>{
+ const {campaignTick,runTick}=require("../src/services/scheduler.service");
+ const oldDev=process.env.CRM_DEV_TOOLS_ENABLED,oldInsight=process.env.CRM_AUTO_INSIGHTS_ENABLED;
+ process.env.CRM_DEV_TOOLS_ENABLED="false";process.env.CRM_AUTO_INSIGHTS_ENABLED="true";
+ t.after(()=>{process.env.CRM_DEV_TOOLS_ENABLED=oldDev;if(oldInsight===undefined)delete process.env.CRM_AUTO_INSIGHTS_ENABLED;else process.env.CRM_AUTO_INSIGHTS_ENABLED=oldInsight;});
+ t.mock.method(M.Campaign,"findAll",async()=>{throw Error("should not query archived campaigns");});
+ await campaignTick(now);
+ let calls=0;
+ t.mock.method(sequelize,"transaction",async()=>{calls++;throw Error("mock unavailable");});
+ await runTick(now);
+ assert.equal(calls,2);
 });

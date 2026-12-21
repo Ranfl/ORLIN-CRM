@@ -23,6 +23,9 @@ export default function DashboardPage({user,onNavigate,onShowToast,onOpenCampaig
       ['Tanggal referensi',d.referenceDate],
       ['Pendapatan kumulatif selesai',k.totalRevenueExact??k.totalRevenue],
       ['Total transaksi selesai',k.totalTransactions],
+      ['Transaksi selesai dengan promo',k.transactionsWithPromo],
+      ['Biaya lainnya',k.totalOtherFees],
+      ['Potongan promo',k.totalPromotionDiscount],
       ['Pelanggan master saat ini',k.totalCustomers],
       ['Pelanggan aktif saat ini',k.activeCustomers],
       ['Pelanggan baru 7 hari',k.newCustomersThisWeek],
@@ -48,7 +51,7 @@ export default function DashboardPage({user,onNavigate,onShowToast,onOpenCampaig
     </Header>
     <Resource resource={dash}>{d&&<>
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
-        <Kpi label="Total Pendapatan" value={money(k.totalRevenueExact??k.totalRevenue)} hint={'Transaksi selesai s.d. '+dateLabelWib(d.referenceDate)} icon="payments"/>
+        <Kpi label="Total Pendapatan" value={money(k.totalRevenueExact??k.totalRevenue)} hint={'Setelah promo & biaya lainnya · s.d. '+dateLabelWib(d.referenceDate)} icon="payments"/>
         <Kpi label="Total Basis Pelanggan" value={numberText(k.totalCustomers)} hint={numberText(k.activeCustomers)+' aktif '} icon="group"/>
         <Kpi label="Volume Transaksi" value={numberText(k.totalTransactions)} hint={'Rata-rata '+money(k.averageTransactionValue)} icon="receipt_long"/>
         <Kpi label="Pelanggan Baru" value={numberText(k.newCustomersThisWeek)} hint={dateLabelWib(d.periods?.newCustomer?.startDate)+' – '+dateLabelWib(d.referenceDate)} icon="person_add"/>

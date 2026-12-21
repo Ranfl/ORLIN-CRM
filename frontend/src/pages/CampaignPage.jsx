@@ -24,7 +24,6 @@ import CampaignForm from "../components/marketing/CampaignForm.jsx";
 import CampaignDetail from "../components/marketing/CampaignDetail.jsx";
 import {
   CAMPAIGN_STATES,
-  MODES,
   CHANNELS,
   campaignChannels,
   promotionText,
@@ -46,7 +45,7 @@ export default function CampaignPage({
   const [page, setPage] = useState(1),
     [search, setSearch] = useState(""),
     [status, setStatus] = useState("all"),
-    [mode, setMode] = useState("all"),
+    [includeArchive, setIncludeArchive] = useState(false),
     [startDate, setStart] = useState(""),
     [endDate, setEnd] = useState(""),
     [selected, setSelected] = useState(null),
@@ -59,7 +58,7 @@ export default function CampaignPage({
     limit: 20,
     search: keyword,
     status,
-    deliveryMode: mode,
+    deliveryMode: includeArchive && user.role === "owner" ? "all" : "live",
     startDate,
     endDate,
     ...sort,
@@ -69,7 +68,7 @@ export default function CampaignPage({
     (signal) => api.campaigns(query, signal),
     { enabled: !selected && !error },
   );
-  const filtered = Boolean(keyword || status !== "all" || mode !== "all" || startDate || endDate);
+  const filtered = Boolean(keyword || status !== "all" || includeArchive || startDate || endDate);
   const rows = list.data?.campaigns || [],
     owner = user.role === "owner";
   useEffect(() => {
@@ -151,7 +150,7 @@ export default function CampaignPage({
               onClick={() => {
                 setSearch("");
                 setStatus("all");
-                setMode("all");
+                setIncludeArchive(false);
                 setStart("");
                 setEnd("");
                 setPage(1);
@@ -161,7 +160,7 @@ export default function CampaignPage({
             </Button>
           </div>
         </div>
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <Field label="Status">
             <select
               className={input}
@@ -170,20 +169,6 @@ export default function CampaignPage({
             >
               <option value="all">Semua status</option>
               {Object.entries(CAMPAIGN_STATES).map(([k, v]) => (
-                <option key={k} value={k}>
-                  {v}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Mode">
-            <select
-              className={input}
-              value={mode}
-              onChange={(e) => filter(setMode, e.target.value)}
-            >
-              <option value="all">Semua mode</option>
-              {Object.entries(MODES).map(([k, v]) => (
                 <option key={k} value={k}>
                   {v}
                 </option>
@@ -208,6 +193,7 @@ export default function CampaignPage({
           </Field>
         </div>
 
+        {owner && <label className="inline-flex items-center gap-2 text-xs text-on-surface-variant"><input type="checkbox" checked={includeArchive} onChange={e=>filter(setIncludeArchive,e.target.checked)}/> Sertakan riwayat campaign lama</label>}
         <ErrorNote error={error} />
         {!error && (
           <Resource
@@ -220,11 +206,11 @@ export default function CampaignPage({
                 "Campaign",
                 "Segmen",
                 "Periode WIB",
-                "Mode pengiriman",
+                "Pengiriman",
                 "Status",
                 "Aksi",
               ]}
-              sortKeys={["campaignName","segment","startDatetime","deliveryMode","status",null]}
+              sortKeys={["campaignName","segment","startDatetime",null,"status",null]}
               sort={sort}
               onSort={key=>{setSort(old=>nextSort(old,key));setPage(1);}}
             >
@@ -258,7 +244,7 @@ export default function CampaignPage({
                         .map((ch) => CHANNELS[ch])
                         .join(" + ")}
                     </div>
-                    <ModeBadge mode={c.deliveryMode} />
+                    {c.deliveryMode !== "live" && <ModeBadge mode={c.deliveryMode} />}
                   </Cell>
                   <Cell>
                     <Status value={c.status} />

@@ -19,7 +19,7 @@ function ReportSection({section:s,index,sort,onSort,onOpenCampaign}){
  const canOpen=s.title==='Daftar campaign'&&typeof onOpenCampaign==='function';
  const cellClass=c=>({campaignCode:'report-code',deliveryMode:'report-mode',campaignName:'report-name',description:'report-description',startDatetime:'report-date',endDatetime:'report-date',value:'report-value'})[c.key]||'';
  const tableClass=columns.length>=10?' report-table-extra-wide':columns.length>=7?' report-table-wide':columns.length===2?' report-table-metrics':'';
- return <section className={card+' report-section space-y-3'}><div className="flex justify-between flex-wrap items-start gap-3"><div><h3 className="text-lg font-bold">{s.title}</h3>{s.scope&&<p className="text-xs text-on-surface-variant mt-1">{s.scope}</p>}{s.title==='Tren bulanan transaksi'&&<p className="text-xs text-on-surface-variant mt-1">Setiap pelanggan dihitung satu kali dalam setiap bulan, walaupun datang beberapa kali.</p>}</div><div className="report-no-print"><Button icon="download" onClick={()=>downloadCsv('orlin-'+index+'-'+todayWib()+'.csv',[['Cakupan',()=>s.scope],...columns.map(c=>[c.label,r=>c.format==='date'?showDate(r[c.key]):r[c.key]])],s.rows)} disabled={!s.rows.length}>CSV tabel</Button></div></div>
+ return <section className={card+' report-section space-y-3'}><div className="flex justify-between flex-wrap items-start gap-3"><div><h3 className="text-lg font-bold">{s.title}</h3>{s.scope&&<p className="text-xs text-on-surface-variant mt-1">{s.scope}</p>}{s.title==='Tren bulanan transaksi'&&<p className="text-xs text-on-surface-variant mt-1"></p>}</div><div className="report-no-print"><Button icon="download" onClick={()=>downloadCsv('orlin-'+index+'-'+todayWib()+'.csv',[['Cakupan',()=>s.scope],...columns.map(c=>[c.label,r=>c.format==='date'?showDate(r[c.key]):r[c.key]])],s.rows)} disabled={!s.rows.length}>CSV tabel</Button></div></div>
  {s.rows.length?(
    <div className={'report-table'+tableClass}>
      <Table headers={[...columns.map(c=>c.label),...(canOpen?['Aksi']:[])]} sortKeys={columns.map(c=>c.key)} sort={sort} onSort={onSort} headerClasses={canOpen?{[columns.length]:'report-no-print'}:undefined}>
@@ -65,7 +65,7 @@ export default function ReportContent({tab,data,owner=false,sorts={},onSortSecti
   {totals&&<div className="report-section report-kpis"><SummaryStrip items={[
     {label:'Jumlah campaign',value:numberText(campaigns.length),icon:'campaign'},
     {label:'Total target per campaign',value:numberText(totals.totalTargets),hint:'Pelanggan yang sama dapat dihitung lintas campaign',icon:'group'},
-    {label:'Percobaan simulasi',value:numberText(totals.simulated),hint:'Bukan pesan terkirim',icon:'science'},
+    {label:'Pesan menunggu',value:numberText(totals.pending),icon:'schedule'},
     {label:'Status terkirim',value:numberText(totals.sent),hint:'Bukan bukti diterima',icon:'send'}
   ]}/></div>}
   {reportSections(tab,data,sorts).map((s,i)=><ReportSection key={s.title} section={s} index={i+1} sort={sorts[s.title]} onSort={key=>onSortSection?.(s.title,key)} onOpenCampaign={onOpenCampaign}/>)}

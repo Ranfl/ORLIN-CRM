@@ -8,6 +8,7 @@ from sklearn.metrics import silhouette_samples, davies_bouldin_score, calinski_h
 from app.schemas.analysis import MAX_AMOUNT, MAX_CUSTOMERS, MAX_VISITS, TransactionRecord
 
 FEATURES = ["Recency", "Frequency", "Monetary"]
+FREQUENCY_POLICY = "distinct_customer_wib_date_v1"
 
 
 def aggregate_rfm(transactions, reference_date):
@@ -24,9 +25,9 @@ def aggregate_rfm(transactions, reference_date):
         seen.add(tx.transaction_id)
         if tx.transaction_date > reference_date:
             raise ValueError("Terdapat transaksi setelah reference_date.")
-        row = customers.setdefault(tx.customer_id, {"last": tx.transaction_date, "frequency": 0, "money": Decimal(0)})
+        row = customers.setdefault(tx.customer_id, {"last": tx.transaction_date, "dates": set(), "money": Decimal(0)})
         row["last"] = max(row["last"], tx.transaction_date)
-        row["frequency"] += 1
+        row["dates"].add(tx.transaction_date)
         row["money"] += tx.total_amount
         if row["money"] > MAX_AMOUNT:
             raise ValueError("Total monetary pelanggan melebihi kapasitas database.")
@@ -34,7 +35,7 @@ def aggregate_rfm(transactions, reference_date):
             raise ValueError(f"Jumlah pelanggan melebihi batas {MAX_CUSTOMERS}.")
     return [
         {"customer_id": customer, "last_transaction_date": row["last"],
-         "recency": (reference_date - row["last"]).days, "frequency": row["frequency"],
+         "recency": (reference_date - row["last"]).days, "frequency": len(row["dates"]),
          "monetary": float(row["money"])}
         for customer, row in sorted(customers.items())
     ]
@@ -80,7 +81,7 @@ class RFMService:
             row.update(cluster=cluster, segment_code=segment["code"], segment_name=segment["name"],
                        silhouette_value=samples[i])
         return {
-            "reference_date": reference_date, "total_customers": len(rows), "total_transactions": len(transactions),
+            "reference_date": reference_date, "frequency_policy": FREQUENCY_POLICY, "total_customers": len(rows), "total_transactions": len(transactions),
             "model_version": model_service.metadata["model_version"], "artifact_fingerprint": model_service.fingerprint,
             "preprocessing": "StandardScaler", "k": 4, "metrics": metrics, "results": rows,
         }

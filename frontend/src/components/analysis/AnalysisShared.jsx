@@ -26,7 +26,7 @@ export function RunState({context,owner=false}){
   if(detail.status!=='ready')return <Resource resource={detail}/>;
   if(!run)return <div className={card}>Analisis tidak tersedia.</div>;
   if(run.status==='completed')return null;
-  return <div className={card+' space-y-3'}><div className="flex flex-wrap items-center gap-3"><h2 className="font-serif text-xl font-bold">{run.name}</h2><Status value={run.status}/></div><p className="text-sm text-on-surface-variant">{modeLabel(run)} · {run.startDate} – {run.endDate} · Referensi {run.referenceDate}</p>
+  return <div className={card+' space-y-3'}><div className="flex flex-wrap items-center gap-3"><h2 className="text-xl font-bold">{run.name}</h2><Status value={run.status}/></div><p className="text-sm text-on-surface-variant">{modeLabel(run)} · {run.startDate} – {run.endDate} · Referensi {run.referenceDate}</p>
     {run.status==='failed'?<div role="alert" className="rounded-xl bg-red-50 text-red-800 p-3 text-sm">Analisis tidak berhasil. Hubungi Owner atau periksa riwayat sebelum menjalankan ulang.{owner&&run.errorMessage&&<details className="mt-2"><summary className="cursor-pointer">Detail kesalahan</summary><p className="break-all mt-1">{run.errorMessage}</p></details>}</div>:<p role="status" className="text-sm">Analisis sedang diproses. Status diperbarui secara otomatis.</p>}
     <Button onClick={context.reload} icon="refresh">Muat ulang status</Button></div>;
 }
@@ -45,7 +45,7 @@ export function TechnicalRunMetadata({run}){
       {[['Analysis run ID',run.id],['Model',run.modelVersion],['Preprocessing',run.preprocessing],['K model',formatCount(run.kValue)],['Mulai eksekusi',showDate(run.created_at)],['Selesai',showDate(run.completedAt)]].map(([label,value])=><div key={label}><dt className="text-on-surface-variant">{label}</dt><dd className="font-semibold wrap-break-word">{value??'—'}</dd></div>)}
     </dl>
     <p className="rounded-xl bg-surface-container-low p-3">{run.comparabilityNote||'Gunakan konteks periode analisis ketika menafsirkan hasil.'}</p>
-
+    <dl className="space-y-1"><dt>Input SHA-256</dt><dd className="break-all">{run.inputSha256||'Belum tercatat'}</dd><dt>Artifact SHA-256</dt><dd className="break-all">{run.artifactSha256||'Belum tercatat'}</dd></dl>
   </div>;
 }
 export function Metrics({metrics}){

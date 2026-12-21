@@ -6,7 +6,7 @@ import AnalysisRunPicker from '../AnalysisRunPicker.jsx';
 import {SEGMENTS,modeLabel,formatCount} from '../../utils/analysisLogic.js';
 import {MODES,CHANNELS} from '../../utils/marketingLogic.js';
 export function ModeBadge({mode}){
-  return <span className={'inline-block rounded-full px-2.5 py-1 text-[11px] font-bold '+(mode==='live'?'bg-emerald-100 text-emerald-800':mode==='test'?'bg-amber-100 text-amber-800':'bg-primary-fixed text-primary')}>{MODES[mode]||mode||'—'}</span>;
+  return <span className={'inline-block rounded-full px-2.5 py-1 text-[11px] font-bold '+(mode==='live'?'bg-emerald-100 text-emerald-800':mode==='test'?'bg-amber-100 text-amber-800':'bg-primary-fixed text-primary')}>{mode==='live'?'Aktual':mode==='simulation'||mode==='test'?'Riwayat pengujian':MODES[mode]||mode||'—'}</span>;
 }
 export function SegmentBadge({code,name}){
   const s=SEGMENTS.find(x=>x.code===code);
@@ -34,10 +34,10 @@ export function Readiness({resource,owner=false}){
       <div className="grid sm:grid-cols-2 gap-3">
         {Object.entries(data.channels||{}).map(([ch,v])=><div className="rounded-xl border border-outline-variant/25 p-4 space-y-3" key={ch}>
           <h3 className="text-sm font-bold">{CHANNELS[ch]||ch}</h3>
-          {[['Uji coba',v.testReady],['Pengiriman aktual',v.liveReady]].map(([label,ready])=><div key={label} className="flex flex-wrap justify-between items-center gap-2 text-sm"><span>{label}</span><span className={'inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold '+(ready?'bg-emerald-100 text-emerald-800':'bg-surface-container-high text-on-surface-variant')}>{ready?'Siap':'Belum siap'}</span></div>)}
+          {[['Kesiapan',data.actualDeliveryEnabled&&v.liveReady]].map(([label,ready])=><div key={label} className="flex flex-wrap justify-between items-center gap-2 text-sm"><span>{label}</span><span className={'inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold '+(ready?'bg-emerald-100 text-emerald-800':'bg-surface-container-high text-on-surface-variant')}>{ready?'Siap':'Belum siap'}</span></div>)}
         </div>)}
       </div>
-  
+      {owner&&<details className="text-xs border-t border-outline-variant/20 pt-3"><summary className="cursor-pointer font-semibold text-primary">Detail teknis pengiriman</summary><div className="mt-2 space-y-1">{Object.entries(data.channels||{}).map(([ch,v])=><p key={ch} className="wrap-break-word">{CHANNELS[ch]||ch}: {v.reason||'—'}</p>)}<p className="wrap-break-word">{data.note}</p></div></details>}
     </>}</Resource>
   </section>;
 }

@@ -4,6 +4,7 @@
 // Separate from campaign planning/lifecycle so a future provider adapter does not
 // change the campaign/segmentation contract.
 const {httpError}=require("../utils/account");
+const {developerToolsEnabled}=require("../utils/operationalPolicy");
 const {channels}=require("../utils/campaignPolicy");
 const providers=Object.freeze({
   whatsapp:Object.freeze({testReady:false,liveReady:false,reason:"WhatsApp provider integration deferred"}),
@@ -29,9 +30,9 @@ function assertScheduleReady(campaign){
   // flag-only activation or a false impression that a live promo has been sent.
   throw httpError(503,"Campaign live dapat disiapkan, tetapi belum dapat dijadwalkan atau dimulai sampai pengiriman aktual siap.");
 }
-function automationModes(){
+function automationModes(env=process.env){
   // When live dispatch and all safeguards are implemented, include live here
   // with per-campaign readiness check. Do not touch historical live records now.
-  return ["simulation"];
+  return developerToolsEnabled(env)?["simulation"]:[];
 }
 module.exports={deliveryReadiness,assertScheduleReady,automationModes};

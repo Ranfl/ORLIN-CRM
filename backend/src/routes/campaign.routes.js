@@ -3,6 +3,7 @@ const express = require("express");
 const { authenticate, authorize } = require("../middleware/auth.middleware");
 
 const c = require("../controllers/campaign.controller");
+const {requireDeveloperTools}=require("../utils/operationalPolicy");
 
 const router = express.Router();
 
@@ -42,9 +43,9 @@ router.post(
   c.generateCampaignTargets,
 );
 
-router.post("/:id/simulate", authorize("owner"), c.simulateDelivery);
+router.post("/:id/simulate", authorize("owner"), requireDeveloperTools, c.simulateDelivery);
 
-router.post("/:id/test-delivery", authorize("owner"), c.testDelivery);
+router.post("/:id/test-delivery", authorize("owner"), requireDeveloperTools, c.testDelivery);
 
 // ==========================================
 // CAMPAIGN LIFECYCLE

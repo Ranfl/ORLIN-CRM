@@ -2322,6 +2322,10 @@ paths:
                   format: int64
                   minimum: 1
                   nullable: true
+                expectedTotalAmount:
+                  type: string
+                  pattern: ^\d{1,13}(\.\d{1,2})?$
+                  description: Optional quote guard. Server recalculates total and returns 409 if it differs.
               required:
               - customerId
               - transactionDate
@@ -4492,7 +4496,7 @@ paths:
       summary: Daftar campaign
       description: 'Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif;
         schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Gunakan tanggal campaign masa
-        depan. simulation/test/live dapat disiapkan; hanya simulation dapat menjalani lifecycle saat ini.'
+        depan. Campaign baru default live; pengiriman aktual masih diblokir. Mode pengujian hanya developer opt-in di luar production.'
       operationId: get_campaigns
       responses:
         '200':
@@ -4761,8 +4765,7 @@ paths:
       - campaigns
       summary: Buat campaign
       description: 'Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output
-        capture E2E.  Gunakan tanggal campaign masa depan. simulation/test/live dapat disiapkan; hanya simulation
-        dapat menjalani lifecycle saat ini. Cashback tidak tersedia untuk campaign baru. Persetujuan kasir melalui
+        capture E2E.  Gunakan tanggal campaign masa depan. Campaign baru default live; pengiriman aktual masih diblokir. Mode pengujian hanya developer opt-in di luar production. Cashback tidak tersedia untuk campaign baru. Persetujuan kasir melalui
         endpoint checkout-approval.'
       operationId: post_campaigns
       responses:
@@ -5013,7 +5016,7 @@ paths:
               whatsappMessage: null
               emailSubject: Promo contoh
               emailBody: Contoh pesan promosi.
-              deliveryMode: simulation
+              deliveryMode: live
   /api/campaigns/{id}:
     get:
       tags:
@@ -5021,7 +5024,7 @@ paths:
       summary: Detail campaign
       description: 'Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif;
         schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Gunakan tanggal campaign masa
-        depan. simulation/test/live dapat disiapkan; hanya simulation dapat menjalani lifecycle saat ini.'
+        depan. Campaign baru default live; pengiriman aktual masih diblokir. Mode pengujian hanya developer opt-in di luar production.'
       operationId: get_campaigns_id
       responses:
         '200':
@@ -5243,8 +5246,7 @@ paths:
       - campaigns
       summary: PUT /campaigns/{id}
       description: 'Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output
-        capture E2E.  Gunakan tanggal campaign masa depan. simulation/test/live dapat disiapkan; hanya simulation
-        dapat menjalani lifecycle saat ini. Cashback tidak tersedia untuk campaign baru. Persetujuan kasir melalui
+        capture E2E.  Gunakan tanggal campaign masa depan. Campaign baru default live; pengiriman aktual masih diblokir. Mode pengujian hanya developer opt-in di luar production. Cashback tidak tersedia untuk campaign baru. Persetujuan kasir melalui
         endpoint checkout-approval.'
       operationId: put_campaigns_id
       responses:
@@ -5486,7 +5488,7 @@ paths:
       summary: Daftar delivery log campaign
       description: 'Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif;
         schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Gunakan tanggal campaign masa
-        depan. simulation/test/live dapat disiapkan; hanya simulation dapat menjalani lifecycle saat ini.'
+        depan. Campaign baru default live; pengiriman aktual masih diblokir. Mode pengujian hanya developer opt-in di luar production.'
       operationId: get_campaigns_id_delivery_logs
       responses:
         '200':
@@ -5687,7 +5689,7 @@ paths:
       summary: GET /campaigns/{id}/delivery-readiness
       description: 'Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif;
         schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Gunakan tanggal campaign masa
-        depan. simulation/test/live dapat disiapkan; hanya simulation dapat menjalani lifecycle saat ini.'
+        depan. Campaign baru default live; pengiriman aktual masih diblokir. Mode pengujian hanya developer opt-in di luar production.'
       operationId: get_campaigns_id_delivery_readiness
       responses:
         '200':
@@ -5815,7 +5817,7 @@ paths:
       summary: Summary delivery campaign
       description: 'Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif;
         schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Gunakan tanggal campaign masa
-        depan. simulation/test/live dapat disiapkan; hanya simulation dapat menjalani lifecycle saat ini.'
+        depan. Campaign baru default live; pengiriman aktual masih diblokir. Mode pengujian hanya developer opt-in di luar production.'
       operationId: get_campaigns_id_delivery_summary
       responses:
         '200':
@@ -5989,7 +5991,7 @@ paths:
       summary: GET /campaigns/{id}/target-preview
       description: 'Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif;
         schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Gunakan tanggal campaign masa
-        depan. simulation/test/live dapat disiapkan; hanya simulation dapat menjalani lifecycle saat ini.'
+        depan. Campaign baru default live; pengiriman aktual masih diblokir. Mode pengujian hanya developer opt-in di luar production.'
       operationId: get_campaigns_id_target_preview
       responses:
         '200':
@@ -6130,7 +6132,7 @@ paths:
       summary: GET /campaigns/{id}/targets
       description: 'Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif;
         schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Gunakan tanggal campaign masa
-        depan. simulation/test/live dapat disiapkan; hanya simulation dapat menjalani lifecycle saat ini.'
+        depan. Campaign baru default live; pengiriman aktual masih diblokir. Mode pengujian hanya developer opt-in di luar production.'
       operationId: get_campaigns_id_targets
       responses:
         '200':
@@ -6370,6 +6372,7 @@ paths:
                             type: integer
                           changeThreshold:
                             type: integer
+                            nullable: true
                           note:
                             type: string
                       topService:
@@ -6437,10 +6440,10 @@ paths:
                   comparison:
                     available: false
                     unit: percentage_points
-                    rule: operational_same_artifact_model_earlier_reference_date
+                    rule: disabled
                     atRiskThreshold: 30
-                    changeThreshold: 5
-                    note: Perubahan proporsi, bukan perpindahan pelanggan individual atau bukti dampak promosi.
+                    changeThreshold: null
+                    note: Perbandingan antar hasil analisis tidak digunakan dalam operasional.
                   topService: &id023
                     id: 1
                     serviceCode: SRV-DEMO
@@ -6933,6 +6936,8 @@ paths:
                             type: integer
                           totalOtherFees: *id015
                           totalPromotionDiscount: *id015
+                          transactionsWithPromo:
+                            type: integer
                       analysis:
                         type: object
                         properties:
@@ -7299,6 +7304,7 @@ paths:
                     newCustomersThisWeek: 0
                     totalOtherFees: '0.00'
                     totalPromotionDiscount: '0.00'
+                    transactionsWithPromo: 0
                   analysis:
                     id: 4
                     startDate: '2023-07-01'
@@ -8285,6 +8291,8 @@ paths:
                             type: integer
                           totalOtherFees: *id015
                           totalPromotionDiscount: *id015
+                          transactionsWithPromo:
+                            type: integer
               example:
                 success: true
                 data:
@@ -8306,6 +8314,7 @@ paths:
                     maximumTransaction: 1000000
                     totalOtherFees: '0.00'
                     totalPromotionDiscount: '0.00'
+                    transactionsWithPromo: 0
         '401':
           description: Contoh respons 401
           content:
@@ -8687,6 +8696,8 @@ paths:
                             type: integer
                           totalOtherFees: *id015
                           totalPromotionDiscount: *id015
+                          transactionsWithPromo:
+                            type: integer
                       transactions:
                         type: object
                         properties:
@@ -9882,6 +9893,10 @@ paths:
                   format: int64
                   minimum: 1
                   nullable: true
+                expectedTotalAmount:
+                  type: string
+                  pattern: ^\d{1,13}(\.\d{1,2})?$
+                  description: Optional quote guard. Server recalculates total and returns 409 if it differs.
               required:
               - customerId
               - transactionDate
@@ -10362,8 +10377,7 @@ paths:
       - campaigns
       summary: Batalkan campaign
       description: 'Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output
-        capture E2E.  Gunakan tanggal campaign masa depan. simulation/test/live dapat disiapkan; hanya simulation
-        dapat menjalani lifecycle saat ini.'
+        capture E2E.  Gunakan tanggal campaign masa depan. Campaign baru default live; pengiriman aktual masih diblokir. Mode pengujian hanya developer opt-in di luar production.'
       operationId: patch_campaigns_id_cancel
       responses:
         '200':
@@ -10507,8 +10521,7 @@ paths:
       - campaigns
       summary: Selesaikan campaign
       description: 'Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output
-        capture E2E.  Gunakan tanggal campaign masa depan. simulation/test/live dapat disiapkan; hanya simulation
-        dapat menjalani lifecycle saat ini.'
+        capture E2E.  Gunakan tanggal campaign masa depan. Campaign baru default live; pengiriman aktual masih diblokir. Mode pengujian hanya developer opt-in di luar production.'
       operationId: patch_campaigns_id_complete
       responses:
         '200':
@@ -10652,8 +10665,7 @@ paths:
       - campaigns
       summary: Jadwalkan campaign
       description: 'Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output
-        capture E2E.  Gunakan tanggal campaign masa depan. simulation/test/live dapat disiapkan; hanya simulation
-        dapat menjalani lifecycle saat ini.'
+        capture E2E.  Gunakan tanggal campaign masa depan. Campaign baru default live; pengiriman aktual masih diblokir. Mode pengujian hanya developer opt-in di luar production.'
       operationId: patch_campaigns_id_schedule
       responses:
         '200':
@@ -10811,8 +10823,7 @@ paths:
       - campaigns
       summary: Mulai campaign
       description: 'Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output
-        capture E2E.  Gunakan tanggal campaign masa depan. simulation/test/live dapat disiapkan; hanya simulation
-        dapat menjalani lifecycle saat ini.'
+        capture E2E.  Gunakan tanggal campaign masa depan. Campaign baru default live; pengiriman aktual masih diblokir. Mode pengujian hanya developer opt-in di luar production.'
       operationId: patch_campaigns_id_start
       responses:
         '200':
@@ -12882,8 +12893,7 @@ paths:
       - campaigns
       summary: Generate dan freeze target campaign
       description: 'Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output
-        capture E2E.  Gunakan tanggal campaign masa depan. simulation/test/live dapat disiapkan; hanya simulation
-        dapat menjalani lifecycle saat ini.'
+        capture E2E.  Gunakan tanggal campaign masa depan. Campaign baru default live; pengiriman aktual masih diblokir. Mode pengujian hanya developer opt-in di luar production.'
       operationId: post_campaigns_id_generate_targets
       responses:
         '201':
@@ -13047,8 +13057,7 @@ paths:
       - campaigns
       summary: Simulasikan delivery campaign
       description: 'Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output
-        capture E2E.  Gunakan tanggal campaign masa depan. simulation/test/live dapat disiapkan; hanya simulation
-        dapat menjalani lifecycle saat ini.'
+        capture E2E.  Gunakan tanggal campaign masa depan. Campaign baru default live; pengiriman aktual masih diblokir. Mode pengujian hanya developer opt-in di luar production.'
       operationId: post_campaigns_id_simulate
       responses:
         '201':
@@ -13314,8 +13323,7 @@ paths:
       - campaigns
       summary: Test delivery ke kontak testing
       description: 'Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output
-        capture E2E. Pengiriman aktual tidak aktif. Gunakan tanggal campaign masa depan. simulation/test/live dapat
-        disiapkan; hanya simulation dapat menjalani lifecycle saat ini.'
+        capture E2E. Pengiriman aktual tidak aktif. Gunakan tanggal campaign masa depan. Campaign baru default live; pengiriman aktual masih diblokir. Mode pengujian hanya developer opt-in di luar production.'
       operationId: post_campaigns_id_test_delivery
       responses:
         '403':

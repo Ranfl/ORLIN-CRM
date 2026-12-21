@@ -3,11 +3,8 @@ const sequelize = require("../config/database");
 
 const { QueryTypes } = require("sequelize");
 
-const { Notification, User } = require("../models");
-
 const AT_RISK_THRESHOLD = 30;
 
-const SEGMENT_CHANGE_THRESHOLD = 5;
 
 // GET ANALYSIS RUN
 const getAnalysisRun = async (analysisRunId) => {
@@ -178,75 +175,6 @@ const getTopService = async (startDate, endDate, baseline = false) => {
   };
 };
 
-// PREVIOUS COMPLETED ANALYSIS
-const getPreviousAnalysis = async (currentAnalysis) => {
-  if (
-    currentAnalysis.analysis_mode !== "operational" ||
-    !currentAnalysis.artifact_sha256
-  )
-    return null;
-  const rows = await sequelize.query(
-    `
-      SELECT
-        id,
-        analysis_name,
-        start_date,
-        end_date,
-        reference_date,
-        created_at
-      FROM analysis_runs
-      WHERE
-        status = 'completed'
-        AND id <> :currentId
-        AND analysis_mode = 'operational'
-        AND artifact_sha256 = :artifact
-        AND model_version = :model
-        AND reference_date < :ref
-      ORDER BY
-        reference_date DESC, created_at DESC, id DESC
-      LIMIT 1
-      `,
-    {
-      replacements: {
-        currentId: currentAnalysis.id,
-
-        artifact: currentAnalysis.artifact_sha256,
-        model: currentAnalysis.model_version,
-        ref: currentAnalysis.reference_date,
-      },
-
-      type: QueryTypes.SELECT,
-    },
-  );
-
-  return rows.length > 0 ? rows[0] : null;
-};
-
-// SEGMENT CHANGE
-const calculateSegmentChanges = (current, previous) => {
-  const codes = ["VVIP", "LOYAL", "AT_RISK", "INACTIVE"];
-
-  return codes.map((code) => {
-    const currentSegment = current.find((item) => item.code === code);
-
-    const previousSegment = previous.find((item) => item.code === code);
-
-    const currentPercentage = currentSegment?.percentage || 0;
-
-    const previousPercentage = previousSegment?.percentage || 0;
-
-    return {
-      code,
-
-      currentPercentage,
-
-      previousPercentage,
-
-      change: Number((currentPercentage - previousPercentage).toFixed(2)),
-    };
-  });
-};
-
 // BUILD CRM INSIGHT SNAPSHOT
 const buildCRMInsightSnapshot = async (analysisRunId) => {
   const analysis = await getAnalysisRun(analysisRunId);
@@ -261,21 +189,6 @@ const buildCRMInsightSnapshot = async (analysisRunId) => {
         analysis.start_date === "2023-07-01" &&
         analysis.end_date === "2026-06-30"),
   );
-
-  const previousAnalysis = await getPreviousAnalysis(analysis);
-
-  let segmentChanges = [];
-
-  if (previousAnalysis) {
-    const previousDistribution = await getSegmentDistribution(
-      previousAnalysis.id,
-    );
-
-    segmentChanges = calculateSegmentChanges(
-      segmentDistribution,
-      previousDistribution,
-    );
-  }
 
   // Build Insights
   const insights = [];
@@ -337,36 +250,6 @@ const buildCRMInsightSnapshot = async (analysisRunId) => {
     });
   }
 
-  // Segment change
-  if (segmentChanges.length > 0) {
-    const biggestChange = [...segmentChanges].sort(
-      (a, b) => Math.abs(b.change) - Math.abs(a.change),
-    )[0];
-
-    if (Math.abs(biggestChange.change) >= SEGMENT_CHANGE_THRESHOLD) {
-      const direction = biggestChange.change > 0 ? "meningkat" : "menurun";
-
-      insights.push({
-        type: "crm_segment_change",
-
-        severity:
-          biggestChange.code === "AT_RISK" && biggestChange.change > 0
-            ? "warning"
-            : "info",
-
-        title: "Perubahan Segmen Customer",
-
-        message: `Proporsi ${biggestChange.code} ${direction} ${Math.abs(biggestChange.change)} percentage point dibanding analisis sebelumnya.`,
-
-        data: {
-          segmentChange: biggestChange,
-
-          threshold: SEGMENT_CHANGE_THRESHOLD,
-        },
-      });
-    }
-  }
-
   return {
     analysis: {
       id: analysis.id,
@@ -383,27 +266,16 @@ const buildCRMInsightSnapshot = async (analysisRunId) => {
       analysisMode: analysis.analysis_mode,
     },
 
-    previousAnalysis: previousAnalysis
-      ? {
-          id: previousAnalysis.id,
-
-          name: previousAnalysis.analysis_name,
-          referenceDate: previousAnalysis.reference_date,
-          startDate: previousAnalysis.start_date,
-          endDate: previousAnalysis.end_date,
-        }
-      : null,
-
+    previousAnalysis: null,
     segmentDistribution,
-
-    segmentChanges,
+    segmentChanges: [],
     comparison: {
-      available: Boolean(previousAnalysis),
+      available: false,
       unit: "percentage_points",
-      rule: "operational_same_artifact_model_earlier_reference_date",
+      rule: "disabled",
       atRiskThreshold: AT_RISK_THRESHOLD,
-      changeThreshold: SEGMENT_CHANGE_THRESHOLD,
-      note: "Perubahan proporsi, bukan perpindahan pelanggan individual atau bukti dampak promosi.",
+      changeThreshold: null,
+      note: "Perbandingan antar hasil analisis tidak digunakan dalam operasional.",
     },
 
     topService,

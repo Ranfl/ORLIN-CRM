@@ -46,6 +46,7 @@ class ModelMetrics(BaseModel):
 
 class RFMAnalysisResponse(BaseModel):
     reference_date: date
+    frequency_policy: str
     total_customers: int
     total_transactions: int
     model_version: str

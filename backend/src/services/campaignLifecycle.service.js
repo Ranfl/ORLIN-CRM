@@ -7,6 +7,7 @@ const {
   automationModes,
 } = require("./campaignReadiness.service");
 const { httpError } = require("../utils/account");
+const {assertOperationalMode}=require("../utils/operationalPolicy");
 const { createNotificationForAllUsers } = require("./notification.service");
 const RULES = {
   schedule: ["draft", "scheduled"],
@@ -63,6 +64,7 @@ async function transition(
       ? dueAction(c, clock, automationModes())
       : requestedAction;
     if (!action) return { campaignId: c.id, status: c.status, unchanged: true };
+    if(action!=="cancel")assertOperationalMode(c.deliveryMode);
     const previousStatus = c.status;
     if (!checkTransition(c, action, clock))
       return {

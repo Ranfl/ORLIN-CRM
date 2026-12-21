@@ -9,7 +9,7 @@ const yes=v=>v===true||v===1;
 export const campaignChannels=c=>Object.keys(CHANNELS).filter(ch=>yes(c?.[ch+'Enabled']));
 export const promotionText=c=>[TYPES[c.promotionType]||c.promotionType,c.promotionType==='bundling'&&c.checkoutOffer?.bundlePrice!=null?money(c.checkoutOffer.bundlePrice):c.promotionValue!=null?(c.promotionUnit==='percent'?String(c.promotionValue).replace(/\.00$/,'')+'%':money(c.promotionValue)):null].filter(Boolean).join(' · ');
 export function initialCampaign(c=null,intent={},now=Date.now()){
-  return {campaignName:c?.campaignName??'',analysisRunId:String(c?.analysisRunId??intent.analysisRunId??''),segmentCode:c?.segment?.code??intent.segmentCode??'',promotionStrategyId:String(c?.promotionStrategyId??intent.strategyId??''),promotionType:c?.promotionType??'discount',promotionValue:String(c?.promotionValue??''),promotionUnit:c?.promotionUnit??'percent',offerDescription:c?.offerDescription??'',startDatetime:c?wibLocal(c.startDatetime).slice(0,19):wibLocal(now+3600000).slice(0,16),endDatetime:c?wibLocal(c.endDatetime).slice(0,19):wibLocal(now+8*86400000).slice(0,16),whatsappEnabled:c?yes(c.whatsappEnabled):true,emailEnabled:c?yes(c.emailEnabled):false,whatsappMessage:c?.whatsappMessage??'',emailSubject:c?.emailSubject??'',emailBody:c?.emailBody??'',deliveryMode:c?.deliveryMode??'simulation'};
+  return {campaignName:c?.campaignName??'',analysisRunId:String(c?.analysisRunId??intent.analysisRunId??''),segmentCode:c?.segment?.code??intent.segmentCode??'',promotionStrategyId:String(c?.promotionStrategyId??intent.strategyId??''),promotionType:c?.promotionType??'discount',promotionValue:String(c?.promotionValue??''),promotionUnit:c?.promotionUnit??'percent',offerDescription:c?.offerDescription??'',startDatetime:c?wibLocal(c.startDatetime).slice(0,19):wibLocal(now+3600000).slice(0,16),endDatetime:c?wibLocal(c.endDatetime).slice(0,19):wibLocal(now+8*86400000).slice(0,16),whatsappEnabled:c?yes(c.whatsappEnabled):true,emailEnabled:c?yes(c.emailEnabled):false,whatsappMessage:c?.whatsappMessage??'',emailSubject:c?.emailSubject??'',emailBody:c?.emailBody??'',deliveryMode:'live'};
 }
 export function campaignDatetime(value){
   const m=/^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/.exec(value||'');
@@ -80,4 +80,12 @@ export function campaignActionGroups(mode, allowed) {
     mode==='test'?['freeze','test','cancel']:
     mode==='live'?['freeze','schedule','start','complete','cancel']:[];
   return {ready:keys.filter(key=>allowed?.[key]===true),blocked:keys.filter(key=>allowed?.[key]!==true)};
+}
+
+// The client never launches developer workflows. Legacy records remain readable,
+// with cancellation available to close old drafts without rewriting their history.
+export function operationalActionPolicy(detail,preview,readiness,summary,owner,now=Date.now()){
+  const allowed=actionPolicy(detail,preview,readiness,summary,owner,now);
+  if(detail?.campaign?.deliveryMode==='live')return {...allowed,simulate:false,test:false};
+  return Object.fromEntries(Object.keys(allowed).map(key=>[key,key==='cancel'&&allowed.cancel]));
 }

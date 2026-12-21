@@ -21,9 +21,12 @@ class FakeService:
     fingerprint = "fake"
 
 class RfmTests(unittest.TestCase):
-    def test_same_date_distinct_visits_and_decimal(self):
+    def test_same_date_single_visit_and_decimal(self):
         result=aggregate_rfm([tx(1,1,"2026-06-29","0.10"),tx(2,1,"2026-06-29","0.20")],REF)[0]
-        self.assertEqual((result["recency"],result["frequency"],result["monetary"]),(1,2,0.3))
+        self.assertEqual((result["recency"],result["frequency"],result["monetary"]),(1,1,0.3))
+    def test_independent_customers_and_distinct_dates(self):
+        rows=aggregate_rfm([tx(1,1,"2026-06-29","1.00"),tx(2,1,"2026-06-29","2.00"),tx(3,1,"2026-06-30","3.00"),tx(4,2,"2026-06-30","4.00")],REF)
+        self.assertEqual([(r["customer_id"],r["frequency"],r["monetary"]) for r in rows],[(1,2,6.0),(2,1,4.0)])
     def test_duplicate_and_future_rejected(self):
         row=tx(1,1,"2026-06-29","2.00")
         for rows in [[row,row],[tx(1,1,"2026-07-01","1.00")]]:
@@ -34,7 +37,7 @@ class RfmTests(unittest.TestCase):
         self.assertTrue(all(val is None for val in result["metrics"].values()))
         self.assertIsNone(result["results"][0]["silhouette_value"])
     def test_evaluable_metrics(self):
-        rows=[tx(1,1,"2026-06-29","1.00"),tx(2,2,"2026-06-30","2.00"),tx(3,3,"2026-06-30","4.00"),tx(4,3,"2026-06-30","2.00")]
+        rows=[tx(1,1,"2026-06-29","1.00"),tx(2,2,"2026-06-30","2.00"),tx(3,3,"2026-06-30","4.00"),tx(4,3,"2026-06-29","2.00")]
         result=RFMService(FakeService()).analyze(rows,REF)
         self.assertEqual(result["total_customers"],3)
         self.assertIsNotNone(result["metrics"]["silhouette_score"])

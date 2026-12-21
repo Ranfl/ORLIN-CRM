@@ -1,6 +1,7 @@
 const sequelize = require("../config/database");
 const { CampaignTarget, CampaignDeliveryLog, Customer } = require("../models");
 const { httpError } = require("../utils/account");
+const {assertOperationalMode}=require("../utils/operationalPolicy");
 const { getCampaign } = require("./campaign.service");
 const {
   validatedContact,
@@ -66,6 +67,7 @@ function simulationResponse(c, logs, alreadySimulated, totalTargets) {
 async function simulateCampaignDelivery(id) {
   return sequelize.transaction(async (transaction) => {
     const c = await getCampaign(id, transaction, true);
+    assertOperationalMode(c.deliveryMode);
     assertSimulation(c);
     const existing = await CampaignDeliveryLog.findAll({
       where: { campaignId: id },

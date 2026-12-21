@@ -22,7 +22,7 @@ export const showDate = value => !value ? '—' : /^\d{4}-\d{2}-\d{2}$/.test(val
 export const monthStart = (date = todayWib()) => date.slice(0, 7) + '-01';
 export const editableTransaction = tx => tx?.source === 'manual' && tx?.status === 'completed';
 export const active = row => row?.isActive === true || row?.isActive === 1;
-export function transactionPayload(form, original = null) {
+export function transactionPayload(form, original = null, estimate = null) {
   const id = String(form.customerId || '');
   if (!/^[1-9]\d*$/.test(id)) throw new Error('Pilih pelanggan.');
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2})?$/.test(form.transactionDate || '')) throw new Error('Isi tanggal dan waktu kunjungan.');
@@ -44,6 +44,7 @@ export function transactionPayload(form, original = null) {
   return { customerId: id, transactionDate: date + '+07:00', items,
     ...(fee!==undefined?{otherFee:fee}:{}),
     ...(promo!==undefined?{promoCampaignId:promo||null}:{}),
+    ...(estimate ? { expectedTotalAmount: String(estimate.totalAmount) } : {}),
     ...(original ? { revision: Number(original.revision) } : {}) };
 }
 function cents(price) {
@@ -103,6 +104,7 @@ export function estimateCheckout(items,services,original,feeInput,policy){
   const subtotal=cents(subtotalText),fee=cents(feeInput||'0');
   if(subtotal===null||fee===null)throw new Error('Biaya lainnya atau subtotal tidak valid.');
   let discount=0n;
+  if(policy&&!["discount","voucher","bundling","other"].includes(policy.type))throw new Error("Jenis promo tidak valid.");
   if(policy?.type==='bundling'){
     const prices=new Map(services.map(s=>[String(s.id),s.price]));
     for(const i of original?.items||[])prices.set(String(i.serviceId),i.unitPrice);
@@ -113,14 +115,15 @@ export function estimateCheckout(items,services,original,feeInput,policy){
       const price=cents(prices.get(String(i.serviceId)));if(price===null)throw new Error('Harga paket belum tersedia.');
       packageSubtotal+=price*BigInt(i.quantity);
     }
+    if(!policy.bundleItems?.length)throw new Error("Aturan paket belum tersedia.");
     const packagePrice=cents(policy.bundlePrice);
     if(packagePrice===null||packagePrice>packageSubtotal)throw new Error('Harga paket melebihi subtotal paket.');
     discount=packageSubtotal-packagePrice;
   }else if(policy?.value!=null){
     const value=cents(policy.value);
-    if(value===null)throw new Error('Nilai promo tidak valid.');
+    if(value===null||value<=0n||!['percent','amount'].includes(policy.unit)||(policy.unit==='percent'&&value>10000n))throw new Error('Nilai promo tidak valid.');
     discount=policy.unit==='percent'?(subtotal*value+5000n)/10000n:value;
-  }
+  }else if(policy&&policy.type!=='other')throw new Error('Nilai promo belum tersedia.');
   if(discount>subtotal)discount=subtotal;
   const dec=x=>String(x/100n)+'.'+String(x%100n).padStart(2,'0');
   const total=subtotal+fee-discount;

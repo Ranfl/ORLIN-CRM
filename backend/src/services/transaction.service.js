@@ -72,12 +72,21 @@ function snapshot(row, items) {
   };
 }
 
+// Optional quote guard: older clients remain compatible, new UI confirms the
+// exact final amount before a write. Client totals never calculate the price.
+function assertExpectedTotal(body,financial) {
+  if (Object.hasOwn(body,"expectedTotalAmount") &&
+      cents(body.expectedTotalAmount)!==cents(financial.totalAmount))
+    throw httpError(409,"Total pembayaran berubah. Muat ulang harga dan promo, periksa kembali total sebelum menyimpan.");
+}
+
 async function createTransaction(body, actorId) {
   return retryCode(() => sequelize.transaction(checkout.options,async (transaction) => {
     const campaigns=await checkout.lockCampaigns([body.promoCampaignId],transaction);
     const services = await loadMaster(body, transaction);
     const { details } = buildDetails(body.items, services);
     const financial=await checkout.resolveForWrite({body,details,campaigns,transaction});
+    assertExpectedTotal(body,financial);
     const row = await Transaction.create({
       transactionCode: transactionCode(), customerId: body.customerId,
       transactionDate: body.transactionDate, ...financial, source: "manual",
@@ -98,6 +107,7 @@ async function updateTransaction(id, body, actorId) {
     const services = await loadMaster(body, transaction, row.customerId);
     const { details } = buildDetails(body.items, services, oldItems);
     const financial=await checkout.resolveForWrite({body,row,details,campaigns,transaction});
+    assertExpectedTotal(body,financial);
     await row.update({
       customerId: body.customerId, transactionDate: body.transactionDate, ...financial,
       revision: Number(row.revision) + 1,
@@ -142,4 +152,4 @@ async function cancelTransaction(id, body, actorId) {
 }
 
 module.exports = { includes, readTransaction, assertEditable, buildDetails, snapshot,
-  createTransaction, updateTransaction, cancelTransaction };
+  createTransaction, updateTransaction, cancelTransaction, assertExpectedTotal };

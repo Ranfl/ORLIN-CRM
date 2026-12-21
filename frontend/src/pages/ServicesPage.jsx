@@ -235,7 +235,7 @@ export default function ServicesPage({
                 performance.status === "ready"
                   ? top[0]?.serviceName || "Belum ada"
                   : "—",
-              hint: performance.status==="error" ? "Performa gagal dimuat" : top[0] ? numberText(top[0].totalQuantity)+" unit · "+periodLabel : periodLabel,
+              hint: performance.status==="error" ? "Performa gagal dimuat" : top[0] ? numberText(top[0].totalQuantity)+" Transaksi · "+periodLabel : periodLabel,
             },
           ]}
         />
@@ -453,7 +453,7 @@ export default function ServicesPage({
                   />
                 ) : modal.mode === "detail" ? (
                   <div className="space-y-3">
-                    <h3 className="font-serif text-2xl font-bold">
+                    <h3 className="text-2xl font-bold">
                       {detail.data.service.serviceName}
                     </h3>
                     <p>{detail.data.service.serviceCode}</p>

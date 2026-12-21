@@ -89,3 +89,26 @@ test("bundle supports one service with multiple units, not one ordinary service"
   assert.equal(P.approvalBody(cfg,{promotionType:"bundling"}).bundlePrice,"80000.00");
   assert.throws(()=>P.approvalBody({...cfg,bundleItems:[{serviceId:1,quantity:1}]},{promotionType:"bundling"}),{status:400});
 });
+
+test("optional expected total only rejects a changed quote; no client override",()=>{
+ const raw={customerId:1,transactionDate:"2023-01-02",items:[{serviceId:1}],expectedTotalAmount:"150000"};
+ const body=V.transactionBody(raw);
+ assert.equal(body.expectedTotalAmount,"150000.00");
+ assert.doesNotThrow(()=>tx.assertExpectedTotal(body,{totalAmount:"150000.00"}));
+ assert.throws(()=>tx.assertExpectedTotal(body,{totalAmount:"151000.00"}),{status:409});
+ assert.doesNotThrow(()=>tx.assertExpectedTotal({}, {totalAmount:"151000.00"}));
+ assert.throws(()=>V.transactionBody({...raw,expectedTotalAmount:"-1"}),{status:400});
+});
+
+test("changed master price rejects checkout before any header or detail is stored",async t=>{
+ const {Service,TransactionDetail}=require("../src/models");
+ const fake={LOCK:{UPDATE:"UPDATE"}};
+ t.mock.method(sequelize,"transaction",async(_opts,fn)=>fn(fake));
+ t.mock.method(Customer,"findByPk",async()=>({id:5,isActive:true}));
+ t.mock.method(Service,"findAll",async()=>[{id:1,isActive:true,price:"120000.00"}]);
+ const create=t.mock.method(Transaction,"create",async()=>{throw Error("unexpected write");});
+ const details=t.mock.method(TransactionDetail,"bulkCreate",async()=>{throw Error("unexpected write");});
+ await assert.rejects(tx.createTransaction({customerId:5,transactionDate:now,items:[{serviceId:1,quantity:1}],expectedTotalAmount:"100000.00"},1),{status:409});
+ assert.equal(create.mock.callCount(),0);
+ assert.equal(details.mock.callCount(),0);
+});

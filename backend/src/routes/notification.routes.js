@@ -11,6 +11,7 @@ const {
 const { authenticate, authorize } = require("../middleware/auth.middleware");
 
 const router = express.Router();
+const {requireDeveloperTools}=require("../utils/operationalPolicy");
 
 router.use(authenticate);
 
@@ -27,6 +28,7 @@ router.patch("/:id/read", markAsRead);
 router.post(
   "/generate-weekly-customers",
   authorize("owner"),
+  requireDeveloperTools,
   generateWeeklyNewCustomers,
 );
 

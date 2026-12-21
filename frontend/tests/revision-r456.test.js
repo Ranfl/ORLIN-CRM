@@ -62,9 +62,9 @@ test('AI session management and technical context retained',()=>{
  assert.match(page,/<details\b[^>]*>\s*<summary\b[^>]*>\s*Data\s+acuan\s+jawaban\s+terakhir\s*<\/summary>/);
  assert.match(page,/context\.usage\?\.totalTokens/);
 });
-test('notifications keep weekly generation, read actions and linked references',()=>{
+test('notifications use automatic weekly generation and keep read actions and linked references',()=>{
  const page=source('pages/NotifikasiPage.jsx');
- for(const call of ['list','unread','read','readAll','weekly'])assert.match(page,new RegExp('api\\.'+call+'\\('));
+ for(const call of ['list','unread','read','readAll'])assert.match(page,new RegExp('api\\.'+call+'\\('));
  assert.match(page,/onOpenReference\(\s*ref\s*,?\s*\)/);
- assert.match(page,/weekPeriod\(\s*weekStart\s*,?\s*\)/);
+ assert.doesNotMatch(page,/api\.weekly\(|weekPeriod\(/);
 });

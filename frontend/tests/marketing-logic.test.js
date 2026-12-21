@@ -1,12 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {campaignPayload,initialCampaign,actionPolicy,campaignDatetime,dateFilterError,maskRecipient} from '../src/utils/marketingLogic.js';
+import {campaignPayload,initialCampaign,actionPolicy,operationalActionPolicy,campaignDatetime,dateFilterError,maskRecipient} from '../src/utils/marketingLogic.js';
 const now=Date.parse('2026-12-19T09:00:00+07:00');
 const opt={now,run:{id:4,status:'completed'},strategies:[{id:3,isActive:true,segment:{code:'AT_RISK'}}]};
 const f={...initialCampaign(null,{analysisRunId:4,segmentCode:'AT_RISK',strategyId:3},now),campaignName:'Comeback',promotionValue:'15.25',whatsappMessage:'Halo',startDatetime:'2026-12-19T10:00',endDatetime:'2026-12-26T23:59'};
 const payload=patch=>campaignPayload({...f,...patch},opt);
 test('explicit WIB datetime, exact promotion and selected references',()=>{
-  const p=payload({});assert.deepEqual(p,{campaignName:'Comeback',analysisRunId:'4',segmentCode:'AT_RISK',promotionStrategyId:'3',promotionType:'discount',promotionValue:'15.25',promotionUnit:'percent',offerDescription:null,startDatetime:'2026-12-19T10:00:00+07:00',endDatetime:'2026-12-26T23:59:00+07:00',whatsappEnabled:true,emailEnabled:false,whatsappMessage:'Halo',emailSubject:null,emailBody:null,deliveryMode:'simulation'});
+  const p=payload({});assert.deepEqual(p,{campaignName:'Comeback',analysisRunId:'4',segmentCode:'AT_RISK',promotionStrategyId:'3',promotionType:'discount',promotionValue:'15.25',promotionUnit:'percent',offerDescription:null,startDatetime:'2026-12-19T10:00:00+07:00',endDatetime:'2026-12-26T23:59:00+07:00',whatsappEnabled:true,emailEnabled:false,whatsappMessage:'Halo',emailSubject:null,emailBody:null,deliveryMode:'live'});
 });
 test('reject incomplete or mismatched analysis and promotion strategy',()=>{
   assert.throws(()=>payload({analysisRunId:'5'}),/hasil analisis/);
@@ -89,4 +89,14 @@ test('lifecycle respects start and end boundaries',()=>{
 });
 test('recipient display does not reveal full address or phone',()=>{
   assert.equal(maskRecipient('628123456789'),'•••• 6789');assert.equal(maskRecipient('name@example.com'),'n***@example.com');assert.equal(maskRecipient('N/A'),'—');
+});
+
+test('client operations exclude test execution and preserve archive cancellation',()=>{
+ for(const mode of ['simulation','test']){
+  const p=operationalActionPolicy(detail(mode,'draft',true),preview,ready(mode,true),summary(5),true,now);
+  assert.equal(p.cancel,true);
+  assert.ok(Object.entries(p).filter(([key])=>key!=='cancel').every(([,v])=>v===false));
+ }
+ const live=operationalActionPolicy(detail('live','draft',true),preview,ready('live'),summary(0),true,now);
+ assert.equal(live.schedule,false);assert.equal(live.simulate,false);assert.equal(live.test,false);
 });

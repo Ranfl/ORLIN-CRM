@@ -37,3 +37,11 @@ test("customer WhatsApp display uses international format without changing stora
   assert.equal(whatsappDisplay("+6281212345678"),"+6281212345678");
   assert.equal(whatsappDisplay(null),"");
 });
+
+test("displayed checkout estimate is guarded without client-authoritative total",()=>{
+ const estimate=estimateCheckout(items,services,null,"20000",{type:"discount",unit:"percent",value:"10"});
+ const data=transactionPayload({customerId:1,transactionDate:"2023-01-01T12:00",items,otherFee:"20000",promoCampaignId:"12"},null,estimate);
+ assert.equal(data.expectedTotalAmount,"155000.00");
+ assert.equal(data.totalAmount,undefined);
+ for(const p of [{type:"cashback",value:"10",unit:"amount"},{type:"discount",value:"101",unit:"percent"},{type:"voucher",value:"10",unit:"invalid"},{type:"discount"},{type:"bundling",bundlePrice:"0"}])assert.throws(()=>estimateCheckout(items,services,null,"0",p));
+});

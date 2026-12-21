@@ -75,6 +75,7 @@ const getMainKPI = async ({ weekStart, referenceDate }) => {
         ) AS totalRevenue,
         COALESCE(SUM(other_fee),0) AS totalOtherFees,
         COALESCE(SUM(promotion_discount),0) AS totalPromotionDiscount,
+        COUNT(CASE WHEN promo_campaign_id IS NOT NULL THEN 1 END) AS transactionsWithPromo,
 
         COALESCE(
           AVG(total_amount),
@@ -136,6 +137,7 @@ const getMainKPI = async ({ weekStart, referenceDate }) => {
     totalRevenueExact: String(transactionRows[0]?.totalRevenue ?? "0.00"),
     totalOtherFees: String(transactionRows[0]?.totalOtherFees ?? "0.00"),
     totalPromotionDiscount: String(transactionRows[0]?.totalPromotionDiscount ?? "0.00"),
+    transactionsWithPromo: Number(transactionRows[0]?.transactionsWithPromo ?? 0),
 
     averageTransactionValue: Number(
       Number(transactionRows[0]?.averageTransactionValue || 0).toFixed(2),
@@ -475,7 +477,7 @@ const getRecentCampaigns = async (activeOnly = false) => {
           (SELECT 1 FROM campaign_delivery_logs l WHERE l.campaign_id=c.id AND l.customer_id=ct.customer_id AND l.status='sent')) AS sentLogTargets,
       (SELECT COUNT(*) FROM transactions t WHERE t.promo_campaign_id=c.id AND t.status='completed') AS redeemedTransactions
       FROM campaigns c LEFT JOIN segments s ON c.segment_id=s.id
-      ${activeOnly ? "WHERE c.status='active'" : ""}
+      WHERE c.delivery_mode='live' ${activeOnly ? "AND c.status='active'" : ""}
       ORDER BY c.created_at DESC,c.id DESC LIMIT ${activeOnly ? 2 : 5}`,
     { type: QueryTypes.SELECT }
   );
@@ -577,7 +579,7 @@ const getUnreadNotificationCount = async (userId) => {
 
 async function getCampaignCounts() {
   const rows = await sequelize.query(
-    "SELECT status, COUNT(*) AS total FROM campaigns GROUP BY status",
+    "SELECT status, COUNT(*) AS total FROM campaigns WHERE delivery_mode='live' GROUP BY status",
     { type: QueryTypes.SELECT },
   );
   const counts = {

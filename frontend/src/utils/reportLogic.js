@@ -23,6 +23,7 @@ export function reportSections(tab,data,sorts={}){
     {label:'Pendapatan bersih transaksi (Rp)',value:o.totalRevenueExact??o.totalRevenue,format:'money'},
     {label:'Biaya lainnya (Rp)',value:o.totalOtherFees??0,format:'money'},
     {label:'Potongan promo (Rp)',value:o.totalPromotionDiscount??0,format:'money'},
+    {label:'Transaksi dengan promo',value:o.transactionsWithPromo,format:'number'},
     {label:'Rata-rata transaksi (Rp)',value:o.averageTransactionValue,format:'money'},
     {label:'Minimum transaksi (Rp)',value:o.minimumTransaction,format:'money'},
     {label:'Maksimum transaksi (Rp)',value:o.maximumTransaction,format:'money'}
@@ -49,7 +50,7 @@ export function reportSections(tab,data,sorts={}){
   const rows=(data.campaigns||[]).map(r=>({...r,status:CAMPAIGN_STATES[r.status]||r.status,deliveryMode:MODES[r.deliveryMode]||r.deliveryMode,promotionType:TYPES[r.promotionType]||r.promotionType,promotionUnit:({percent:'Persen',amount:'Rupiah'})[r.promotionUnit]||r.promotionUnit})),scope=periodLabel(cp);
   result.push(section('Daftar campaign',scope,[col('Kode','campaignCode'),col('Nama','campaignName'),col('Status','status'),col('Mode','deliveryMode'),col('Segmen','segmentCode'),col('Strategi','strategyName'),col('Tipe promo','promotionType'),col('Nilai','promotionValue','number'),col('Unit','promotionUnit'),col('Mulai WIB','startDatetime','date'),col('Selesai WIB','endDatetime','date')],rows));
   result.push(section('Penggunaan promo transaksi',scope+' · Transaksi selesai yang memakai promo dalam campaign ini (seluruh riwayat)',[col('Kode','campaignCode'),col('Nama','campaignName'),col('Transaksi promo','redeemedTransactions','number'),col('Pelanggan berbeda','redeemedCustomers','number'),col('Potongan (Rp)','redeemedDiscount','money')],rows));
-  result.push(section('Riwayat pengiriman campaign',scope,[col('Kode','campaignCode'),col('Mode','deliveryMode'),col('Target dikunci','totalTargets','number'),col('Pelanggan disimulasikan','uniqueSimulatedTargets','number'),col('Percobaan simulasi','simulated','number'),col('Status terkirim','sent','number'),col('Gagal','failed','number'),col('Menunggu','pending','number'),col('Pengiriman terverifikasi','actualDeliveryVerified','boolean')],rows));
+  result.push(section('Riwayat pengiriman campaign',scope,[col('Kode','campaignCode'),col('Mode','deliveryMode'),col('Target dikunci','totalTargets','number'),...((data.campaigns||[]).some(r=>r.deliveryMode!=='live')?[col('Target pengujian lama','uniqueSimulatedTargets','number'),col('Percobaan pengujian lama','simulated','number')]:[]),col('Status terkirim','sent','number'),col('Gagal','failed','number'),col('Menunggu','pending','number'),col('Pengiriman terverifikasi','actualDeliveryVerified','boolean')],rows));
  }
  return result.map(s=>sortReportSection(s,sorts[s.title]));
 }

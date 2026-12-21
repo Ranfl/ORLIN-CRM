@@ -2,13 +2,13 @@ import React,{useEffect,useState} from 'react';
 import {notificationApi as api} from '../api/intelligence.js';
 import {useResource} from '../hooks/useResource.js';
 import {Header,Button,SummaryStrip,Tabs,Resource,Field,Pagination,Dialog,ErrorNote,useTask,card,input} from '../components/CoreUI.jsx';
-import {NOTIFICATION_TYPES,notificationTarget,lastCompletedMonday,weekPeriod} from '../utils/intelligenceLogic.js';
+import {NOTIFICATION_TYPES,notificationTarget} from '../utils/intelligenceLogic.js';
 import {showDate,numberText} from '../utils/coreLogic.js';
 const readFlag=n=>n.isRead===true||n.isRead===1;
 const notificationIcon=n=>n.referenceType==='campaign'?'campaign':n.referenceType==='analysis'?'analytics':n.notificationType==='weekly_new_customer'?'group_add':'notifications';
 export default function NotifikasiPage({user,onShowToast,onNotificationsChanged,onOpenReference}){
- const [status,setStatus]=useState('all'),[type,setType]=useState(''),[page,setPage]=useState(1),[version,setVersion]=useState(0),[dialog,setDialog]=useState(null),[weekStart,setWeekStart]=useState(lastCompletedMonday),[weekly,setWeekly]=useState(null);
- const task=useTask(),owner=user.role==='owner';
+ const [status,setStatus]=useState('all'),[type,setType]=useState(''),[page,setPage]=useState(1),[version,setVersion]=useState(0),[dialog,setDialog]=useState(null);
+ const task=useTask();
  const list=useResource(['notification-list',status,type,page,version],s=>api.list({status,type,page,limit:20},s));
  const unread=useResource(['notification-unread',version],s=>api.unread(s));
  const rows=list.data?.notifications||[];
@@ -20,15 +20,9 @@ export default function NotifikasiPage({user,onShowToast,onNotificationsChanged,
    const result=await api.readAll(signal);
    if(signal.aborted)return;
    onShowToast(numberText(result?.updated)+' notifikasi ditandai sudah dibaca.','check_circle');
-  }else if(dialog==='weekly'&&owner){
-   const period=weekPeriod(weekStart);
-   const result=await api.weekly(period.weekStart,signal);
-   if(signal.aborted)return;
-   setWeekly(result);onShowToast('Ringkasan minggu diproses.','check_circle');
   }else return;
   setDialog(null);setPage(1);refresh();
  });}
- let proposed=null;try{proposed=weekPeriod(weekStart);}catch{}
  return <div className="space-y-5">
   <Header title="Notifikasi"><Button icon="refresh" onClick={refresh} disabled={task.busy}>Muat ulang</Button><Button icon="done_all" primary disabled={task.busy||unread.status!=='ready'||!unread.data?.unreadCount} onClick={()=>{task.clear();setDialog('all');}}>Tandai semua dibaca</Button></Header>
   <SummaryStrip items={[
@@ -42,6 +36,6 @@ export default function NotifikasiPage({user,onShowToast,onNotificationsChanged,
    <Resource resource={list} empty={!rows.length} message="Tidak ada notifikasi sesuai filter."><div className="divide-y divide-outline-variant/20">{rows.map(n=>{const read=readFlag(n),ref=notificationTarget(n);return <article key={n.id} className={'px-2 py-4 sm:px-3 flex gap-3 '+(read?'':'bg-primary-fixed/20 rounded-lg')}><div className="rounded-xl bg-surface-container-low w-10 h-10 flex items-center justify-center shrink-0"><span className="material-symbols-outlined text-primary">{notificationIcon(n)}</span></div><div className="flex-1 min-w-0 space-y-1.5"><div className="flex flex-wrap gap-2 items-center justify-between"><h3 className="font-bold text-sm wrap-break-word">{n.title}</h3><span className="text-[11px] text-on-surface-variant">{showDate(n.createdAt)}</span></div><p className="text-xs text-primary font-semibold">{NOTIFICATION_TYPES[n.notificationType]||n.notificationType} {!read&&'· Belum dibaca'}</p><p className="text-sm whitespace-pre-wrap wrap-break-word">{n.message}</p>{read&&n.readAt&&<p className="text-xs text-on-surface-variant">Dibaca {showDate(n.readAt)}</p>}<div className="flex flex-wrap gap-2">{!read&&<Button icon="done" disabled={task.busy} onClick={()=>mark(n.id)}>Tandai dibaca</Button>}{ref&&<Button icon="open_in_new" disabled={task.busy} onClick={()=>onOpenReference(ref)}>Lihat {ref.kind==='analysis'?'CRM Insight':'campaign'}</Button>}</div></div></article>;})}</div></Resource>
    <Pagination p={list.data?.pagination} page={page} onChange={setPage}/>
   </section>
-  {dialog&&<Dialog title={dialog==='all'?'Tandai semua notifikasi dibaca':'Buat ringkasan pelanggan baru mingguan'} onClose={()=>setDialog(null)} busy={task.busy}><div className="space-y-4">{dialog==='all'?<p className="text-sm">Tandai semua notifikasi akun Anda sebagai dibaca, termasuk yang tidak tampil pada filter saat ini?</p>:<><Field label="Senin (WIB)"><input type="date" value={weekStart} max={lastCompletedMonday()} onChange={e=>setWeekStart(e.target.value)} className={input} disabled={task.busy}/></Field></>}<ErrorNote error={task.error}/><div className="flex justify-end gap-2"><Button disabled={task.busy} onClick={()=>setDialog(null)}>Batal</Button><Button primary disabled={task.busy||dialog==='weekly'&&!proposed} onClick={confirm}>{task.busy?'Memproses…':'Konfirmasi'}</Button></div></div></Dialog>}
+  {dialog==='all'&&<Dialog title="Tandai semua notifikasi dibaca" onClose={()=>setDialog(null)} busy={task.busy}><div className="space-y-4"><p className="text-sm">Tandai semua notifikasi akun Anda sebagai dibaca, termasuk yang tidak tampil pada filter saat ini?</p><ErrorNote error={task.error}/><div className="flex justify-end gap-2"><Button disabled={task.busy} onClick={()=>setDialog(null)}>Batal</Button><Button primary disabled={task.busy} onClick={confirm}>{task.busy?'Memproses…':'Konfirmasi'}</Button></div></div></Dialog>}
  </div>;
 }

@@ -57,7 +57,7 @@ function serviceBody(body) {
 }
 function transactionBody(body, isUpdate = false) {
   const fields = ["customerId", "transactionDate", "items"];
-  const optional=["otherFee","promoCampaignId"];
+  const optional=["otherFee","promoCampaignId","expectedTotalAmount"];
   checkBody(body, isUpdate ? [...fields,...optional,"revision"] : [...fields,...optional], isUpdate ? [...fields, "revision"] : fields);
   if (!Array.isArray(body.items) || body.items.length < 1 || body.items.length > 100) {
     throw httpError(400, "Transaksi harus berisi 1-100 jenis layanan.");
@@ -72,6 +72,7 @@ function transactionBody(body, isUpdate = false) {
     items,
     ...(Object.hasOwn(body,"otherFee")?{otherFee:decimal(cents(body.otherFee))}:{}),
     ...(Object.hasOwn(body,"promoCampaignId")?{promoCampaignId:body.promoCampaignId===null?null:id(body.promoCampaignId)}:{}),
+    ...(Object.hasOwn(body,"expectedTotalAmount")?{expectedTotalAmount:decimal(cents(body.expectedTotalAmount))}:{}),
     ...(isUpdate ? { revision: revision(body.revision) } : {}) };
 }
 function cancellationBody(body) {

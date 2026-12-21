@@ -115,7 +115,6 @@ export function TransactionsPanel({weekly,recent,onOpen,onDetail}) {
         {selected&&days.some(d=>d.date===selected)&&(()=>{const d=days.find(d=>d.date===selected);return <p role="status" className="text-xs text-on-surface-variant">{dateLabelWib(d.date)} · {numberText(d.transactions)} trx · {money(d.revenue)}</p>;})()}
         <div className="border-t border-outline-variant/20 pt-2 flex justify-between gap-2 items-center text-xs"><span>Pendapatan 7 hari</span><b className="text-primary tabular-nums">{money(current.revenue)}</b></div>
       </div></>:<p className="text-xs text-on-surface-variant">Ringkasan mingguan belum tersedia.</p>}
-    <h3 className="text-xs font-bold">Transaksi terbaru dalam periode</h3>
     <Resource resource={recent} empty={!recent.data?.transactions?.length} message="Tidak ada transaksi selesai pada periode ini.">
       <div className="space-y-2">{recent.data?.transactions?.slice(0,3).map(t=><button key={t.id} type="button" onClick={()=>onDetail(t.id)} className="text-left w-full rounded-xl bg-surface-container-low/70 p-3 flex items-start gap-2.5 hover:bg-surface-container-low transition-colors border border-outline-variant/15">
         <span className="material-symbols-outlined text-primary bg-primary-fixed rounded-lg p-1.5 text-lg" aria-hidden="true">receipt_long</span>
