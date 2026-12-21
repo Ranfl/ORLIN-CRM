@@ -1,353 +1,90 @@
-import React, { useEffect } from "react";
-import { analysisApi } from "../../api/analysis.js";
-import { useResource } from "../../hooks/useResource.js";
-import {
-  card,
-  Button,
-  Kpi,
-  SummaryStrip,
-  Resource,
-  Status,
-} from "../CoreUI.jsx";
-import {
-  SEGMENTS,
-  orderedSegments,
-  modeLabel,
-  metricText,
-  percentText,
-  formatCount,
-} from "../../utils/analysisLogic.js";
-import { money, showDate } from "../../utils/coreLogic.js";
+import React, {useEffect} from 'react';
+import {analysisApi} from '../../api/analysis.js';
+import {useResource} from '../../hooks/useResource.js';
+import {card, Button, Kpi, SummaryStrip, Resource, Status} from '../CoreUI.jsx';
+import {SEGMENTS,orderedSegments,modeLabel,metricText,percentText,formatCount} from '../../utils/analysisLogic.js';
+import {money,showDate} from '../../utils/coreLogic.js';
 
-export function useRunContext(selectedId) {
-  const latest = useResource(
-    "latest-completed-analysis",
-    (signal) =>
-      analysisApi.list(
-        { page: 1, limit: 1, status: "completed", mode: "all" },
-        signal,
-      ),
-    { enabled: !selectedId },
-  );
-  const id = selectedId || latest.data?.analyses?.[0]?.id || null;
-  const detail = useResource(
-    ["selected-run", id],
-    (signal) => analysisApi.detail(id, signal),
-    { enabled: !!id },
-  );
-  const run = detail.data?.analysisRun;
-  const complete = run?.status === "completed";
-  const summary = useResource(
-    ["selected-summary", id],
-    (signal) => analysisApi.summary(id, signal),
-    { enabled: complete },
-  );
-  const pending = run?.status === "pending" || run?.status === "processing";
-  useEffect(() => {
-    if (!pending) return;
-    const timer = setInterval(() => {
-      if (document.visibilityState === "visible") detail.reload();
-    }, 6000);
-    return () => clearInterval(timer);
-  }, [pending, detail.reload]);
-  return {
-    id,
-    latest,
-    detail,
-    run,
-    summary,
-    complete,
-    reload: () => {
-      latest.reload();
-      detail.reload();
-      summary.reload();
-    },
-  };
+export function useRunContext(selectedId){
+  const latest=useResource('latest-completed-analysis',signal=>analysisApi.list({page:1,limit:1,status:'completed',mode:'all'},signal),{enabled:!selectedId});
+  const id=selectedId||latest.data?.analyses?.[0]?.id||null;
+  const detail=useResource(['selected-run',id],signal=>analysisApi.detail(id,signal),{enabled:!!id});
+  const run=detail.data?.analysisRun;
+  const complete=run?.status==='completed';
+  const summary=useResource(['selected-summary',id],signal=>analysisApi.summary(id,signal),{enabled:complete});
+  const pending=run?.status==='pending'||run?.status==='processing';
+  useEffect(()=>{
+    if(!pending)return;
+    const timer=setInterval(()=>{if(document.visibilityState==='visible')detail.reload();},6000);
+    return()=>clearInterval(timer);
+  },[pending,detail.reload]);
+  return {id,latest,detail,run,summary,complete,reload:()=>{latest.reload();detail.reload();summary.reload();}};
 }
-export function RunState({ context }) {
-  const { id, latest, detail, run } = context;
-  if (!id)
-    return (
-      <Resource
-        resource={latest}
-        empty={!latest.data?.analyses?.length}
-        message="Belum ada analysis run completed. Owner dapat menjalankan analisis dari halaman RFM."
-      />
-    );
-  if (detail.status !== "ready") return <Resource resource={detail} />;
-  if (!run) return <div className={card}>Analysis run tidak tersedia.</div>;
-  if (run.status === "completed") return null;
-  return (
-    <div className={card + " space-y-3"}>
-      <div className="flex flex-wrap items-center gap-3">
-        <h2 className="font-serif text-xl font-bold">
-          #{run.id} · {run.name}
-        </h2>
-        <Status value={run.status} />
-      </div>
-      <p className="text-sm text-on-surface-variant">
-        {modeLabel(run)} · {run.startDate} – {run.endDate} · Referensi{" "}
-        {run.referenceDate}
-      </p>
-      {run.status === "failed" ? (
-        <p
-          role="alert"
-          className="rounded-xl bg-red-50 text-red-800 p-3 text-sm"
-        >
-          {run.errorMessage ||
-            "Analisis tidak berhasil. Periksa konfigurasi dan riwayat sebelum membuat run baru."}
-        </p>
-      ) : (
-        <p role="status" className="text-sm">
-          Menunggu hasil backend. Status diperiksa setiap 6 detik saat halaman
-          terlihat.
-        </p>
-      )}
-      <Button onClick={context.reload} icon="refresh">
-        Muat ulang status
-      </Button>
+export function RunState({context,owner=false}){
+  const {id,latest,detail,run}=context;
+  if(!id)return <Resource resource={latest} empty={!latest.data?.analyses?.length} message="Belum ada hasil analisis. Owner dapat menjalankan analisis dari halaman RFM." />;
+  if(detail.status!=='ready')return <Resource resource={detail}/>;
+  if(!run)return <div className={card}>Analisis tidak tersedia.</div>;
+  if(run.status==='completed')return null;
+  return <div className={card+' space-y-3'}><div className="flex flex-wrap items-center gap-3"><h2 className="font-serif text-xl font-bold">{run.name}</h2><Status value={run.status}/></div><p className="text-sm text-on-surface-variant">{modeLabel(run)} · {run.startDate} – {run.endDate} · Referensi {run.referenceDate}</p>
+    {run.status==='failed'?<div role="alert" className="rounded-xl bg-red-50 text-red-800 p-3 text-sm">Analisis tidak berhasil. Hubungi Owner atau periksa riwayat sebelum menjalankan ulang.{owner&&run.errorMessage&&<details className="mt-2"><summary className="cursor-pointer">Detail kesalahan</summary><p className="break-all mt-1">{run.errorMessage}</p></details>}</div>:<p role="status" className="text-sm">Analisis sedang diproses. Status diperbarui secara otomatis.</p>}
+    <Button onClick={context.reload} icon="refresh">Muat ulang status</Button></div>;
+}
+// Business context stays visible; original reproducibility fields stay in the owner technical area.
+export function RunMetadata({run,showIdentity=true}){
+  return <section className={card+' space-y-3'}>
+    {showIdentity?<div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-bold wrap-break-word">{run.name}</h2><p className="text-xs text-on-surface-variant mt-1">{modeLabel(run)}</p></div><Status value={run.status}/></div>:<h2 className="text-lg font-bold">Ringkasan analisis</h2>}
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
+      {[['Periode transaksi',run.startDate+' – '+run.endDate],['Tanggal referensi',run.referenceDate],['Transaksi dianalisis',formatCount(run.inputTransactionCount)],['Pelanggan dianalisis',formatCount(run.totalCustomers)],['Jumlah segmen',formatCount(run.kValue)],['Selesai dianalisis',showDate(run.completedAt)]].map(([label,value])=><div key={label}><p className="text-xs text-on-surface-variant mb-1">{label}</p><b className="wrap-break-word">{value}</b></div>)}
     </div>
-  );
+  </section>;
 }
-export function RunMetadata({ run, showIdentity = true }) {
-  return (
-    <div className={card + " space-y-3"}>
-      {showIdentity ? (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <div className="text-xs font-bold text-primary">
-              ANALYSIS #{run.id} · {modeLabel(run)}
-            </div>
-            <h2 className="text-lg font-bold mt-1 wrap-break-word">{run.name}</h2>
-          </div>
-          <Status value={run.status} />
-        </div>
-      ) : (
-        <h2 className="text-lg font-bold">Metadata analisis</h2>
-      )}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-        {[
-          ["Periode transaksi", run.startDate + " – " + run.endDate],
-          ["Tanggal referensi", run.referenceDate],
-          [
-            "Model / preprocessing",
-            run.modelVersion + " · " + run.preprocessing,
-          ],
-          ["Eksekusi", showDate(run.created_at)],
-          ["Jumlah input transaksi", formatCount(run.inputTransactionCount)],
-          ["K model", formatCount(run.kValue)],
-          ["Pelanggan dianalisis", formatCount(run.totalCustomers)],
-          ["Selesai", showDate(run.completedAt)],
-        ].map(([label, value]) => (
-          <div key={label}>
-            <p className="text-on-surface-variant mb-1">{label}</p>
-            <b className="wrap-break-word">{value}</b>
-          </div>
-        ))}
-      </div>
-      <p className="rounded-xl bg-surface-container-low text-xs text-on-surface-variant p-3">
-        {run.comparabilityNote ||
-          "Gunakan konteks periode analisis ketika menafsirkan hasil."}
-      </p>
-      <details className="text-xs">
-        <summary className="font-semibold text-primary cursor-pointer">
-          Identitas data & artifact
-        </summary>
-        <dl className="mt-2 space-y-2">
-          <dt>Input SHA-256</dt>
-          <dd className="font-mono break-all">
-            {run.inputSha256 || "Belum tercatat"}
-          </dd>
-          <dt>Artifact SHA-256</dt>
-          <dd className="font-mono break-all">
-            {run.artifactSha256 || "Belum tercatat"}
-          </dd>
-        </dl>
-      </details>
+export function TechnicalRunMetadata({run}){
+  return <div className="space-y-3 text-xs">
+    <dl className="grid grid-cols-2 lg:grid-cols-3 gap-3">
+      {[['Analysis run ID',run.id],['Model',run.modelVersion],['Preprocessing',run.preprocessing],['K model',formatCount(run.kValue)],['Mulai eksekusi',showDate(run.created_at)],['Selesai',showDate(run.completedAt)]].map(([label,value])=><div key={label}><dt className="text-on-surface-variant">{label}</dt><dd className="font-semibold wrap-break-word">{value??'—'}</dd></div>)}
+    </dl>
+    <p className="rounded-xl bg-surface-container-low p-3">{run.comparabilityNote||'Gunakan konteks periode analisis ketika menafsirkan hasil.'}</p>
+    <dl className="space-y-1"><dt>Input SHA-256</dt><dd className="font-mono break-all">{run.inputSha256||'Belum tercatat'}</dd><dt>Artifact SHA-256</dt><dd className="font-mono break-all">{run.artifactSha256||'Belum tercatat'}</dd></dl>
+  </div>;
+}
+export function Metrics({metrics}){
+  return <div className="space-y-2"><div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+    <Kpi label="Silhouette Score" value={metricText(metrics?.silhouetteScore)} hint="Rentang −1 sampai 1 · lebih tinggi lebih baik" icon="analytics"/>
+    <Kpi label="Davies-Bouldin Index" value={metricText(metrics?.daviesBouldinIndex)} hint="Lebih rendah lebih baik" icon="scatter_plot"/>
+    <Kpi label="Calinski-Harabasz Score" value={metricText(metrics?.calinskiHarabaszScore)} hint="Lebih tinggi lebih baik pada data sebanding" icon="query_stats"/>
+  </div><p className="text-xs text-on-surface-variant">Metrik kualitas cluster, bukan akurasi klasifikasi. Tanda — berarti metrik tidak tersedia/tidak dapat dihitung.</p></div>;
+}
+export function SegmentDistribution({rows,total,onSegment}){
+  const segments=orderedSegments(rows);
+  const sum=segments.reduce((n,s)=>n+Number(s.total),0);
+  let offset=0;
+  return <div className={card+' space-y-4'}><div><h2 className="font-serif text-lg font-bold">Distribusi Segmen Pelanggan</h2><p className="text-xs text-on-surface-variant">Kelompok pelanggan berdasarkan pola kunjungan dan belanja.</p></div>
+    <div className="flex flex-col lg:flex-row gap-5 items-center">
+      <div className="relative w-47.5 h-47.5 shrink-0"><svg viewBox="0 0 120 120" role="img" aria-label={'Distribusi '+formatCount(total)+' pelanggan'} className="w-full h-full"><circle cx="60" cy="60" r="42" fill="none" stroke="#eee5dd" strokeWidth="15"/>
+        {segments.map(s=>{const pct=sum?100*Number(s.total)/sum:0,start=offset;offset+=pct;return pct>0?<circle key={s.code} cx="60" cy="60" r="42" pathLength="100" fill="none" stroke={s.color} strokeWidth="15" strokeDasharray={pct+' '+(100-pct)} strokeDashoffset={-start} transform="rotate(-90 60 60)"><title>{s.label}: {s.total} ({percentText(s.percentage)})</title></circle>:null;})}
+      </svg><div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none"><b className="font-serif text-3xl">{formatCount(total)}</b><span className="text-xs text-on-surface-variant">pelanggan</span></div></div>
+      <div className="flex-1 w-full grid grid-cols-1 sm:grid-cols-2 gap-3">{segments.map(s=><div key={s.code} className="rounded-2xl bg-surface-container-low p-3.5 min-w-0"><div className="flex items-center gap-2 justify-between"><b className="text-xs flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full" style={{background:s.color}}/>{s.label}</b><b className="text-xs">{percentText(s.percentage)}</b></div><p className="mt-1 font-serif font-bold text-xl">{formatCount(s.total)}</p><p className="text-[11px] text-on-surface-variant mt-1">{s.objective}</p>{onSegment&&<button type="button" onClick={()=>onSegment(s.code)} className="text-xs text-primary font-bold mt-2 hover:underline">Lihat pelanggan →</button>}</div>)}</div>
     </div>
-  );
+  </div>;
 }
-export function Metrics({ metrics }) {
-  return (
-    <div className="space-y-2">
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <Kpi
-          label="Silhouette Score"
-          value={metricText(metrics?.silhouetteScore)}
-          hint="Rentang −1 sampai 1 · lebih tinggi lebih baik"
-          icon="analytics"
-        />
-        <Kpi
-          label="Davies-Bouldin Index"
-          value={metricText(metrics?.daviesBouldinIndex)}
-          hint="Lebih rendah lebih baik"
-          icon="scatter_plot"
-        />
-        <Kpi
-          label="Calinski-Harabasz Score"
-          value={metricText(metrics?.calinskiHarabaszScore)}
-          hint="Lebih tinggi lebih baik pada data sebanding"
-          icon="query_stats"
-        />
-      </div>
-    </div>
-  );
-}
-export function SegmentDistribution({ rows, total, onSegment }) {
-  const segments = orderedSegments(rows);
-  const sum = segments.reduce((n, s) => n + Number(s.total), 0);
-  let offset = 0;
-  return (
-    <div className={card + " space-y-4"}>
-      <div>
-        <h2 className="font-serif text-lg font-bold">
-          Distribusi Segmen Pelanggan
-        </h2>
-      </div>
-      <div className="flex flex-col lg:flex-row gap-5 items-center">
-        <div className="relative w-47.5 h-47.5 shrink-0">
-          <svg
-            viewBox="0 0 120 120"
-            role="img"
-            aria-label={"Distribusi " + formatCount(total) + " pelanggan"}
-            className="w-full h-full"
-          >
-            <circle
-              cx="60"
-              cy="60"
-              r="42"
-              fill="none"
-              stroke="#eee5dd"
-              strokeWidth="15"
-            />
-            {segments.map((s) => {
-              const pct = sum ? (100 * Number(s.total)) / sum : 0,
-                start = offset;
-              offset += pct;
-              return pct > 0 ? (
-                <circle
-                  key={s.code}
-                  cx="60"
-                  cy="60"
-                  r="42"
-                  pathLength="100"
-                  fill="none"
-                  stroke={s.color}
-                  strokeWidth="15"
-                  strokeDasharray={pct + " " + (100 - pct)}
-                  strokeDashoffset={-start}
-                  transform="rotate(-90 60 60)"
-                >
-                  <title>
-                    {s.label}: {s.total} ({percentText(s.percentage)})
-                  </title>
-                </circle>
-              ) : null;
-            })}
-          </svg>
-          <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-            <b className="font-serif text-3xl">{formatCount(total)}</b>
-            <span className="text-xs text-on-surface-variant">pelanggan</span>
-          </div>
-        </div>
-        <div className="flex-1 w-full grid grid-cols-1 sm:grid-cols-2 gap-3">
-          {segments.map((s) => (
-            <div
-              key={s.code}
-              className="rounded-2xl bg-surface-container-low p-3.5 min-w-0"
-            >
-              <div className="flex items-center gap-2 justify-between">
-                <b className="text-xs flex items-center gap-2">
-                  <span
-                    className="w-2.5 h-2.5 rounded-full"
-                    style={{ background: s.color }}
-                  />
-                  {s.label}
-                </b>
-                <b className="text-xs">{percentText(s.percentage)}</b>
-              </div>
-              <p className="mt-1 font-serif font-bold text-xl">
-                {formatCount(s.total)}
-              </p>
-              <p className="text-[11px] text-on-surface-variant mt-1">
-                {s.objective}
-              </p>
-              {onSegment && (
-                <button
-                  type="button"
-                  onClick={() => onSegment(s.code)}
-                  className="text-xs text-primary font-bold mt-2 hover:underline"
-                >
-                  Lihat pelanggan →
-                </button>
-              )}
-            </div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-export function RfmStatistics({ statistics }) {
-  const items = [
-    [
-      "Recency",
-      "Hari sejak transaksi terakhir",
-      statistics?.recency,
-      (v) => metricText(v, 2),
-      "hari",
-      "schedule",
-    ],
-    [
-      "Frequency",
-      "Jumlah kunjungan tercatat",
-      statistics?.frequency,
-      (v) => metricText(v, 2),
-      "kunjungan",
-      "repeat",
-    ],
-    [
-      "Monetary",
-      "Total pengeluaran pelanggan",
-      statistics?.monetary,
-      money,
-      "",
-      "payments",
-    ],
-  ].map(([title, desc, s, fmt, unit, icon]) => ({
-    label: title,
-    value: fmt(s?.average) + (unit ? " " + unit : ""),
+export function RfmStatistics({statistics}){
+  const items=[
+    ['Jarak kunjungan','Hari sejak transaksi terakhir',statistics?.recency,v=>metricText(v,2),'hari','schedule'],
+    ['Frekuensi kunjungan','Jumlah kunjungan tercatat',statistics?.frequency,v=>metricText(v,2),'kunjungan','repeat'],
+    ['Nilai belanja','Total pengeluaran pelanggan',statistics?.monetary,money,'','payments'],
+  ].map(([title,desc,s,fmt,unit,icon])=>({
+    label:title,
+    value:fmt(s?.average)+(unit?' '+unit:''),
     icon,
-    hint: (
-      <>
-        <p>{desc} · rata-rata</p>
-        <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
-          <span>
-            Min <b>{fmt(s?.min)}</b>
-          </span>
-          <span>
-            Max <b>{fmt(s?.max)}</b>
-          </span>
-        </div>
-        {title === "Frequency" && (
-          <p className="mt-1">
-            Total kunjungan: <b>{formatCount(s?.totalVisits)}</b>
-          </p>
-        )}
-        {title === "Monetary" && (
-          <p className="mt-1">
-            Total: <b>{money(s?.total)}</b>
-          </p>
-        )}
-      </>
-    ),
+    hint:<>
+      <p>{desc} · rata-rata</p>
+      <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1"><span>Terendah <b>{fmt(s?.min)}</b></span><span>Tertinggi <b>{fmt(s?.max)}</b></span></div>
+      {title==='Frekuensi kunjungan'&&<p className="mt-1">Total kunjungan: <b>{formatCount(s?.totalVisits)}</b></p>}
+      {title==='Nilai belanja'&&<p className="mt-1">Total: <b>{money(s?.total)}</b></p>}
+    </>,
   }));
-  return (
-    <section className="space-y-3">
-      <div>
-        <h2 className="text-lg font-bold">Statistik RFM</h2>
-      </div>
-      <SummaryStrip items={items} />
-    </section>
-  );
+  return <section className="space-y-3"><div><h2 className="text-lg font-bold">Pola kunjungan dan belanja (RFM)</h2><p className="text-xs text-on-surface-variant">Dihitung dari pelanggan yang memiliki transaksi dalam periode analisis ini.</p></div>
+    <SummaryStrip items={items}/>
+  </section>;
 }

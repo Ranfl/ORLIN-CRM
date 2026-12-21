@@ -16,6 +16,350 @@ components:
       name: X-ORLIN-SESSION
       description: Paste data.sessionKey from login. The corresponding HttpOnly cookie must also be present.
 paths:
+  '/api/customers/{id}/permanent':
+    delete:
+      tags:
+        - customers
+      operationId: delete_customer_permanently
+      summary: 'Hapus pelanggan permanen (Owner)'
+      description: 'Hanya untuk data tanpa riwayat bisnis, termasuk revisi transaksi. Tidak dapat dibatalkan. Berbeda dari DELETE /api/customers/{id} yang hanya menonaktifkan.'
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+            maximum: 9007199254740991
+          example: 123
+      responses:
+        '200':
+          description: 'Pelanggan dihapus permanen'
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    required:
+                      - id
+                      - code
+                      - type
+                    properties:
+                      id:
+                        type: string
+                      code:
+                        type: string
+                      type:
+                        type: string
+                        enum:
+                          - customer
+              example:
+                success: true
+                message: 'Pelanggan berhasil dihapus permanen.'
+                data:
+                  id: '123'
+                  code: CUS_EXAMPLE
+                  type: customer
+        '400':
+          description: 'ID tidak valid'
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  code:
+                    type: string
+              example:
+                success: false
+                message: 'ID tidak valid.'
+        '401':
+          description: 'Sesi tidak valid'
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  code:
+                    type: string
+              example:
+                success: false
+                message: 'Invalid or expired session'
+        '403':
+          description: 'Owner only atau akses ditolak'
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  code:
+                    type: string
+              example:
+                success: false
+                message: 'Access forbidden'
+        '404':
+          description: 'Master tidak ditemukan'
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  code:
+                    type: string
+              example:
+                success: false
+                message: 'Pelanggan tidak ditemukan.'
+                code: MASTER_NOT_FOUND
+        '409':
+          description: 'Master memiliki riwayat transaksi atau relasi bisnis'
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  code:
+                    type: string
+              example:
+                success: false
+                message: 'Pelanggan memiliki riwayat atau relasi bisnis. Data tidak dapat dihapus permanen; nonaktifkan saja.'
+                code: MASTER_HAS_HISTORY
+        '503':
+          description: 'Migrasi perlindungan belum terpasang'
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  code:
+                    type: string
+              example:
+                success: false
+                message: 'Fitur hapus permanen belum siap. Hubungi administrator.'
+                code: MASTER_DELETE_UNAVAILABLE
+  '/api/services/{id}/permanent':
+    delete:
+      tags:
+        - services
+      operationId: delete_service_permanently
+      summary: 'Hapus layanan permanen (Owner)'
+      description: 'Hanya untuk data tanpa riwayat bisnis, termasuk revisi transaksi. Tidak dapat dibatalkan. Berbeda dari DELETE /api/services/{id} yang hanya menonaktifkan.'
+      parameters:
+        -
+          name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+            minimum: 1
+            maximum: 9007199254740991
+          example: 123
+      responses:
+        '200':
+          description: 'Layanan dihapus permanen'
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  data:
+                    type: object
+                    required:
+                      - id
+                      - code
+                      - type
+                    properties:
+                      id:
+                        type: string
+                      code:
+                        type: string
+                      type:
+                        type: string
+                        enum:
+                          - service
+              example:
+                success: true
+                message: 'Layanan berhasil dihapus permanen.'
+                data:
+                  id: '123'
+                  code: SRV_EXAMPLE
+                  type: service
+        '400':
+          description: 'ID tidak valid'
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  code:
+                    type: string
+              example:
+                success: false
+                message: 'ID tidak valid.'
+        '401':
+          description: 'Sesi tidak valid'
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  code:
+                    type: string
+              example:
+                success: false
+                message: 'Invalid or expired session'
+        '403':
+          description: 'Owner only atau akses ditolak'
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  code:
+                    type: string
+              example:
+                success: false
+                message: 'Access forbidden'
+        '404':
+          description: 'Master tidak ditemukan'
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  code:
+                    type: string
+              example:
+                success: false
+                message: 'Layanan tidak ditemukan.'
+                code: MASTER_NOT_FOUND
+        '409':
+          description: 'Master memiliki riwayat transaksi atau relasi bisnis'
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  code:
+                    type: string
+              example:
+                success: false
+                message: 'Layanan memiliki riwayat atau relasi bisnis. Data tidak dapat dihapus permanen; nonaktifkan saja.'
+                code: MASTER_HAS_HISTORY
+        '503':
+          description: 'Migrasi perlindungan belum terpasang'
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - success
+                  - message
+                properties:
+                  success:
+                    type: boolean
+                  message:
+                    type: string
+                  code:
+                    type: string
+              example:
+                success: false
+                message: 'Fitur hapus permanen belum siap. Hubungi administrator.'
+                code: MASTER_DELETE_UNAVAILABLE
   /api/public/services:
     get:
       tags:

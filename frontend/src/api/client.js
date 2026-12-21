@@ -107,12 +107,22 @@ export async function request(
       redirect: "error",
       headers: {
         Accept: "application/json",
+
+        // Ngrok compatibility for public service catalog
+        ...(typeof window !== "undefined" &&
+        window.location.hostname === "paving-obtain-bouncy.ngrok-free.dev" &&
+        path === "/api/public/services"
+          ? { "ngrok-skip-browser-warning": "1" }
+          : {}),
+
         ...(sessionKey && credentials !== "omit" && path !== "/api/auth/login"
           ? { "X-ORLIN-SESSION": sessionKey }
           : {}),
+
         ...(!["GET", "HEAD", "OPTIONS"].includes(method.toUpperCase())
           ? { "X-ORLIN-CSRF": "1" }
           : {}),
+
         ...(body !== undefined ? { "Content-Type": "application/json" } : {}),
       },
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),

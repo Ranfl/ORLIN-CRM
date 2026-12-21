@@ -9,7 +9,7 @@ test('RFM owns business aggregates; Analysis Detail owns evaluation and research
  assert.match(rfm,/<SegmentDistribution\b/);
  assert.match(rfm,/<RfmStatistics\b/);
  assert.doesNotMatch(rfm,/<Metrics\b/);
- assert.match(rfm,/compare\s*&&\s*\(?\s*<>\s*<Cell>\s*\{\s*metricText\(\s*r\.silhouetteScore\s*,\s*4\s*,?\s*\)/);
+ assert.match(rfm,/showCompare\s*&&\s*\(?\s*<>\s*<Cell>\s*\{\s*metricText\(\s*r\.silhouetteScore\s*,\s*4\s*,?\s*\)/);
  assert.doesNotMatch(detail,/<(?:SegmentDistribution|RfmStatistics)\b/);
  for(const tag of ['Metrics','RunMetadata','CustomerResults','ScatterPlot','ClusterProfiles','ModelInformation','CRMInsight'])assert.match(detail,new RegExp('<'+tag+'\\b'));
  assert.match(detail,/onOpenStrategy\(\s*run\.id\s*,\s*segment\s*===\s*(['"])all\1\s*\?\s*null\s*:\s*segment\s*,?\s*\)/);
@@ -59,7 +59,7 @@ test('live/test staging still gated by actionPolicy; Staff has no enabled action
 test('AI session management and technical context retained',()=>{
  const page=source('pages/AiAdvisorPage.jsx');
  for(const call of ['list','detail','messages','create','ask','rename','remove'])assert.match(page,new RegExp('api\\.'+call+'\\('));
- assert.match(page,/<details\b[^>]*>\s*<summary\b[^>]*>\s*Konteks\s+&\s+model\s+jawaban\s+terakhir\s*<\/summary>/);
+ assert.match(page,/<details\b[^>]*>\s*<summary\b[^>]*>\s*Data\s+acuan\s+jawaban\s+terakhir\s*<\/summary>/);
  assert.match(page,/context\.usage\?\.totalTokens/);
 });
 test('notifications keep weekly generation, read actions and linked references',()=>{

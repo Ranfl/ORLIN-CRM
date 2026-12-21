@@ -1,56 +1,43 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { coreApi } from "../api/core.js";
-import { useResource, useDebounced } from "../hooks/useResource.js";
-import { MODULES } from "../routing/routes.js";
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { coreApi } from '../api/core.js';
+import { useResource, useDebounced } from '../hooks/useResource.js';
+import { MODULES } from '../routing/routes.js';
 
 const NAV_GROUPS = [
   {
-    label: "Operasional",
+    label: 'Operasional',
     items: [
-      { id: "dashboard", label: "Dashboard", icon: "dashboard" },
-      { id: "customers", label: "Customers", icon: "group" },
-      { id: "services", label: "Services", icon: "spa" },
-      { id: "transaksi", label: "Transaksi", icon: "receipt_long" },
+      { id: 'dashboard', label: 'Dashboard', icon: 'dashboard' },
+      { id: 'customers', label: 'Pelanggan', icon: 'group' },
+      { id: 'services', label: 'Layanan', icon: 'spa' },
+      { id: 'transaksi', label: 'Transaksi', icon: 'receipt_long' },
     ],
   },
   {
-    label: "Intelligence & Strategi",
+    label: 'Intelligence & Strategi',
     items: [
-      { id: "rfm-segmentasi", label: "RFM & Segmentasi", icon: "analytics" },
-      { id: "analysis-detail", label: "Analysis Detail", icon: "troubleshoot" },
-      {
-        id: "strategi-promosi",
-        label: "Strategi Promosi",
-        icon: "auto_awesome",
-      },
-      { id: "campaign", label: "Campaign", icon: "campaign" },
-      { id: "ai-advisor-chatbot", label: "AI Advisor", icon: "smart_toy" },
+      { id: 'rfm-segmentasi', label: 'RFM & Segmentasi', icon: 'analytics' },
+      { id: 'analysis-detail', label: 'Detail Analisis', icon: 'troubleshoot' },
+      { id: 'strategi-promosi', label: 'Strategi Promosi', icon: 'auto_awesome' },
+      { id: 'campaign', label: 'Campaign', icon: 'campaign' },
+      { id: 'ai-advisor-chatbot', label: 'AI Advisor', icon: 'smart_toy' },
     ],
   },
   {
-    label: "Sistem & Laporan",
+    label: 'Sistem & Laporan',
     items: [
-      {
-        id: "notifikasi",
-        label: "Notifikasi",
-        icon: "notifications",
-        showUnread: true,
-      },
-      { id: "laporan", label: "Laporan", icon: "assessment" },
-      {
-        id: "manajemen-user",
-        label: "Manajemen User",
-        icon: "manage_accounts",
-      },
+      { id: 'notifikasi', label: 'Notifikasi', icon: 'notifications', showUnread: true },
+      { id: 'laporan', label: 'Laporan', icon: 'assessment' },
+      { id: 'manajemen-user', label: 'Manajemen User', icon: 'manage_accounts' },
     ],
   },
 ];
 
 const FAB_HIDDEN_PAGES = new Set([
-  "ai-advisor-chatbot",
-  "notifikasi",
-  "laporan",
-  "manajemen-user",
+  'ai-advisor-chatbot',
+  'notifikasi',
+  'laporan',
+  'manajemen-user',
 ]);
 
 export default function DashboardLayout({
@@ -60,7 +47,7 @@ export default function DashboardLayout({
   busy = false,
   onNavigate,
   unreadCount = 0,
-  globalSearch = "",
+  globalSearch = '',
   onGlobalSearchChange,
   onQuickAction,
   onOpenResult,
@@ -71,105 +58,52 @@ export default function DashboardLayout({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchDropdownOpen, setSearchDropdownOpen] = useState(false);
   const searchInputRef = useRef(null);
-  const visibleGroups = useMemo(
-    () =>
-      NAV_GROUPS.map((group) => ({
-        ...group,
-        items: group.items.filter(
-          (item) => !MODULES[item.id]?.ownerOnly || user.role === "owner",
-        ),
-      })),
-    [user.role],
-  );
-  const initials =
-    (user.name || user.username)
-      .trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((word) => word[0]?.toUpperCase())
-      .join("") || "O";
+  const visibleGroups = useMemo(() => NAV_GROUPS.map(group => ({
+    ...group,
+    items: group.items.filter(item => !MODULES[item.id]?.ownerOnly || user.role === 'owner'),
+  })), [user.role]);
+  const initials = (user.name || user.username).trim().split(/\s+/).slice(0, 2).map(word => word[0]?.toUpperCase()).join('') || 'O';
 
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         searchInputRef.current?.focus();
         setSearchDropdownOpen(true);
       }
-      if (e.key === "Escape") {
+      if (e.key === 'Escape') {
         setSearchDropdownOpen(false);
         setMobileMenuOpen(false);
       }
     };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
   const menuResults = useMemo(() => {
     const q = globalSearch.trim().toLowerCase();
     if (!q) return [];
-    return visibleGroups
-      .flatMap((g) => g.items)
+    return visibleGroups.flatMap((g) => g.items)
       .filter((item) => item.label.toLowerCase().includes(q))
       .slice(0, 6)
-      .map((p) => ({
-        type: "Halaman",
-        label: p.label,
-        sub: "Buka modul CRM",
-        page: p.id,
-        icon: p.icon,
-      }));
+      .map((p) => ({ type: 'Halaman', label: p.label, sub: 'Buka modul CRM', page: p.id, icon: p.icon }));
   }, [globalSearch, visibleGroups]);
 
   const keyword = globalSearch.trim();
   const searchTerm = useDebounced(keyword);
-  const searchEnabled =
-    searchDropdownOpen && searchTerm === keyword && searchTerm.length >= 2;
-  const searchData = useResource(
-    ["global-search", searchTerm],
-    async (signal) => {
-      const [customers, services, transactions] = await Promise.all([
-        coreApi.customers(
-          { search: searchTerm, page: 1, limit: 3, status: "all" },
-          signal,
-        ),
-        coreApi.services({ search: searchTerm, status: "all" }, signal),
-        coreApi.transactions(
-          { search: searchTerm, page: 1, limit: 3, status: "all" },
-          signal,
-        ),
-      ]);
-      return [
-        ...customers.customers.map((c) => ({
-          page: "customers",
-          id: c.id,
-          label: c.name,
-          sub: c.customerCode,
-          type: "Pelanggan",
-          icon: "group",
-        })),
-        ...services.services
-          .slice(0, 3)
-          .map((s) => ({
-            page: "services",
-            id: s.id,
-            label: s.serviceName,
-            sub: s.serviceCode,
-            type: "Layanan",
-            icon: "spa",
-          })),
-        ...transactions.transactions.map((t) => ({
-          page: "transaksi",
-          id: t.id,
-          label: t.transactionCode,
-          sub: t.customer?.name,
-          type: "Transaksi",
-          icon: "receipt_long",
-        })),
-      ];
-    },
-    { enabled: searchEnabled },
-  );
+  const searchEnabled = searchDropdownOpen && searchTerm === keyword && searchTerm.length >= 2;
+  const searchData = useResource(['global-search', searchTerm], async (signal) => {
+    const [customers, services, transactions] = await Promise.all([
+      coreApi.customers({ search: searchTerm, page: 1, limit: 3, status: 'all' }, signal),
+      coreApi.services({ search: searchTerm, status: 'all' }, signal),
+      coreApi.transactions({ search: searchTerm, page: 1, limit: 3, status: 'all' }, signal),
+    ]);
+    return [
+      ...customers.customers.map(c => ({ page: 'customers', id: c.id, label: c.name, sub: c.customerCode, type: 'Pelanggan', icon: 'group' })),
+      ...services.services.slice(0, 3).map(s => ({ page: 'services', id: s.id, label: s.serviceName, sub: s.serviceCode, type: 'Layanan', icon: 'spa' })),
+      ...transactions.transactions.map(t => ({ page: 'transaksi', id: t.id, label: t.transactionCode, sub: t.customer?.name, type: 'Transaksi', icon: 'receipt_long' })),
+    ];
+  }, { enabled: searchEnabled });
   const quickResults = [...menuResults, ...(searchData.data || [])];
   const handleNavClick = (pageId) => {
     setMobileMenuOpen(false);
@@ -191,7 +125,7 @@ export default function DashboardLayout({
       {/* Fixed Left Sidebar */}
       <aside
         className={`fixed inset-y-0 left-0 w-72 bg-surface-container-lowest border-r border-outline-variant/20 z-50 flex flex-col justify-between py-6 px-4 transition-transform duration-300 lg:translate-x-0 ${
-          mobileMenuOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full"
+          mobileMenuOpen ? 'translate-x-0 shadow-2xl' : '-translate-x-full'
         }`}
         aria-label="Navigasi Utama CRM"
       >
@@ -200,7 +134,7 @@ export default function DashboardLayout({
           <div className="flex items-center justify-between px-3 mb-7">
             <button
               type="button"
-              onClick={() => handleNavClick("dashboard")}
+              onClick={() => handleNavClick('dashboard')}
               className="flex items-center gap-3 text-left group cursor-pointer"
             >
               <div className="w-10 h-10 rounded-full bg-linear-to-br from-primary to-primary-container text-white flex items-center justify-center font-serif font-bold text-lg shadow-sm group-hover:scale-105 transition-transform">
@@ -211,7 +145,7 @@ export default function DashboardLayout({
                   ORLINA
                 </div>
                 <div className="text-[11px] font-medium text-on-surface-variant mt-1">
-                  Customer Relation Management
+                  Atelier CRM · Luxury Edition
                 </div>
               </div>
             </button>
@@ -240,19 +174,17 @@ export default function DashboardLayout({
                         <button
                           type="button"
                           onClick={() => handleNavClick(item.id)}
-                          aria-current={isActive ? "page" : undefined}
+                          aria-current={isActive ? 'page' : undefined}
                           className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-[13.5px] transition-all cursor-pointer ${
                             isActive
-                              ? "bg-linear-to-r from-primary to-primary-container text-white font-semibold shadow-sm"
-                              : "text-on-surface-variant hover:bg-surface-container-low hover:text-primary font-medium"
+                              ? 'bg-linear-to-r from-primary to-primary-container text-white font-semibold shadow-sm'
+                              : 'text-on-surface-variant hover:bg-surface-container-low hover:text-primary font-medium'
                           }`}
                         >
                           <span className="flex items-center gap-3">
                             <span
                               className={`material-symbols-outlined text-[20px] ${
-                                isActive
-                                  ? "material-symbols-filled text-white"
-                                  : ""
+                                isActive ? 'material-symbols-filled text-white' : ''
                               }`}
                             >
                               {item.icon}
@@ -264,8 +196,8 @@ export default function DashboardLayout({
                               data-testid="sidebar-unread-badge"
                               className={`min-w-5 h-5 px-1.5 rounded-full text-[11px] font-bold flex items-center justify-center ${
                                 isActive
-                                  ? "bg-white text-primary"
-                                  : "bg-primary text-white"
+                                  ? 'bg-white text-primary'
+                                  : 'bg-primary text-white'
                               }`}
                             >
                               {unreadCount}
@@ -284,19 +216,10 @@ export default function DashboardLayout({
         {/* Bottom Profile & Logout */}
         <div className="pt-4 mt-4 border-t border-outline-variant/20 space-y-2">
           <div className="p-3 rounded-2xl bg-surface-container-low/70 border border-outline-variant/20 flex items-center gap-3">
-            <div
-              aria-hidden="true"
-              className="w-10 h-10 rounded-full bg-primary-fixed text-primary font-bold flex items-center justify-center border-2 border-primary-fixed shrink-0"
-            >
-              {initials}
-            </div>
+            <div aria-hidden="true" className="w-10 h-10 rounded-full bg-primary-fixed text-primary font-bold flex items-center justify-center border-2 border-primary-fixed shrink-0">{initials}</div>
             <div className="min-w-0 flex-1">
-              <div className="text-xs font-bold text-on-surface truncate">
-                {user.name}
-              </div>
-              <div className="text-[11px] text-on-surface-variant truncate">
-                {user.email || user.username}
-              </div>
+              <div className="text-xs font-bold text-on-surface truncate">{user.name}</div>
+              <div className="text-[11px] text-on-surface-variant truncate">{user.email || user.username}</div>
               <span className="inline-block mt-1 px-1.5 py-0.5 rounded bg-primary-fixed text-on-primary-fixed-variant text-[9px] font-bold tracking-wider uppercase">
                 ROLE: {user.role.toUpperCase()}
               </span>
@@ -309,11 +232,17 @@ export default function DashboardLayout({
               aria-label="Keluar"
               className="p-2 rounded-xl text-on-surface-variant hover:bg-error-container hover:text-error transition-colors cursor-pointer"
             >
-              <span className="material-symbols-outlined text-[18px]">
-                logout
-              </span>
+              <span className="material-symbols-outlined text-[18px]">logout</span>
             </button>
           </div>
+          <button
+            type="button"
+            onClick={() => handleNavClick('landing-page')}
+            className="w-full px-3 py-1.5 text-[11.5px] font-medium text-on-surface-variant hover:text-primary flex items-center justify-center gap-1.5 rounded-lg hover:bg-surface-container-low transition-colors cursor-pointer"
+          >
+            <span className="material-symbols-outlined text-[15px]">public</span>
+            <span>Lihat Website Publik</span>
+          </button>
         </div>
       </aside>
 
@@ -333,17 +262,13 @@ export default function DashboardLayout({
 
             <div className="relative flex-1 min-w-0">
               <div className="flex items-center gap-2.5 bg-surface-container-lowest border border-outline-variant/25 rounded-full px-2 sm:px-4 py-2.5 shadow-2xs focus-within:border-primary/60 focus-within:ring-2 focus-within:ring-primary/15 transition-all">
-                <span className="material-symbols-outlined text-outline text-[20px]">
-                  search
-                </span>
+                <span className="material-symbols-outlined text-outline text-[20px]">search</span>
                 <input
                   ref={searchInputRef}
                   type="text"
                   value={globalSearch}
                   onFocus={() => setSearchDropdownOpen(true)}
-                  onBlur={() =>
-                    setTimeout(() => setSearchDropdownOpen(false), 180)
-                  }
+                  onBlur={() => setTimeout(() => setSearchDropdownOpen(false), 180)}
                   onChange={(e) => {
                     onGlobalSearchChange?.(e.target.value);
                     setSearchDropdownOpen(true);
@@ -356,15 +281,16 @@ export default function DashboardLayout({
                 {globalSearch && (
                   <button
                     type="button"
-                    onClick={() => onGlobalSearchChange?.("")}
+                    onClick={() => onGlobalSearchChange?.('')}
                     className="text-outline hover:text-on-surface cursor-pointer"
                     aria-label="Bersihkan pencarian"
                   >
-                    <span className="material-symbols-outlined text-[17px]">
-                      close
-                    </span>
+                    <span className="material-symbols-outlined text-[17px]">close</span>
                   </button>
                 )}
+                <kbd className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-md bg-surface-container text-[11px] font-semibold text-on-surface-variant border border-outline-variant/30">
+                  ⌘K
+                </kbd>
               </div>
 
               {searchDropdownOpen && keyword && (
@@ -372,45 +298,16 @@ export default function DashboardLayout({
                   <div className="px-4 py-1 text-[10px] font-bold uppercase tracking-wider text-outline">
                     Hasil Pencarian Cepat
                   </div>
-                  {keyword.length < 2 && (
-                    <p className="px-4 py-2 text-xs text-on-surface-variant">
-                      Ketik minimal 2 karakter untuk mencari data.
-                    </p>
-                  )}
-                  {keyword.length >= 2 &&
-                    (searchTerm !== keyword ||
-                      searchData.status === "loading") && (
-                      <p role="status" className="px-4 py-2 text-xs">
-                        Mencari data...
-                      </p>
-                    )}
-                  {searchData.status === "error" && (
-                    <p role="alert" className="px-4 py-2 text-xs text-error">
-                      {searchData.error.message}{" "}
-                      <button
-                        type="button"
-                        onMouseDown={(e) => e.preventDefault()}
-                        onClick={searchData.reload}
-                        className="underline"
-                      >
-                        Coba lagi
-                      </button>
-                    </p>
-                  )}
-                  {searchData.status === "ready" && !quickResults.length && (
-                    <p className="px-4 py-2 text-xs">Tidak ditemukan.</p>
-                  )}
+                  {keyword.length < 2 && <p className="px-4 py-2 text-xs text-on-surface-variant">Ketik minimal 2 karakter untuk mencari data.</p>}
+                  {keyword.length >= 2 && (searchTerm !== keyword || searchData.status === 'loading') && <p role="status" className="px-4 py-2 text-xs">Mencari data...</p>}
+                  {searchData.status === 'error' && <p role="alert" className="px-4 py-2 text-xs text-error">{searchData.error.message} <button type="button" onMouseDown={e=>e.preventDefault()} onClick={searchData.reload} className="underline">Coba lagi</button></p>}
+                  {searchData.status === 'ready' && !quickResults.length && <p className="px-4 py-2 text-xs">Tidak ditemukan.</p>}
                   {quickResults.map((res, idx) => (
                     <button
                       key={`${res.page}-${idx}`}
                       type="button"
                       onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => {
-                        if (res.id != null && onOpenResult) {
-                          setSearchDropdownOpen(false);
-                          onOpenResult(res);
-                        } else handleNavClick(res.page);
-                      }}
+                      onClick={() => { if (res.id != null && onOpenResult) { setSearchDropdownOpen(false); onOpenResult(res); } else handleNavClick(res.page); }}
                       className="w-full px-4 py-2.5 flex items-center justify-between hover:bg-surface-container-low text-left transition-colors cursor-pointer"
                     >
                       <div className="flex items-center gap-3 min-w-0">
@@ -421,9 +318,7 @@ export default function DashboardLayout({
                           <div className="text-sm font-semibold text-on-surface truncate">
                             {res.label}
                           </div>
-                          <div className="text-xs text-on-surface-variant truncate">
-                            {res.sub}
-                          </div>
+                          <div className="text-xs text-on-surface-variant truncate">{res.sub}</div>
                         </div>
                       </div>
                       <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-surface-container text-on-surface-variant">
@@ -440,53 +335,35 @@ export default function DashboardLayout({
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             <button
               type="button"
-              onClick={() => onQuickAction?.("new-customer")}
+              onClick={() => onQuickAction?.('new-customer')}
               disabled={!onQuickAction}
-              title={
-                onQuickAction
-                  ? "Tambah Customer Baru"
-                  : "Integrasi customer belum aktif"
-              }
+              title={onQuickAction ? "Tambah Customer Baru" : "Integrasi customer belum aktif"}
               aria-label="Tambah Customer Baru"
               className="hidden sm:inline-flex disabled:opacity-50 disabled:cursor-not-allowed items-center gap-1.5 px-3.5 py-2 rounded-full bg-surface-container-lowest border border-outline-variant/25 text-xs font-semibold text-on-surface hover:border-primary/40 hover:text-primary transition-colors cursor-pointer"
             >
-              <span className="material-symbols-outlined text-[18px] text-primary">
-                person_add
-              </span>
+              <span className="material-symbols-outlined text-[18px] text-primary">person_add</span>
               <span className="hidden xl:inline">Customer</span>
             </button>
 
             <button
               type="button"
-              onClick={() => onQuickAction?.("new-transaction")}
+              onClick={() => onQuickAction?.('new-transaction')}
               disabled={!onQuickAction}
-              title={
-                onQuickAction
-                  ? "Catat Transaksi Baru"
-                  : "Integrasi transaksi belum aktif"
-              }
+              title={onQuickAction ? "Catat Transaksi Baru" : "Integrasi transaksi belum aktif"}
               aria-label="Catat Transaksi Baru"
               className="hidden sm:inline-flex disabled:opacity-50 disabled:cursor-not-allowed items-center gap-1.5 px-3.5 py-2 rounded-full bg-primary/10 border border-primary/20 text-xs font-semibold text-primary hover:bg-primary hover:text-white transition-colors cursor-pointer"
             >
-              <span className="material-symbols-outlined text-[18px]">
-                add_circle
-              </span>
+              <span className="material-symbols-outlined text-[18px]">add_circle</span>
               <span className="hidden xl:inline">Transaksi</span>
             </button>
 
             <button
               type="button"
-              onClick={() => handleNavClick("notifikasi")}
-              aria-label={
-                unreadCount === null
-                  ? "Buka Notifikasi (jumlah belum tersedia)"
-                  : "Buka Notifikasi"
-              }
+              onClick={() => handleNavClick('notifikasi')}
+              aria-label={unreadCount === null ? "Buka Notifikasi (jumlah belum tersedia)" : "Buka Notifikasi"}
               className="relative p-2.5 rounded-full bg-surface-container-lowest border border-outline-variant/25 text-on-surface-variant hover:text-primary transition-colors cursor-pointer"
             >
-              <span className="material-symbols-outlined text-[21px]">
-                notifications
-              </span>
+              <span className="material-symbols-outlined text-[21px]">notifications</span>
               {unreadCount > 0 && (
                 <span
                   data-testid="topbar-unread-badge"
@@ -499,33 +376,22 @@ export default function DashboardLayout({
 
             <button
               type="button"
-              onClick={() => handleNavClick("change-password")}
+              onClick={() => handleNavClick('change-password')}
               className="flex items-center gap-2.5 pl-1 pr-2 py-1 rounded-full hover:bg-surface-container-low transition-colors cursor-pointer"
               aria-label="Pengaturan keamanan akun"
               title="Ganti password"
             >
-              <div
-                aria-hidden="true"
-                className="w-9 h-9 rounded-full bg-primary-fixed text-primary font-bold flex items-center justify-center border border-primary/30"
-              >
-                {initials}
-              </div>
+              <div aria-hidden="true" className="w-9 h-9 rounded-full bg-primary-fixed text-primary font-bold flex items-center justify-center border border-primary/30">{initials}</div>
               <div className="hidden md:block text-left leading-tight">
-                <div className="text-xs font-bold text-on-surface">
-                  {user.name}
-                </div>
-                <div className="text-[10px] text-on-surface-variant">
-                  {user.role === "owner" ? "Owner" : "Staff"}
-                </div>
+                <div className="text-xs font-bold text-on-surface">{user.name}</div>
+                <div className="text-[10px] text-on-surface-variant">{user.role === "owner" ? "Owner" : "Staff"}</div>
               </div>
             </button>
           </div>
         </header>
 
         {/* Main View */}
-        <main
-          className={`flex-1 p-4 sm:p-6 lg:p-8 max-w-360 min-w-0 w-full mx-auto ${FAB_HIDDEN_PAGES.has(currentPage) ? "" : "pb-24!"}`}
-        >
+        <main className={`flex-1 p-4 sm:p-6 lg:p-8 max-w-360 min-w-0 w-full mx-auto ${FAB_HIDDEN_PAGES.has(currentPage) ? '' : 'pb-24!'}`}>
           {children}
         </main>
       </div>
@@ -534,7 +400,7 @@ export default function DashboardLayout({
       {!FAB_HIDDEN_PAGES.has(currentPage) && (
         <button
           type="button"
-          onClick={() => handleNavClick("ai-advisor-chatbot")}
+          onClick={() => handleNavClick('ai-advisor-chatbot')}
           className="fixed bottom-6 right-6 z-40 flex items-center gap-2.5 px-5 py-3.5 rounded-full bg-linear-to-r from-espresso to-primary text-white shadow-xl hover:shadow-2xl hover:-translate-y-0.5 transition-all cursor-pointer"
         >
           <span className="material-symbols-outlined text-[20px] text-secondary-container">
@@ -552,11 +418,9 @@ export default function DashboardLayout({
           className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 flex items-center gap-3 px-5 py-3 rounded-full bg-espresso text-cream shadow-2xl border border-terracotta/40"
         >
           <span className="material-symbols-outlined text-terracotta-light text-[20px]">
-            {toast.icon || "check_circle"}
+            {toast.icon || 'check_circle'}
           </span>
-          <span className="text-xs sm:text-sm font-medium">
-            {toast.message}
-          </span>
+          <span className="text-xs sm:text-sm font-medium">{toast.message}</span>
           <button
             type="button"
             onClick={onDismissToast}

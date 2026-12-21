@@ -71,7 +71,7 @@ test('run selection URL retains run/segment and insight entry, and clears on lea
 test('CSV includes run identity, actual metrics and no contact info',()=>{
   const run={id:4,analysisMode:'legacy',isBaseline:true,...BASELINE};
   const row={id:10,customer:{id:1,customerCode:'C001',name:'=NAME()',email:'private@example.com'},rfmResult:{recency:2,frequency:10,monetary:'100000.00'},clusterNumber:0,segment:{code:'VVIP'},silhouetteValue:null};
-  const csv=csvText(analysisCustomerColumns(run),[row]);
+  const csv=csvText(analysisCustomerColumns(run,{technical:true}),[row]);
   assert.ok(csv.includes('Baseline penelitian'));assert.ok(csv.includes('100000.00'));
   assert.ok(!csv.includes('private@example.com'));assert.ok(csv.includes("'=NAME()"));
 });

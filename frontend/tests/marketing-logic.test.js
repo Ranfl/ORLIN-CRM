@@ -9,10 +9,10 @@ test('explicit WIB datetime, exact promotion and selected references',()=>{
   const p=payload({});assert.deepEqual(p,{campaignName:'Comeback',analysisRunId:'4',segmentCode:'AT_RISK',promotionStrategyId:'3',promotionType:'discount',promotionValue:'15.25',promotionUnit:'percent',offerDescription:null,startDatetime:'2026-12-19T10:00:00+07:00',endDatetime:'2026-12-26T23:59:00+07:00',whatsappEnabled:true,emailEnabled:false,whatsappMessage:'Halo',emailSubject:null,emailBody:null,deliveryMode:'simulation'});
 });
 test('reject incomplete or mismatched analysis and promotion strategy',()=>{
-  assert.throws(()=>payload({analysisRunId:'5'}),/analysis run/);
+  assert.throws(()=>payload({analysisRunId:'5'}),/hasil analisis/);
   assert.throws(()=>payload({segmentCode:'LOYAL'}),/Strategi/);
   assert.throws(()=>payload({promotionStrategyId:'999'}),/Strategi/);
-  assert.throws(()=>campaignPayload(f,{...opt,run:{id:4,status:'failed'}}),/analysis run/);
+  assert.throws(()=>campaignPayload(f,{...opt,run:{id:4,status:'failed'}}),/hasil analisis/);
 });
 test('reject malformed/expired dates, non-WIB values and invalid filter ranges',()=>{
   for(const d of ['2026-02-30T12:00','2026-12-19T25:00','2026-12-19T10:00Z','2026-12-19T10:00:60'])assert.throws(()=>campaignDatetime(d),/tidak valid/);

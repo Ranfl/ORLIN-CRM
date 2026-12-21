@@ -1,3 +1,4 @@
+import MasterDeleteAction from '../components/MasterDeleteAction.jsx';
 import React, { useEffect, useState } from "react";
 import { coreApi } from "../api/core.js";
 import { useResource, useDebounced } from "../hooks/useResource.js";
@@ -372,7 +373,7 @@ export default function ServicesPage({
                                 active(s) ? "Nonaktifkan" : "Aktifkan kembali"
                               }
                               onClick={() => open("status", s.id)}
-                            />
+                            /><MasterDeleteAction kind="service" record={s} onDeleted={message => { refresh(); onShowToast(message, 'check_circle'); }} />
                           </>
                         )}
                       </div>

@@ -7,7 +7,7 @@ export const SEGMENTS = Object.freeze([
   {code:'AT_RISK',label:'At Risk',cluster:1,color:'#e76f51',objective:'Reactivation',recommendation:'Pertimbangkan penawaran comeback untuk mendorong kunjungan kembali.'},
   {code:'INACTIVE',label:'Inactive',cluster:2,color:'#88736a',objective:'Win-back / Re-engagement',recommendation:'Pertimbangkan win-back dan evaluasi kelayakan kontak.'},
 ]);
-export const MODE_LABELS={baseline:'Baseline penelitian',operational:'Operasional · rolling 36 bulan',custom:'Periode kustom',legacy:'Legacy'};
+export const MODE_LABELS={baseline:'Baseline penelitian',operational:'Operasional (36 bulan)',custom:'Periode pilihan',legacy:'Analisis lama'};
 export const validRunId=value=>{
   const s=String(value??'');
   return /^[1-9]\d*$/.test(s)&&Number.isSafeInteger(Number(s))?s:null;
@@ -52,7 +52,12 @@ export function orderedSegments(rows){
     return {...meta,...(row||{}),total:row?.total??0,percentage:row?.percentage??0};
   });
 }
-export function analysisCustomerColumns(run){
+export function analysisCustomerColumns(run,{technical=false}={}){
+  if(!technical)return [
+    ['Nama analisis',()=>run.name],['Jenis analisis',()=>modeLabel(run)],['Tanggal mulai',()=>run.startDate],['Tanggal akhir',()=>run.endDate],['Referensi',()=>run.referenceDate],
+    ['Kode pelanggan',r=>r.customer?.customerCode],['Nama',r=>r.customer?.name],['Transaksi terakhir',r=>r.rfmResult?.lastTransactionDate],
+    ['Hari sejak kunjungan terakhir',r=>r.rfmResult?.recency],['Jumlah kunjungan',r=>r.rfmResult?.frequency],['Total belanja (Rp)',r=>r.rfmResult?.monetary],['Segmen',r=>r.segment?.name||r.segment?.code],
+  ];
   return [
     ['Analysis ID',()=>run.id],['Mode',()=>modeLabel(run)],['Tanggal mulai',()=>run.startDate],['Tanggal akhir',()=>run.endDate],['Referensi',()=>run.referenceDate],
     ['Customer ID',r=>r.customer?.id],['Kode',r=>r.customer?.customerCode],['Nama',r=>r.customer?.name],['Transaksi terakhir',r=>r.rfmResult?.lastTransactionDate],
@@ -79,7 +84,7 @@ export async function collectScatter(load,signal,expectedTotal){
   if(points.length!==expected)throw new Error('Titik cluster belum lengkap.');
   return points;
 }
-export const AXES={recency:{label:'Recency (hari)',format:v=>metricText(v,1)},frequency:{label:'Frequency (kunjungan)',format:v=>metricText(v,1)},monetary:{label:'Monetary (Rp)',format:v=>new Intl.NumberFormat('id-ID',{notation:'compact',maximumFractionDigits:1}).format(v)}};
+export const AXES={recency:{label:'Hari sejak kunjungan terakhir',format:v=>metricText(v,1)},frequency:{label:'Jumlah kunjungan',format:v=>metricText(v,1)},monetary:{label:'Total belanja (Rp)',format:v=>new Intl.NumberFormat('id-ID',{notation:'compact',maximumFractionDigits:1}).format(v)}};
 export function scatterDomain(points,axis){
   const max=Math.max(0,...points.map(p=>Number(p[axis])));
   return max>0?max:1;

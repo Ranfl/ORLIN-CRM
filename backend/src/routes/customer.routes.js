@@ -1,3 +1,4 @@
+const { deleteCustomerPermanently } = require("../controllers/masterDeletion.controller");
 const express = require("express");
 
 const {
@@ -48,5 +49,8 @@ router.patch(
   validateCustomerId,
   reactivateCustomer,
 );
+
+// Hapus permanen - OWNER ONLY (endpoint deactivation tetap terpisah).
+router.delete("/:id/permanent", authorize("owner"), validateCustomerId, deleteCustomerPermanently);
 
 module.exports = router;
