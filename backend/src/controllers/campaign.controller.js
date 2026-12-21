@@ -12,6 +12,7 @@ const {
   CampaignDeliveryLog,
   Transaction,
 } = require("../models");
+const { campaignListOrder, campaignTargetOrder, campaignLogOrder } = require("../utils/listSorting");
 const { campaignBody, STATES } = require("../utils/campaignPolicy");
 const {
   id,
@@ -84,10 +85,11 @@ const getCampaigns = handler(async (req, res) => {
     ];
   if (startDate) where.endDatetime = { [Op.gt]: startOfWibDay(startDate) };
   if (endDate) where.startDatetime = { [Op.lt]: endExclusiveWib(endDate) };
+  const order = campaignListOrder(req.query);
   const data = await sequelize.transaction(async transaction => {
     const { count, rows } = await Campaign.findAndCountAll({
       where, include: includes(), limit, offset, distinct: true,
-      order: [["created_at", "DESC"], ["id", "DESC"]], transaction,
+      order, transaction,
     });
     const groups = await Campaign.count({where, group:["status"],transaction});
     const statusCounts=Object.fromEntries(STATES.map(status=>[status,0]));
@@ -140,7 +142,7 @@ const getTargets = handler(async (req, res) => {
     ],
     limit,
     offset,
-    order: [["id", "ASC"]],
+    order: campaignTargetOrder(req.query),
   });
   ok(res, { targets: rows, pagination: pageInfo(count, page, limit) });
 });
@@ -205,7 +207,7 @@ const getDeliveryLogs = handler(async (req, res) => {
     ],
     limit,
     offset,
-    order: [["id", "ASC"]],
+    order: campaignLogOrder(req.query),
   });
   ok(res, { logs: rows, pagination: pageInfo(count, page, limit) });
 });

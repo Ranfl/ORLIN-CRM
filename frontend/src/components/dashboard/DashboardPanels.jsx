@@ -51,8 +51,8 @@ export function Trend({points}) {
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-4 mt-1 text-xs">
-        {revenueOn&&<span className="text-primary">● Pendapatan (Rp, kiri)</span>}
-        {transactionsOn&&<span className="text-on-surface-variant">● Transaksi (kanan)</span>}
+        {revenueOn&&<span className="text-primary">● Pendapatan</span>}
+        {transactionsOn&&<span className="text-on-surface-variant">● Transaksi</span>}
         {pinned!=null&&<button type="button" onClick={()=>{setPinned(null);setHover(null);}} className="ml-auto underline text-primary">Tutup detail</button>}
       </div>
     </>}

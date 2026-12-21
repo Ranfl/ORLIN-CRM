@@ -1,5 +1,6 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import DashboardLayout from "./components/DashboardLayout";
+import PageErrorBoundary from "./components/PageErrorBoundary.jsx";
 import ManajemenUserPage from "./pages/ManajemenUserPage";
 import LandingPage from "./pages/LandingPage";
 import LoginPage from "./pages/LoginPage";
@@ -8,13 +9,7 @@ import DashboardPage from "./pages/DashboardPage";
 import CustomersPage from "./pages/CustomersPage";
 import ServicesPage from "./pages/ServicesPage";
 import TransaksiPage from "./pages/TransaksiPage";
-import RfmSegmentasiPage from "./pages/RfmSegmentasiPage";
-import AnalysisDetailPage from "./pages/AnalysisDetailPage";
-import StrategiPromosiPage from "./pages/StrategiPromosiPage";
-import CampaignPage from "./pages/CampaignPage";
-import AiAdvisorPage from "./pages/AiAdvisorPage";
 import NotifikasiPage from "./pages/NotifikasiPage";
-import LaporanPage from "./pages/LaporanPage";
 import { useSession } from "./auth/useSession.js";
 import { request } from "./api/client.js";
 import {
@@ -24,6 +19,14 @@ import {
   readAnalysisSelection,
   setAnalysisSelection,
 } from "./routing/routes.js";
+
+// Load heavier business modules only when opened.
+const RfmSegmentasiPage = lazy(() => import("./pages/RfmSegmentasiPage.jsx"));
+const AnalysisDetailPage = lazy(() => import("./pages/AnalysisDetailPage.jsx"));
+const StrategiPromosiPage = lazy(() => import("./pages/StrategiPromosiPage.jsx"));
+const CampaignPage = lazy(() => import("./pages/CampaignPage.jsx"));
+const AiAdvisorPage = lazy(() => import("./pages/AiAdvisorPage.jsx"));
+const LaporanPage = lazy(() => import("./pages/LaporanPage.jsx"));
 
 export default function App() {
   const [page, setPage] = useState(() => readPage(window.location));
@@ -247,6 +250,8 @@ export default function App() {
       toast={toast}
       onDismissToast={() => setToast(null)}
     >
+      <PageErrorBoundary key={visible+":"+userId} onDashboard={()=>navigate("dashboard",true)}>
+      <Suspense fallback={<div role="status" className="p-8 text-center text-sm text-on-surface-variant">Memuat halaman...</div>}>
       {visible === "forbidden" ? (
         <div className="rounded-3xl bg-surface-container-lowest border border-outline-variant/25 p-8 space-y-3">
           <span className="material-symbols-outlined text-primary text-3xl">
@@ -353,10 +358,12 @@ export default function App() {
           }}
         />
       ) : visible === "laporan" ? (
-        <LaporanPage {...pageProps} onNavigate={navigate} />
+        <LaporanPage {...pageProps} onNavigate={navigate} onOpenCampaign={(id)=>openSearchResult({page:"campaign",id})} />
       ) : visible === "manajemen-user" ? (
         <ManajemenUserPage {...pageProps} />
       ) : null}
+      </Suspense>
+      </PageErrorBoundary>
     </DashboardLayout>
   );
 }

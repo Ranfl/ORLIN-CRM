@@ -25,6 +25,19 @@ export function RunPicker({value,onChange,context,disabled=false}){
     {value&&<Resource resource={context.detail}>{contextRun&&<p className="text-xs text-on-surface-variant">{modeLabel(contextRun)} · {contextRun.referenceDate} · {contextRun.status==='completed'?'Selesai':contextRun.status} · {formatCount(contextRun.totalCustomers)} pelanggan</p>}</Resource>}
   </div>;
 }
-export function Readiness({resource}){
-  return <section className={card+' space-y-3'}><h2 className="font-serif text-lg font-bold">Kesiapan pengiriman pesan</h2><Resource resource={resource}>{resource.data&&<><div className="flex flex-wrap gap-2 items-center"><ModeBadge mode={resource.data.mode}/><span className="text-xs font-bold">{resource.data.actualDeliveryEnabled?'Pengiriman aktual diaktifkan':'Pengiriman aktual belum diaktifkan'}</span></div><div className="grid sm:grid-cols-2 gap-3">{Object.entries(resource.data.channels||{}).map(([ch,v])=><div className="rounded-2xl bg-surface-container-low p-4 text-xs space-y-1" key={ch}><b>{CHANNELS[ch]||ch}</b><p>Uji coba: {v.testReady?'Siap':'Belum siap'} · Pengiriman aktual: {v.liveReady?'Siap':'Belum siap'}</p><p className="text-on-surface-variant">{v.reason||'—'}</p></div>)}</div><p className="text-xs text-on-surface-variant">{resource.data.note}</p></>}</Resource></section>;
+export function Readiness({resource,owner=false}){
+  const data=resource.data;
+  return <section className={card+' space-y-4'}>
+    <h2 className="text-lg font-bold">Kesiapan pengiriman pesan</h2>
+    <Resource resource={resource}>{data&&<>
+      <p className="rounded-xl bg-surface-container-low p-3 text-sm text-on-surface-variant">{data.actualDeliveryEnabled?'Pengiriman aktual telah diaktifkan.':'Pengiriman pesan belum diaktifkan.'}</p>
+      <div className="grid sm:grid-cols-2 gap-3">
+        {Object.entries(data.channels||{}).map(([ch,v])=><div className="rounded-xl border border-outline-variant/25 p-4 space-y-3" key={ch}>
+          <h3 className="text-sm font-bold">{CHANNELS[ch]||ch}</h3>
+          {[['Uji coba',v.testReady],['Pengiriman aktual',v.liveReady]].map(([label,ready])=><div key={label} className="flex flex-wrap justify-between items-center gap-2 text-sm"><span>{label}</span><span className={'inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold '+(ready?'bg-emerald-100 text-emerald-800':'bg-surface-container-high text-on-surface-variant')}>{ready?'Siap':'Belum siap'}</span></div>)}
+        </div>)}
+      </div>
+  
+    </>}</Resource>
+  </section>;
 }

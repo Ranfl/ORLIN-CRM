@@ -13,6 +13,7 @@ const {
 } = require("../utils/coreValidation");
 const { startOfWibDay, endExclusiveWib } = require("../utils/businessDate");
 const tx = require("../services/transaction.service");
+const { transactionListOptions } = require("../utils/listSorting");
 
 const getTransactions = async (req, res, next) => {
   try {
@@ -46,10 +47,7 @@ const getTransactions = async (req, res, next) => {
     const { count, rows } = await Transaction.findAndCountAll({
       where,
       include: tx.includes(),
-      order: [
-        ["transactionDate", "DESC"],
-        ["id", "DESC"],
-      ],
+      ...transactionListOptions(req.query),
       limit,
       offset,
       distinct: true,
@@ -57,7 +55,11 @@ const getTransactions = async (req, res, next) => {
     return res.json({
       success: true,
       data: {
-        transactions: rows,
+        transactions: rows.map(row => {
+          const value = row.toJSON();
+          delete value._sortValue;
+          return value;
+        }),
         pagination: {
           page,
           limit,

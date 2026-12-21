@@ -46,8 +46,29 @@ export function Resource({ resource, children, empty, message='Tidak ada data.' 
   if (empty) return <p className="py-8 text-center text-sm text-on-surface-variant">{message}</p>;
   return children;
 }
-export function Table({ headers, children }) {
-  return <div className="overflow-x-auto rounded-2xl border border-outline-variant/20"><table className={'w-full text-left border-collapse '+(headers.length<=4?'min-w-105':headers.length===5?'min-w-140':'min-w-175')}><thead><tr className="bg-surface-container-low/90 border-b border-outline-variant/25 text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">{headers.map(h=><th key={h} scope="col" className="py-3 px-4">{h}</th>)}</tr></thead><tbody className="divide-y divide-outline-variant/15 text-sm">{children}</tbody></table></div>;
+// Existing plain headers remain supported. Sort state belongs to each table
+// so its API query, pagination, and CSV can use the same order.
+export function Table({ headers, children, sortKeys = [], sort, onSort, resource, empty = false, message, headerClasses = {} }) {
+  return <div className="overflow-x-auto rounded-2xl border border-outline-variant/20">
+    <table className={'w-full text-left border-collapse '+(headers.length<=4?'min-w-105':headers.length===5?'min-w-140':'min-w-175')}>
+      <thead><tr className="bg-surface-container-low/90 border-b border-outline-variant/25 text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">
+        {headers.map((header,index)=>{
+          const key=sortKeys[index], sortable=!!key&&!!onSort;
+          const selected=sortable&&sort?.sortBy===key;
+          const ascending=selected&&sort.sortDirection==='asc';
+          const ariaSort=selected?(ascending?'ascending':'descending'):undefined;
+          return <th key={header} scope="col" aria-sort={ariaSort} className={'py-3 px-4 '+(headerClasses[index]||'')}>
+            {sortable?<button type="button" className={'inline-flex items-center gap-1 text-left uppercase font-bold tracking-wider hover:text-primary cursor-pointer focus-visible:outline-primary '+(selected?'text-primary':'')} title={'Urutkan '+header+(selected&&ascending?' menurun':' menaik')} onClick={()=>onSort(key)}>
+              {header}<span aria-hidden="true" className="material-symbols-outlined text-sm shrink-0">{selected?(ascending?'arrow_upward':'arrow_downward'):'unfold_more'}</span>
+            </button>:header}
+          </th>;
+        })}
+      </tr></thead><tbody className="divide-y divide-outline-variant/15 text-sm">
+        {resource&&(resource.status!=='ready'||empty)?
+          <tr><td colSpan={headers.length}><Resource resource={resource} empty={empty} message={message}/></td></tr>:children}
+      </tbody>
+    </table>
+  </div>;
 }
 export const Cell = ({ children, className='' }) => <td className={'py-3 px-4 '+className}>{children}</td>;
 export function Pagination({ p, page, onChange }) {

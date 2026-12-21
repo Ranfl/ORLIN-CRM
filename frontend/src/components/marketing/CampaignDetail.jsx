@@ -6,11 +6,12 @@ import {ModeBadge,SegmentBadge,Readiness} from './MarketingShared.jsx';
 import CampaignForm from './CampaignForm.jsx';
 import CheckoutApproval from './CheckoutApproval.jsx';
 import {actionPolicy,campaignActionGroups,CHANNELS,LOG_STATES,maskRecipient,promotionText,campaignChannels} from '../../utils/marketingLogic.js';
-import {formatCount} from '../../utils/analysisLogic.js';
+import {nextSort,sortRows} from '../../utils/tableSorting.js';
+import {formatCount,validRunId} from '../../utils/analysisLogic.js';
 import {showDate,collectPages,downloadCsv} from '../../utils/coreLogic.js';
 
 const ACTIONS={
- freeze:['Bekukan target','lock','Target akan dibentuk dari pelanggan aktif dengan kontak berformat valid. Setelah dibekukan, draft dan target tidak dapat diubah. Ini bukan verifikasi persetujuan marketing.'],
+ freeze:['Kunci target','lock','Target dibentuk dari pelanggan aktif dengan kontak valid. Setelah dikunci, draft dan target tidak dapat diubah. Persetujuan menerima pesan tetap perlu diverifikasi.'],
  simulate:['Jalankan simulasi','science','Buat log simulasi untuk setiap target dan channel yang dipilih. Tidak ada pesan yang dikirim.'],
  test:['Kirim uji coba','send','Kirim uji ke kontak uji yang terdaftar, bukan seluruh target. Pastikan layanan pengiriman dan penerima uji sudah diverifikasi.'],
  schedule:['Jadwalkan','event','Jadwalkan campaign sesuai periode yang tersimpan. Simulasi tidak mengirim pesan.'],
@@ -22,30 +23,58 @@ function CampaignRecords({id,version,tab,owner}){
   const [page,setPage]=useState(1),[channel,setChannel]=useState('all'),[status,setStatus]=useState('all');
   const task=useTask(),logs=tab==='logs';
   const [technical,setTechnical]=useState(false);
+  const [sort,setSort]=useState({sortBy:'id',sortDirection:'asc'});
+  const onSort=key=>{setSort(old=>nextSort(old,key));setPage(1);};
   const showTechnical=owner&&technical;
-  const query={page,limit:20,...(logs?{channel,status}:{})};
+  const query={page,limit:20,...(logs?{channel,status}:{}),...sort};
   const resource=useResource(['campaign-records',id,version,tab,query],signal=>logs?api.logs(id,query,signal):api.targets(id,query,signal));
   const records=resource.data?.[logs?'logs':'targets']||[];
   const columns=logs?[
     ['Kode pelanggan',r=>r.customer?.customerCode],['Nama',r=>r.customer?.name],['Cara pengiriman',r=>CHANNELS[r.channel]||r.channel],['Penerima (disamarkan)',r=>maskRecipient(r.recipient)],['Status',r=>LOG_STATES[r.status]||r.status],['Percobaan',r=>r.attemptNumber],...(showTechnical?[['Provider message ID',r=>r.providerMessageId]]:[]),['Waktu pengiriman',r=>showDate(r.sentAt)],['Dibuat',r=>showDate(r.created_at)]
-  ]:[['Kode pelanggan',r=>r.customer?.customerCode],['Nama',r=>r.customer?.name],['Status master saat ini',r=>r.customer?.isActive?'Aktif':'Nonaktif'],...(showTechnical?[['Analysis ID',r=>r.analysisRunId]]:[]),['Dikunci',r=>showDate(r.created_at)]];
+  ]:[['Kode pelanggan',r=>r.customer?.customerCode],['Nama',r=>r.customer?.name],['Status saat ini',r=>r.customer?r.customer.isActive?'Aktif':'Nonaktif':'—'],...(showTechnical?[['Analysis ID',r=>r.analysisRunId]]:[]),['Dikunci',r=>showDate(r.created_at)]];
   function exportRows(){task.run(async signal=>{
-    const rows=await collectPages((page,limit,signal)=>logs?api.logs(id,{page,limit,channel,status},signal):api.targets(id,{page,limit},signal),logs?'logs':'targets',signal);
+    const rows=await collectPages((page,limit,signal)=>logs?api.logs(id,{...query,page,limit},signal):api.targets(id,{...query,page,limit},signal),logs?'logs':'targets',signal);
     if(!signal.aborted)downloadCsv('campaign-'+id+'-'+tab+(showTechnical?'-teknis':'')+'.csv',columns,rows);
   });}
-  return <div className="space-y-3">
-    <div className="flex flex-wrap gap-2 justify-between items-center"><div className="flex flex-wrap gap-2">{logs&&<><select className={input+' w-auto!'} aria-label="Cara pengiriman" value={channel} onChange={e=>{setChannel(e.target.value);setPage(1);}}><option value="all">Semua cara pengiriman</option>{Object.entries(CHANNELS).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select><select className={input+' w-auto!'} aria-label="Status log" value={status} onChange={e=>{setStatus(e.target.value);setPage(1);}}><option value="all">Semua status</option>{Object.entries(LOG_STATES).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></>}</div><div className="flex gap-2"><Button icon="refresh" onClick={resource.reload}>Muat ulang</Button><Button icon="download" disabled={task.busy||!resource.data?.pagination?.totalData} onClick={exportRows}>{task.busy?'Mengekspor...':'CSV semua hasil filter'}</Button></div></div>
+  return <div className="space-y-4">
+    <h2 className="text-lg font-bold">{logs?'Riwayat pengiriman':'Daftar pelanggan sasaran'}</h2>
+    <div className="flex flex-wrap gap-2 justify-between items-center"><div className="flex flex-wrap gap-2">{logs&&<><select className={input+' w-auto!'} aria-label="Cara pengiriman" value={channel} onChange={e=>{setChannel(e.target.value);setPage(1);}}><option value="all">Semua cara pengiriman</option>{Object.entries(CHANNELS).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select><select className={input+' w-auto!'} aria-label="Status log" value={status} onChange={e=>{setStatus(e.target.value);setPage(1);}}><option value="all">Semua status</option>{Object.entries(LOG_STATES).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></>}</div><div className="flex gap-2"><Button icon="refresh" onClick={resource.reload}>Muat ulang</Button><Button icon="download" disabled={task.busy||!resource.data?.pagination?.totalData} onClick={exportRows}>{task.busy?'Mengekspor...':'Ekspor CSV'}</Button></div></div>
     <ErrorNote error={task.error}/>
-    {owner&&<label className="inline-flex items-center gap-2 text-xs"><input type="checkbox" checked={technical} onChange={e=>setTechnical(e.target.checked)}/> Tampilkan identitas teknis (termasuk CSV)</label>}
-    <p className="text-xs text-on-surface-variant">{logs?'Satu baris mewakili satu percobaan pengiriman. Status terkirim bukan bukti pesan diterima, dibaca, atau promosi digunakan.':'Daftar target yang dibekukan. Status aktif pelanggan dapat berubah setelah target dibekukan.'}</p>
-    <Resource resource={resource} empty={!records.length} message={logs?'Belum ada riwayat pengiriman sesuai filter.':'Belum ada target yang dikunci.'}><Table headers={logs?['Pelanggan','Cara pengiriman / penerima','Status','Percobaan','Waktu','Catatan']:['Kode','Nama','Status pelanggan',...(showTechnical?['Analysis ID']:[]),'Dikunci']}>{records.map(r=><tr key={r.id} className="hover:bg-surface-container-low/50">{logs?<><Cell><b>{r.customer?.name||'—'}</b><div className="text-on-surface-variant">{r.customer?.customerCode||'—'}</div></Cell><Cell>{CHANNELS[r.channel]||r.channel}<div className="text-on-surface-variant">{maskRecipient(r.recipient)}</div></Cell><Cell><Status value={r.status}/></Cell><Cell>{r.attemptNumber}</Cell><Cell>{showTechnical&&<div className="max-w-44 break-all">{r.providerMessageId||'—'}</div>}<div>Dikirim: {showDate(r.sentAt)}</div><div>Dibuat: {showDate(r.created_at)}</div></Cell><Cell className="max-w-52 wrap-break-word">{r.errorMessage||'—'}</Cell></>:<><Cell>{r.customer?.customerCode||'—'}</Cell><Cell>{r.customer?.name||'—'}</Cell><Cell><Status value={r.customer?.isActive?'active':'inactive'}/></Cell>{showTechnical&&<Cell>#{r.analysisRunId}</Cell>}<Cell>{showDate(r.created_at)}</Cell></>}</tr>)}</Table><Pagination p={resource.data?.pagination} page={page} onChange={setPage}/></Resource>
+    {owner&&<label className="inline-flex items-center gap-2 text-xs"><input type="checkbox" checked={technical} onChange={e=>{setTechnical(e.target.checked);if(!e.target.checked&&sort.sortBy==='analysisRunId'){setSort({sortBy:'id',sortDirection:'asc'});setPage(1);}}}/> Tampilkan detail teknis (termasuk CSV)</label>}
+
+    <Resource resource={resource} empty={!records.length} message={logs?'Belum ada riwayat pengiriman sesuai filter.':'Belum ada target yang dikunci.'}><Table headers={logs?['Pelanggan','Cara pengiriman / penerima','Status','Percobaan','Waktu dikirim','Catatan']:['Kode','Nama','Status saat ini',...(showTechnical?['Analysis ID']:[]),'Tanggal dikunci']} sortKeys={logs?['customerName','channel','status','attemptNumber','sentAt','errorMessage']:['customerCode','customerName','customerStatus',...(showTechnical?['analysisRunId']:[]),'created_at']} sort={sort} onSort={onSort}>{records.map(r=><tr key={r.id} className="hover:bg-surface-container-low/50">{logs?<><Cell><b>{r.customer?.name||'—'}</b><div className="text-on-surface-variant">{r.customer?.customerCode||'—'}</div></Cell><Cell>{CHANNELS[r.channel]||r.channel}<div className="text-on-surface-variant">{maskRecipient(r.recipient)}</div></Cell><Cell><Status value={r.status}/></Cell><Cell>{r.attemptNumber}</Cell><Cell>{showTechnical&&<div className="max-w-44 break-all">{r.providerMessageId||'—'}</div>}<div>Dikirim: {showDate(r.sentAt)}</div><div>Dibuat: {showDate(r.created_at)}</div></Cell><Cell className="max-w-52 wrap-break-word">{r.errorMessage||'—'}</Cell></>:<><Cell>{r.customer?.customerCode||'—'}</Cell><Cell>{r.customer?.name||'—'}</Cell><Cell>{r.customer?<Status value={r.customer.isActive?'active':'inactive'}/>: '—'}</Cell>{showTechnical&&<Cell>#{r.analysisRunId}</Cell>}<Cell>{showDate(r.created_at)}</Cell></>}</tr>)}</Table><Pagination p={resource.data?.pagination} page={page} onChange={setPage}/></Resource>
   </div>;
 }
-function Timeline({c}){
-  return <div className="grid grid-cols-2 lg:grid-cols-3 gap-3">{[['Dibuat',c.created_at],['Target dikunci',c.targetsFrozenAt],['Simulasi',c.simulatedAt],['Dijadwalkan',c.scheduledAt],['Dimulai',c.startedAt],['Selesai',c.completedAt],['Dibatalkan',c.cancelledAt]].map(([k,v])=><div key={k} className="rounded-xl bg-surface-container-low p-3"><p className="text-[11px] text-on-surface-variant">{k}</p><b className="text-xs">{showDate(v)}</b></div>)}</div>;
+function CampaignInfo({c,onOpenAnalysis}){
+  const hasAnalysis=!!validRunId(c.analysisRunId)&&!!onOpenAnalysis;
+  return <section className={card+' space-y-4 min-w-0'}>
+    <h2 className="text-lg font-bold">Informasi campaign</h2>
+    <div>
+      <p className="text-xs font-semibold text-on-surface-variant">Penawaran</p>
+      <p className="mt-1 text-xl font-bold text-primary wrap-break-word">{promotionText(c)||'—'}</p>
+      {c.offerDescription&&<p className="mt-2 text-sm whitespace-pre-wrap wrap-break-word">{c.offerDescription}</p>}
+    </div>
+    <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 border-t border-outline-variant/20 pt-4 text-sm">
+      {[['Mulai',showDate(c.startDatetime)],['Berakhir',showDate(c.endDatetime)],['Strategi promosi',c.promotionStrategy?.strategyName||'—'],['Cara pengiriman',campaignChannels(c).map(ch=>CHANNELS[ch]).join(' + ')||'—'],['Kode campaign',c.campaignCode||'—'],['Dibuat oleh',c.creator?.name||'—']].map(([label,value])=><div key={label} className="min-w-0"><dt className="text-xs text-on-surface-variant">{label}</dt><dd className="mt-1 font-semibold wrap-break-word">{value}</dd></div>)}
+      <div className="min-w-0 sm:col-span-2">
+        <dt className="text-xs text-on-surface-variant">Hasil segmentasi</dt>
+        <dd className="mt-1 font-semibold wrap-break-word">{c.analysisRun?.name||'Analisis pelanggan'}</dd>
+        {hasAnalysis&&<button type="button" className="mt-2 text-sm font-semibold text-primary hover:underline cursor-pointer" onClick={()=>onOpenAnalysis(c.analysisRunId,c.segment?.code)}>Lihat hasil segmentasi <span aria-hidden="true">→</span></button>}
+      </div>
+    </dl>
+  </section>;
+}
+function Timeline({c,owner}){
+  const events=[['Dibuat',c.created_at],['Target dikunci',c.targetsFrozenAt],['Simulasi selesai',c.simulatedAt],['Dijadwalkan',c.scheduledAt],['Dimulai',c.startedAt],['Selesai',c.completedAt],['Dibatalkan',c.cancelledAt]].filter(([,date])=>date);
+  return <section className={card+' space-y-4 min-w-0'}>
+    <h2 className="text-lg font-bold">Riwayat campaign</h2>
+    {events.length?<ol className="divide-y divide-outline-variant/20">{events.map(([label,date])=><li key={label} className="flex flex-wrap items-center justify-between gap-2 py-3 text-sm"><span className="inline-flex items-center gap-2 font-semibold"><span aria-hidden="true" className="material-symbols-outlined text-primary text-lg">check_circle</span>{label}</span><span className="text-on-surface-variant tabular-nums">{showDate(date)}</span></li>)}</ol>:<p className="text-sm text-on-surface-variant">Belum ada riwayat.</p>}
+    {owner&&<details className="text-xs border-t border-outline-variant/20 pt-3"><summary className="cursor-pointer font-semibold text-primary">Detail teknis riwayat</summary><p className="mt-2 wrap-break-word">Sumber: {c.lastTransitionSource||'—'}</p><p className="mt-1 wrap-break-word">Alasan: {c.lastTransitionReason||'—'}</p></details>}
+  </section>;
 }
 export default function CampaignDetail({id,user,onBack,onShowToast,onNotificationsChanged,onOpenAnalysis}){
   const [version,setVersion]=useState(0),[tab,setTab]=useState('overview'),[confirm,setConfirm]=useState(null),[edit,setEdit]=useState(false),[now,setNow]=useState(Date.now());
+  const [summarySort,setSummarySort]=useState(null);
   const detail=useResource(['campaign',id,version],signal=>api.campaign(id,signal));
   const readiness=useResource(['campaign-ready',id,version],signal=>api.readiness(id,signal));
   const preview=useResource(['campaign-preview',id,version],signal=>api.preview(id,signal));
@@ -53,6 +82,7 @@ export default function CampaignDetail({id,user,onBack,onShowToast,onNotificatio
   const task=useTask(),c=detail.data?.campaign;
   const owner=user.role==='owner';
   const allowed=actionPolicy(detail.data,preview.data,readiness.data,summary.data,owner,now);
+  const summaryRows=sortRows(Object.entries(CHANNELS).map(([ch,name])=>({ch,name,...summary.data?.summary?.[ch]})),summarySort,{name:r=>r.name,...Object.fromEntries(['total','pending','simulated','sent','failed'].map(key=>[key,{type:'number',get:r=>r[key]}]))});
   const groups=campaignActionGroups(c?.deliveryMode,allowed);
   const actionButton=a=>{const [title,icon]=ACTIONS[a];return <Button key={a} icon={icon} primary={a!=='cancel'&&allowed[a]} disabled={!allowed[a]||task.busy} onClick={()=>{task.clear();setConfirm(a);}}>{title}</Button>;};
   function refresh(){setVersion(v=>v+1);setNow(Date.now());}
@@ -72,32 +102,45 @@ export default function CampaignDetail({id,user,onBack,onShowToast,onNotificatio
     });
   }
   return <div className="space-y-5">
-    <Header title={c?.campaignName||'Detail Campaign'} description={c?.campaignCode||'Riwayat campaign'}><Button icon="arrow_back" onClick={onBack}>Daftar campaign</Button><Button icon="refresh" disabled={task.busy} onClick={refresh}>Muat ulang</Button></Header>
-    <Resource resource={detail}>{c&&<>
-      <section className={card+' space-y-3'}><div className="flex flex-wrap items-center gap-2"><ModeBadge mode={c.deliveryMode}/><Status value={c.status}/><SegmentBadge code={c.segment?.code} name={c.segment?.name}/></div><h2 className="font-serif text-2xl font-bold">{promotionText(c)}</h2><p className="text-sm whitespace-pre-wrap wrap-break-word">{c.offerDescription||'Tidak ada deskripsi penawaran.'}</p><div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs"><div><p className="text-on-surface-variant">Hasil analisis</p><b>{c.analysisRun?.name||'Analisis pelanggan'}</b><button className="block mt-1 underline text-primary cursor-pointer" onClick={()=>onOpenAnalysis(c.analysisRunId,c.segment?.code)}>Lihat analisis</button></div><div><p className="text-on-surface-variant">Strategi</p><b>{c.promotionStrategy?.strategyName||'Tanpa strategi master'}</b></div><div><p className="text-on-surface-variant">Mulai – selesai</p><b>{showDate(c.startDatetime)} – {showDate(c.endDatetime)}</b></div><div><p className="text-on-surface-variant">Cara pengiriman / pembuat</p><b>{campaignChannels(c).map(ch=>CHANNELS[ch]).join(' + ')} · {c.creator?.name||'—'}</b></div></div></section>
-      <CheckoutApproval campaign={c} owner={owner} usage={detail.data.checkoutUsage} onChanged={refresh} onShowToast={onShowToast}/>
+    <Header title={c?.campaignName||'Detail Campaign'} description={c?"Detail campaign":undefined}><Button icon="arrow_back" onClick={onBack}>Daftar campaign</Button><Button icon="refresh" disabled={task.busy} onClick={refresh}>Muat ulang</Button>{owner&&c&&allowed.edit&&<Button icon="edit" primary disabled={task.busy} onClick={()=>setEdit(true)}>Edit draft</Button>}</Header>
+    <Resource resource={detail} empty={!c} message="Detail campaign tidak ditemukan. Muat ulang atau kembali ke daftar campaign.">{c&&<>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-outline-variant/25 pb-3">
+        <Tabs value={tab} onChange={setTab} options={ [['overview','Promo transaksi'],['delivery','Pengiriman'],['targets','Pelanggan sasaran'],['logs','Riwayat pengiriman'],['message','Pesan & riwayat']] }/>
+        <div className="flex flex-wrap items-center gap-2.5"><SegmentBadge code={c.segment?.code} name={c.segment?.name}/><Status value={c.status}/><ModeBadge mode={c.deliveryMode}/></div>
+      </div>
+      {tab==='overview'&&<CheckoutApproval campaign={c} owner={owner} usage={detail.data.checkoutUsage} onChanged={refresh} onShowToast={onShowToast}><CampaignInfo c={c} onOpenAnalysis={onOpenAnalysis}/></CheckoutApproval>}
+      {tab==='delivery'&&<>
       <SummaryStrip items={[
-        {icon:'groups',label:'Target dikunci',value:formatCount(detail.data.targetCount),hint:detail.data.targetFrozen?'Dikunci':'Belum dikunci'},
-        {icon:'science',label:'Pelanggan disimulasikan',value:formatCount(summary.data?.uniqueSimulatedTargets),hint:'Pelanggan unik'},
-        {icon:'receipt_long',label:'Percobaan pengiriman',value:formatCount(summary.data?.summary?.total),hint:'Percobaan per channel'},
-        {icon:'send',label:'Status terkirim',value:summary.data?.summary?formatCount(Number(summary.data.summary.whatsapp?.sent||0)+Number(summary.data.summary.email?.sent||0)):'—',hint:'Status log, bukan diterima/dibaca'}
+        {icon:'groups',label:'Target dikunci',value:formatCount(detail.data.targetCount),hint:detail.data.targetFrozen?'Dikunci':''},
+        {icon:'science',label:'Pelanggan disimulasikan',value:formatCount(summary.data?.uniqueSimulatedTargets),hint:''},
+        {icon:'receipt_long',label:'Percobaan pengiriman',value:formatCount(summary.data?.summary?.total),hint:''},
+        {icon:'send',label:'Status terkirim',value:summary.data?.summary?formatCount(Number(summary.data.summary.whatsapp?.sent||0)+Number(summary.data.summary.email?.sent||0)):'—',hint:''}
       ]}/>
-      <section className={card+' space-y-3'}><div className="flex flex-wrap justify-between gap-2"><h2 className="font-serif text-lg font-bold">Eksekusi campaign</h2>{owner&&<Button icon="edit" disabled={!allowed.edit||task.busy} onClick={()=>setEdit(true)}>Edit draft</Button>}</div>
-        <p className="text-xs text-on-surface-variant">{c.deliveryMode==='simulation'?'Mode simulasi: kunci target, jalankan simulasi, jadwalkan sebelum mulai, mulai saat periode aktif dan selesaikan setelah berakhir. Tidak ada pengiriman aktual.':c.deliveryMode==='test'?'Mode uji coba hanya mengirim ke kontak uji yang terdaftar. Pengiriman belum tersedia sebelum sistem siap.':'Mode pengiriman aktual: draft dan penguncian target tersedia. Penjadwalan dan mulai hanya tersedia jika layanan pengiriman siap.'}</p>
+      <section className={card+' space-y-3'}><div className="flex flex-wrap justify-between gap-2"><h2 className="text-lg font-bold">Aksi campaign</h2></div>
+        <p className="text-xs text-on-surface-variant">{c.deliveryMode==='simulation'?'':c.deliveryMode==='test'?'Uji coba hanya untuk kontak uji terdaftar.':'Pengiriman aktual hanya dapat dimulai jika layanan pengiriman siap.'}</p>
         {owner?<><div className="flex flex-wrap gap-2">{groups.ready.length?groups.ready.map(actionButton):<p className="text-xs text-on-surface-variant">Belum ada tindakan yang dapat dijalankan.</p>}</div>
-          {groups.blocked.length>0&&<details className="text-xs"><summary className="cursor-pointer font-semibold text-primary">Aksi belum tersedia ({groups.blocked.length})</summary><div className="mt-2 flex flex-wrap gap-2">{groups.blocked.map(actionButton)}</div></details>}</>:<p className="text-xs font-semibold">Staff memiliki akses baca saja.</p>}
+          {groups.blocked.length>0&&<details className="text-xs"><summary className="cursor-pointer font-semibold text-primary">Aksi belum tersedia ({groups.blocked.length})</summary><div className="mt-2 flex flex-wrap gap-2">{groups.blocked.map(actionButton)}</div></details>}</>:<p className="text-xs font-semibold">Aksi campaign hanya dapat dilakukan Owner.</p>}
         {owner&&c.status==='draft'&&detail.data.targetFrozen&&<p className="text-xs font-semibold text-primary">Target sudah dibekukan; untuk mengubah penawaran atau target, buat campaign baru.</p>}
-        {c.status==='scheduled'&&<p className="text-xs text-on-surface-variant">Mulai hanya pada periode yang ditentukan; penjadwal otomatis (jika aktif) dapat memperbarui status tanpa tombol. Muat ulang untuk melihat status aktual.</p>}
-        {c.status==='active'&&<p className="text-xs text-on-surface-variant">Selesaikan setelah waktu akhir atau tunggu penjadwal otomatis; muat ulang status.</p>}
+        {c.status==='scheduled'&&<p className="text-xs text-on-surface-variant">Campaign dapat dimulai saat periode berlaku. Muat ulang untuk melihat perubahan status otomatis.</p>}
+        {c.status==='active'&&<p className="text-xs text-on-surface-variant">Campaign dapat diselesaikan setelah periode berakhir.</p>}
       </section>
-      <Tabs value={tab} onChange={setTab} options={ [['overview','Ringkasan'],['targets','Target dikunci'],['logs','Riwayat pengiriman'],['message','Pesan & riwayat']] }/>
-      {tab==='overview'&&<>
-        <Readiness resource={readiness}/>
-        <section className={card+' space-y-3'}><h2 className="font-serif text-lg font-bold">Perkiraan target saat ini</h2><Resource resource={preview}>{preview.data&&<><div className="grid grid-cols-2 md:grid-cols-4 gap-3">{[['Anggota segmen',preview.data.totalSegment],['Nonaktif',preview.data.inactive],['Tanpa kontak valid',preview.data.missingContact],['Memenuhi syarat saat ini',preview.data.eligibleTargets]].map(([k,v])=><div key={k} className="rounded-xl bg-surface-container-low p-3"><p className="text-xs text-on-surface-variant">{k}</p><b className="block text-lg mt-1">{formatCount(v)}</b></div>)}</div><p className="text-xs font-semibold">{Object.entries(preview.data.channelCounts||{}).map(([ch,total])=>CHANNELS[ch]+': '+formatCount(total)).join(' · ')}</p><p className="text-xs text-on-surface-variant">{preview.data.note}</p></>}</Resource></section>
-        <section className={card+' space-y-3'}><h2 className="font-serif text-lg font-bold">Ringkasan pengiriman</h2><Resource resource={summary}>{summary.data&&<><Table headers={['Cara pengiriman','Total','Menunggu','Simulasi','Terkirim','Gagal']}>{Object.entries(CHANNELS).map(([ch,name])=><tr key={ch}><Cell>{name}</Cell>{['total','pending','simulated','sent','failed'].map(k=><Cell key={k}>{formatCount(summary.data.summary?.[ch]?.[k])}</Cell>)}</tr>)}</Table><p className="text-xs text-on-surface-variant">Jumlah percobaan per cara pengiriman. Tidak mengukur penggunaan voucher atau keuntungan promosi.</p></>}</Resource></section>
+
+        <div className="grid gap-5 xl:grid-cols-2 items-start">
+        <section className={card+' space-y-4 min-w-0'}><h2 className="text-lg font-bold">Perkiraan target saat ini</h2><Resource resource={preview}>{preview.data&&<><div className="grid grid-cols-2 gap-4">{[['Pelanggan dalam segmen',preview.data.totalSegment],['Nonaktif',preview.data.inactive],['Tanpa kontak valid',preview.data.missingContact],['Memenuhi syarat',preview.data.eligibleTargets]].map(([k,v])=><div key={k} className="border-b border-outline-variant/20 pb-3 min-w-0"><p className="text-xs text-on-surface-variant">{k}</p><b className="block text-xl mt-1 tabular-nums">{formatCount(v)}</b></div>)}</div><p className="text-xs font-semibold">{Object.entries(preview.data.channelCounts||{}).map(([ch,total])=>CHANNELS[ch]+': '+formatCount(total)).join(' · ')}</p></>}</Resource></section>
+        <Readiness resource={readiness} owner={owner}/>
+        </div>
+        <section className={card+' space-y-3'}><h2 className="text-lg font-bold">Ringkasan pengiriman</h2><Resource resource={summary}>{summary.data&&<><Table headers={['Cara pengiriman','Total','Menunggu','Simulasi','Terkirim','Gagal']} sortKeys={['name','total','pending','simulated','sent','failed']} sort={summarySort} onSort={key=>setSummarySort(old=>nextSort(old,key))}>{summaryRows.map(row=><tr key={row.ch}><Cell>{row.name}</Cell>{['total','pending','simulated','sent','failed'].map(k=><Cell key={k}>{formatCount(row[k])}</Cell>)}</tr>)}</Table></>}</Resource></section>
       </>}
       {(tab==='targets'||tab==='logs')&&<section className={card}><CampaignRecords owner={owner} key={tab} id={id} version={version} tab={tab}/></section>}
-      {tab==='message'&&<><section className={card+' space-y-4'}><h2 className="font-serif text-lg font-bold">Konten pesan tersimpan</h2>{c.whatsappEnabled&&<div className="rounded-2xl bg-[#e1ece5] p-4"><b className="text-sm">WhatsApp</b><p className="text-sm whitespace-pre-wrap wrap-break-word mt-2">{c.whatsappMessage||'—'}</p></div>}{c.emailEnabled&&<div className="rounded-2xl bg-surface-container-low p-4"><b className="text-xs text-primary">Email</b><p className="font-bold text-sm mt-2 wrap-break-word">{c.emailSubject||'—'}</p><p className="text-sm whitespace-pre-wrap wrap-break-word mt-2">{c.emailBody||'—'}</p></div>}</section><section className={card+' space-y-3'}><h2 className="font-serif text-lg font-bold">Riwayat campaign</h2><Timeline c={c}/><p className="text-xs text-on-surface-variant">Transisi terakhir: {c.lastTransitionSource||'—'} · {c.lastTransitionReason||'—'}</p></section></>}
+      {tab==='message'&&<div className="grid gap-5 xl:grid-cols-2 items-start">
+        <section className={card+' space-y-4 min-w-0'}>
+          <h2 className="text-lg font-bold">Pesan campaign</h2>
+          {c.whatsappEnabled&&<div className="rounded-xl border border-outline-variant/25 p-4"><h3 className="text-sm font-bold">WhatsApp</h3><p className="text-sm whitespace-pre-wrap wrap-break-word mt-2">{c.whatsappMessage||'Belum ada pesan.'}</p></div>}
+          {c.emailEnabled&&<div className="rounded-xl border border-outline-variant/25 p-4"><h3 className="text-sm font-bold">Email</h3><p className="font-semibold text-sm mt-2 wrap-break-word">{c.emailSubject||'—'}</p><p className="text-sm whitespace-pre-wrap wrap-break-word mt-2">{c.emailBody||'Belum ada pesan.'}</p></div>}
+          {!c.whatsappEnabled&&!c.emailEnabled&&<p className="text-sm text-on-surface-variant">Belum ada cara pengiriman yang dipilih.</p>}
+        </section>
+        <Timeline c={c} owner={owner}/>
+      </div>}
       {edit&&<CampaignForm campaign={c} onClose={()=>setEdit(false)} onSaved={()=>{setEdit(false);refresh();onShowToast?.('Draft disimpan.','check_circle');}}/>}
       {confirm&&<Dialog title={ACTIONS[confirm][0]} busy={task.busy} onClose={()=>setConfirm(null)}><div className="space-y-4"><div className="flex gap-2 items-center"><ModeBadge mode={c.deliveryMode}/><b className="text-sm">{c.campaignName}</b></div><p className="text-sm">{ACTIONS[confirm][2]}</p>{confirm==='freeze'&&<p className="text-xs">Perkiraan target memenuhi syarat: {formatCount(preview.data?.eligibleTargets)}; sistem memeriksa kembali saat konfirmasi.</p>}<ErrorNote error={task.error}/>{task.error&&<p className="text-xs text-on-surface-variant">Jika koneksi terputus, tutup dan muat ulang sebelum mencoba lagi untuk memeriksa status terakhir.</p>}<div className="flex gap-2 justify-end"><Button disabled={task.busy} onClick={()=>setConfirm(null)}>Kembali</Button><Button primary disabled={task.busy||!allowed[confirm]} onClick={execute}>{task.busy?'Memproses...':'Konfirmasi'}</Button></div></div></Dialog>}
     </>}</Resource>

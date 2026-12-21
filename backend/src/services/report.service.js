@@ -259,7 +259,8 @@ const getTransactionReport = async (startDate, endDate) => {
 
       ORDER BY
         totalQuantity DESC,
-        revenue DESC
+        revenue DESC,
+        s.id ASC
 
       LIMIT 10
       `,
@@ -274,11 +275,21 @@ const getTransactionReport = async (startDate, endDate) => {
     },
   );
 
+  // Keep whitespace before named replacements. Sequelize 6 does not
+  // recognize a replacement immediately after the '<' operator.
   const [gross] = await sequelize.query(
-    `SELECT COALESCE(SUM(d.subtotal),0) AS grossServiceRevenue
-     FROM transaction_details d JOIN transactions t ON t.id=d.transaction_id
-     WHERE t.status='completed' AND t.transaction_date>=:startDate AND t.transaction_date<:endDate`,
-    { replacements:{startDate:`${startDate} 00:00:00`,endDate:`${addDays(endDate,1)} 00:00:00`}, type: QueryTypes.SELECT }
+    `SELECT COALESCE(SUM(d.subtotal), 0) AS grossServiceRevenue
+     FROM transaction_details d
+     JOIN transactions t ON t.id = d.transaction_id
+     WHERE t.status = 'completed'
+       AND t.transaction_date >= :startDate AND t.transaction_date < :endDate`,
+    {
+      replacements: {
+        startDate: `${startDate} 00:00:00`,
+        endDate: `${addDays(endDate, 1)} 00:00:00`,
+      },
+      type: QueryTypes.SELECT,
+    },
   );
   // Top customers
   const topCustomers = await sequelize.query(

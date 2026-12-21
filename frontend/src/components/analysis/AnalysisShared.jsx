@@ -2,7 +2,7 @@ import React, {useEffect} from 'react';
 import {analysisApi} from '../../api/analysis.js';
 import {useResource} from '../../hooks/useResource.js';
 import {card, Button, Kpi, SummaryStrip, Resource, Status} from '../CoreUI.jsx';
-import {SEGMENTS,orderedSegments,modeLabel,metricText,percentText,formatCount} from '../../utils/analysisLogic.js';
+import {SEGMENTS,orderedSegments,modeLabel,metricText,percentText,formatCount,rangePosition} from '../../utils/analysisLogic.js';
 import {money,showDate} from '../../utils/coreLogic.js';
 
 export function useRunContext(selectedId){
@@ -35,7 +35,7 @@ export function RunMetadata({run,showIdentity=true}){
   return <section className={card+' space-y-3'}>
     {showIdentity?<div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-bold wrap-break-word">{run.name}</h2><p className="text-xs text-on-surface-variant mt-1">{modeLabel(run)}</p></div><Status value={run.status}/></div>:<h2 className="text-lg font-bold">Ringkasan analisis</h2>}
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
-      {[['Periode transaksi',run.startDate+' – '+run.endDate],['Tanggal referensi',run.referenceDate],['Transaksi dianalisis',formatCount(run.inputTransactionCount)],['Pelanggan dianalisis',formatCount(run.totalCustomers)],['Jumlah segmen',formatCount(run.kValue)],['Selesai dianalisis',showDate(run.completedAt)]].map(([label,value])=><div key={label}><p className="text-xs text-on-surface-variant mb-1">{label}</p><b className="wrap-break-word">{value}</b></div>)}
+      {[...(showIdentity?[['Periode transaksi',run.startDate+' – '+run.endDate],['Tanggal acuan',run.referenceDate]]:[]),['Transaksi dianalisis',formatCount(run.inputTransactionCount)],['Pelanggan dianalisis',formatCount(run.totalCustomers)],['Jumlah segmen',formatCount(run.kValue)],['Selesai dianalisis',showDate(run.completedAt)]].map(([label,value])=><div key={label}><p className="text-xs text-on-surface-variant mb-1">{label}</p><b className="wrap-break-word">{value}</b></div>)}
     </div>
   </section>;
 }
@@ -45,7 +45,7 @@ export function TechnicalRunMetadata({run}){
       {[['Analysis run ID',run.id],['Model',run.modelVersion],['Preprocessing',run.preprocessing],['K model',formatCount(run.kValue)],['Mulai eksekusi',showDate(run.created_at)],['Selesai',showDate(run.completedAt)]].map(([label,value])=><div key={label}><dt className="text-on-surface-variant">{label}</dt><dd className="font-semibold wrap-break-word">{value??'—'}</dd></div>)}
     </dl>
     <p className="rounded-xl bg-surface-container-low p-3">{run.comparabilityNote||'Gunakan konteks periode analisis ketika menafsirkan hasil.'}</p>
-    <dl className="space-y-1"><dt>Input SHA-256</dt><dd className="font-mono break-all">{run.inputSha256||'Belum tercatat'}</dd><dt>Artifact SHA-256</dt><dd className="font-mono break-all">{run.artifactSha256||'Belum tercatat'}</dd></dl>
+
   </div>;
 }
 export function Metrics({metrics}){
@@ -53,38 +53,86 @@ export function Metrics({metrics}){
     <Kpi label="Silhouette Score" value={metricText(metrics?.silhouetteScore)} hint="Rentang −1 sampai 1 · lebih tinggi lebih baik" icon="analytics"/>
     <Kpi label="Davies-Bouldin Index" value={metricText(metrics?.daviesBouldinIndex)} hint="Lebih rendah lebih baik" icon="scatter_plot"/>
     <Kpi label="Calinski-Harabasz Score" value={metricText(metrics?.calinskiHarabaszScore)} hint="Lebih tinggi lebih baik pada data sebanding" icon="query_stats"/>
-  </div><p className="text-xs text-on-surface-variant">Metrik kualitas cluster, bukan akurasi klasifikasi. Tanda — berarti metrik tidak tersedia/tidak dapat dihitung.</p></div>;
+  </div></div>;
 }
+// Selection context, not a duplicate analytics summary.
+export function SelectedAnalysis({run,children}){
+  return <section className={card+' py-4! flex flex-wrap items-center justify-between gap-4'}>
+    <div className="flex min-w-0 flex-1 items-start gap-3">
+      <span className="material-symbols-outlined rounded-xl bg-primary-fixed/60 text-primary p-2.5 shrink-0">analytics</span>
+      <div className="min-w-0">
+        <p className="text-xs font-semibold text-on-surface-variant">Analisis terpilih · {modeLabel(run)}</p>
+        <h2 className="mt-0.5 text-base font-bold wrap-break-word">{run.name}</h2>
+      </div>
+    </div>
+    <div className="flex flex-wrap items-center gap-3"><Status value={run.status}/>{children}</div>
+  </section>;
+}
+
 export function SegmentDistribution({rows,total,onSegment}){
   const segments=orderedSegments(rows);
   const sum=segments.reduce((n,s)=>n+Number(s.total),0);
   let offset=0;
-  return <div className={card+' space-y-4'}><div><h2 className="font-serif text-lg font-bold">Distribusi Segmen Pelanggan</h2><p className="text-xs text-on-surface-variant">Kelompok pelanggan berdasarkan pola kunjungan dan belanja.</p></div>
-    <div className="flex flex-col lg:flex-row gap-5 items-center">
-      <div className="relative w-47.5 h-47.5 shrink-0"><svg viewBox="0 0 120 120" role="img" aria-label={'Distribusi '+formatCount(total)+' pelanggan'} className="w-full h-full"><circle cx="60" cy="60" r="42" fill="none" stroke="#eee5dd" strokeWidth="15"/>
-        {segments.map(s=>{const pct=sum?100*Number(s.total)/sum:0,start=offset;offset+=pct;return pct>0?<circle key={s.code} cx="60" cy="60" r="42" pathLength="100" fill="none" stroke={s.color} strokeWidth="15" strokeDasharray={pct+' '+(100-pct)} strokeDashoffset={-start} transform="rotate(-90 60 60)"><title>{s.label}: {s.total} ({percentText(s.percentage)})</title></circle>:null;})}
-      </svg><div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none"><b className="font-serif text-3xl">{formatCount(total)}</b><span className="text-xs text-on-surface-variant">pelanggan</span></div></div>
-      <div className="flex-1 w-full grid grid-cols-1 sm:grid-cols-2 gap-3">{segments.map(s=><div key={s.code} className="rounded-2xl bg-surface-container-low p-3.5 min-w-0"><div className="flex items-center gap-2 justify-between"><b className="text-xs flex items-center gap-2"><span className="w-2.5 h-2.5 rounded-full" style={{background:s.color}}/>{s.label}</b><b className="text-xs">{percentText(s.percentage)}</b></div><p className="mt-1 font-serif font-bold text-xl">{formatCount(s.total)}</p><p className="text-[11px] text-on-surface-variant mt-1">{s.objective}</p>{onSegment&&<button type="button" onClick={()=>onSegment(s.code)} className="text-xs text-primary font-bold mt-2 hover:underline">Lihat pelanggan →</button>}</div>)}</div>
+  return <section className={card+' space-y-5'}>
+    <h2 className="text-lg font-bold">Distribusi Segmen Pelanggan</h2>
+    <div className="grid grid-cols-1 lg:grid-cols-[minmax(12rem,0.85fr)_minmax(0,2fr)] gap-6 items-center">
+      <div className="flex items-center justify-center">
+        <div className="relative w-full max-w-56 aspect-square">
+          <svg viewBox="0 0 120 120" role="img" aria-label={'Distribusi '+formatCount(total)+' pelanggan'} className="w-full h-full">
+            <circle cx="60" cy="60" r="44" fill="none" stroke="#EEE5DD" strokeWidth="15"/>
+            {segments.map(s=>{const pct=sum?100*Number(s.total)/sum:0,start=offset;offset+=pct;return pct>0?<circle key={s.code} cx="60" cy="60" r="44" pathLength="100" fill="none" stroke={s.color} strokeWidth="15" strokeDasharray={pct+' '+(100-pct)} strokeDashoffset={-start} transform="rotate(-90 60 60)"><title>{s.label+': '+formatCount(s.total)+' ('+percentText(s.percentage)+')'}</title></circle>:null;})}
+          </svg>
+          <div className="absolute inset-0 flex flex-col justify-center items-center pointer-events-none">
+            <b className="font-bold text-3xl tabular-nums">{formatCount(total)}</b><span className="text-xs text-on-surface-variant">pelanggan</span>
+          </div>
+        </div>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {segments.map(s=><article key={s.code} className="rounded-xl p-4 min-w-0 border border-black/5 text-on-surface" style={{backgroundColor:s.tint}}>
+          <div className="flex justify-between gap-2 items-center">
+            <span className="flex items-center gap-2 text-sm font-bold" style={{color:s.color}}><span aria-hidden="true" className="material-symbols-outlined text-xl">{s.icon}</span>{s.label}</span>
+            <b className="text-xs tabular-nums" style={{color:s.color}}>{percentText(s.percentage)}</b>
+          </div>
+          <p className="font-bold text-2xl tabular-nums mt-2">{formatCount(s.total)} <span className="text-xs font-normal text-on-surface-variant">pelanggan</span></p>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/80" aria-hidden="true">
+            <div className="h-full rounded-full" style={{width:(sum?100*Number(s.total)/sum:0)+'%',backgroundColor:s.color}}/>
+          </div>
+          <p className="text-xs mt-2">{s.purpose}</p>
+          {onSegment&&<button type="button" onClick={()=>onSegment(s.code)} className="inline-flex items-center gap-1 text-xs font-bold mt-2 hover:underline focus-visible:outline-primary" style={{color:s.color}}>Lihat pelanggan <span aria-hidden="true" className="material-symbols-outlined text-sm">arrow_forward</span></button>}
+        </article>)}
+      </div>
     </div>
+  </section>;
+}
+
+function ObservedRange({position,min,max,fmt,color}){
+  return <div className="mt-3">
+    {position!==null&&<div className="relative h-2 rounded-full bg-surface-container-high" role="img" aria-label={'Posisi rata-rata di antara nilai terendah dan tertinggi'}>
+      <div className="absolute left-0 h-full rounded-full" style={{width:position+'%',backgroundColor:color}}/>
+      <span className="absolute top-1/2 size-3 rounded-full ring-2 ring-white -translate-x-1/2 -translate-y-1/2" style={{left:position+'%',backgroundColor:color}}/>
+    </div>}
+    <div className="grid grid-cols-2 gap-2 text-[11px] mt-2"><span className="min-w-0">Terendah <b className="block mt-0.5 wrap-break-word">{fmt(min)}</b></span><span className="text-right min-w-0">Tertinggi <b className="block mt-0.5 wrap-break-word">{fmt(max)}</b></span></div>
   </div>;
 }
+
 export function RfmStatistics({statistics}){
   const items=[
-    ['Jarak kunjungan','Hari sejak transaksi terakhir',statistics?.recency,v=>metricText(v,2),'hari','schedule'],
-    ['Frekuensi kunjungan','Jumlah kunjungan tercatat',statistics?.frequency,v=>metricText(v,2),'kunjungan','repeat'],
-    ['Nilai belanja','Total pengeluaran pelanggan',statistics?.monetary,money,'','payments'],
-  ].map(([title,desc,s,fmt,unit,icon])=>({
+    ['Terakhir berkunjung','Rata-rata hari sejak kunjungan terakhir',statistics?.recency,v=>metricText(v,2),'hari','schedule','#A84920'],
+    ['Jumlah kunjungan','Rata-rata kunjungan per pelanggan',statistics?.frequency,v=>metricText(v,2),'kunjungan','repeat','#087D70'],
+    ['Total belanja','Rata-rata belanja per pelanggan',statistics?.monetary,money,'','payments','#9A6009'],
+  ].map(([title,desc,s,fmt,unit,icon,color])=>({
     label:title,
-    value:fmt(s?.average)+(unit?' '+unit:''),
+    value:s?.average==null?'—':fmt(s?.average)+(unit?' '+unit:''),
     icon,
     hint:<>
-      <p>{desc} · rata-rata</p>
-      <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1"><span>Terendah <b>{fmt(s?.min)}</b></span><span>Tertinggi <b>{fmt(s?.max)}</b></span></div>
-      {title==='Frekuensi kunjungan'&&<p className="mt-1">Total kunjungan: <b>{formatCount(s?.totalVisits)}</b></p>}
-      {title==='Nilai belanja'&&<p className="mt-1">Total: <b>{money(s?.total)}</b></p>}
+      <p>{desc}</p>
+      <ObservedRange position={rangePosition(s)} min={s?.min} max={s?.max} fmt={fmt} color={color}/>
+      {icon==='repeat'&&<p className="mt-3 pt-2 border-t border-outline-variant/20">Total kunjungan <b className="block text-sm">{formatCount(s?.totalVisits)}</b></p>}
+      {icon==='payments'&&<p className="mt-3 pt-2 border-t border-outline-variant/20">Total belanja semua pelanggan <b className="block text-sm wrap-break-word">{money(s?.total)}</b></p>}
     </>,
   }));
-  return <section className="space-y-3"><div><h2 className="text-lg font-bold">Pola kunjungan dan belanja (RFM)</h2><p className="text-xs text-on-surface-variant">Dihitung dari pelanggan yang memiliki transaksi dalam periode analisis ini.</p></div>
+  return <section className="space-y-3">
+    <h2 className="text-lg font-bold">Pola Kunjungan dan Belanja (RFM)</h2>
     <SummaryStrip items={items}/>
   </section>;
 }

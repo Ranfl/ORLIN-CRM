@@ -30,6 +30,7 @@ import {
   promotionText,
   dateFilterError,
 } from "../utils/marketingLogic.js";
+import { nextSort } from "../utils/tableSorting.js";
 import { showDate } from "../utils/coreLogic.js";
 import { formatCount, validRunId } from "../utils/analysisLogic.js";
 
@@ -49,7 +50,8 @@ export default function CampaignPage({
     [startDate, setStart] = useState(""),
     [endDate, setEnd] = useState(""),
     [selected, setSelected] = useState(null),
-    [create, setCreate] = useState(null);
+    [create, setCreate] = useState(null),
+    [sort, setSort] = useState({sortBy:"created_at",sortDirection:"desc"});
   const keyword = useDebounced(search),
     error = dateFilterError(startDate, endDate);
   const query = {
@@ -60,12 +62,14 @@ export default function CampaignPage({
     deliveryMode: mode,
     startDate,
     endDate,
+    ...sort,
   };
   const list = useResource(
     ["campaign-list", query],
     (signal) => api.campaigns(query, signal),
     { enabled: !selected && !error },
   );
+  const filtered = Boolean(keyword || status !== "all" || mode !== "all" || startDate || endDate);
   const rows = list.data?.campaigns || [],
     owner = user.role === "owner";
   useEffect(() => {
@@ -129,7 +133,7 @@ export default function CampaignPage({
         )}
       </Header>
       <SummaryStrip items={[
-        { icon:"campaign", label:keyword||status!=="all"||mode!=="all"||startDate||endDate?"Hasil pencarian":"Total campaign", value:formatCount(list.data?.pagination?.totalData) },
+        { icon:"campaign", label:filtered?"Hasil filter":"Total campaign", value:formatCount(list.data?.pagination?.totalData) },
         { icon:"edit_note", label:"Draft", value:formatCount(list.data?.statusCounts?.draft) },
         { icon:"schedule", label:"Terjadwal / aktif", value:list.data?.statusCounts?formatCount(list.data.statusCounts.scheduled+list.data.statusCounts.active):"—" },
         { icon:"task_alt", label:"Selesai", value:formatCount(list.data?.statusCounts?.completed) },
@@ -143,6 +147,7 @@ export default function CampaignPage({
           />
           <div className="flex justify-between items-center">
             <Button
+              disabled={!filtered && !search}
               onClick={() => {
                 setSearch("");
                 setStatus("all");
@@ -213,12 +218,15 @@ export default function CampaignPage({
             <Table
               headers={[
                 "Campaign",
-                "Segmen / analysis",
+                "Segmen",
                 "Periode WIB",
-                "Channel / mode",
+                "Mode pengiriman",
                 "Status",
                 "Aksi",
               ]}
+              sortKeys={["campaignName","segment","startDatetime","deliveryMode","status",null]}
+              sort={sort}
+              onSort={key=>{setSort(old=>nextSort(old,key));setPage(1);}}
             >
               {rows.map((c) => (
                 <tr key={c.id} className="hover:bg-surface-container-low/70">
@@ -237,7 +245,7 @@ export default function CampaignPage({
                       name={c.segment?.name}
                     />
                     <p className="text-on-surface-variant mt-1">
-                      #{c.analysisRunId}
+                      {c.analysisRun?.name || "Analisis pelanggan"}
                     </p>
                   </Cell>
                   <Cell>

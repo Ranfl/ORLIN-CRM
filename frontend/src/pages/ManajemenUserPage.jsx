@@ -5,7 +5,9 @@ import {
   passwordPayload,
   summarizeUsers,
   filterUserList,
+  sortUserList,
 } from "../utils/usersLogic.js";
+import { nextSort } from "../utils/tableSorting.js";
 import { useResource } from "../hooks/useResource.js";
 import {
   Header,
@@ -254,13 +256,14 @@ export default function ManajemenUserPage({ user, onShowToast }) {
     [search, setSearch] = useState(""),
     [page, setPage] = useState(1);
   const [dialog, setDialog] = useState(null);
+  const [sort, setSort] = useState(null);
   if (!owner)
     return (
       <p role="alert">Akses dibatasi. Hanya Owner yang dapat mengelola akun.</p>
     );
   const users = resource.data || [],
     stats = summarizeUsers(users),
-    filtered = filterUserList(users, role, status, search);
+    filtered = sortUserList(filterUserList(users, role, status, search), sort);
   const limit = 20,
     totalPages = Math.ceil(filtered.length / limit),
     current = Math.min(page, Math.max(1, totalPages));
@@ -271,7 +274,6 @@ export default function ManajemenUserPage({ user, onShowToast }) {
     <div className="space-y-6">
       <Header
         title="Manajemen User"
-        description="Kelola akun internal dan akses staff."
       >
         <Button
           icon="refresh"
@@ -357,6 +359,9 @@ export default function ManajemenUserPage({ user, onShowToast }) {
               "Dibuat",
               "Aksi",
             ]}
+            sortKeys={["name","role","status","password","created_at",null]}
+            sort={sort}
+            onSort={(key) => {setSort((old)=>nextSort(old,key));setPage(1);}}
           >
             {rows.map((u) => (
               <tr

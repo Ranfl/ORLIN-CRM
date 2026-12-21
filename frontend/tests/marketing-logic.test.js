@@ -52,6 +52,21 @@ test('staff and unavailable resources fail closed for mutations',()=>{
   const p=actionPolicy(detail(),null,null,null,true,now);
   assert.equal(p.freeze,false);assert.equal(p.edit,false);assert.equal(p.schedule,false);
 });
+test('campaign detail can render before any API response, on refresh, or after a failed request',()=>{
+  for(const missing of [null,undefined,{}]){
+    for(const owner of [true,false]){
+      const initial=actionPolicy(missing,missing,missing,missing,owner,now);
+      assert.ok(Object.values(initial).every(v=>v===false));
+      const readinessFirst=actionPolicy(missing,null,ready('live',true),null,owner,now);
+      assert.ok(Object.values(readinessFirst).every(v=>v===false));
+      const withoutReadiness=actionPolicy(detail('live','draft',true),preview,missing,summary(5),owner,now);
+      assert.equal(withoutReadiness.schedule,false);
+      assert.equal(withoutReadiness.start,false);
+      const testWithoutReadiness=actionPolicy(detail('test','draft',true),preview,missing,summary(0),owner,now);
+      assert.equal(testWithoutReadiness.test,false);
+    }
+  }
+});
 test('test and live can prepare but cannot dispatch or start without explicit backend readiness',()=>{
   assert.equal(policy('test','draft',false).freeze,true);
   assert.equal(policy('test','draft',true).test,false);

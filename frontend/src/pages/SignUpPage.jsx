@@ -60,7 +60,7 @@ export default function SignUpPage({ user, busy, onChangePassword, onLogout, onN
           <form onSubmit={handleSubmit} className="space-y-5 my-auto py-4">
             <div>
               <h2 className="font-serif text-2xl font-bold">Keamanan Akun</h2>
-              <p className="text-xs text-white/60 mt-1 wrap-break-word">{user.name} · {user.username}</p>
+              <p className="text-xs text-white/60 mt-1 wrap-break-word">{user.name} </p>
             </div>
             {fields.map(field => (
               <div key={field.id} className="border-input-line pb-2">

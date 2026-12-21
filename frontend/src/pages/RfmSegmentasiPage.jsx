@@ -2,9 +2,10 @@ import React,{useState,useEffect} from 'react';
 import {analysisApi} from '../api/analysis.js';
 import {useResource} from '../hooks/useResource.js';
 import {BASELINE,MODE_LABELS,analysisPayload,rollingStart,modeLabel,metricText,formatCount} from '../utils/analysisLogic.js';
+import {nextSort} from '../utils/tableSorting.js';
 import {todayWib,showDate} from '../utils/coreLogic.js';
 import {Button,Header,Field,Dialog,ErrorNote,Resource,Table,Cell,Pagination,Status,useTask,card,input} from '../components/CoreUI.jsx';
-import {useRunContext,RunState,SegmentDistribution,RfmStatistics} from '../components/analysis/AnalysisShared.jsx';
+import {useRunContext,RunState,SelectedAnalysis,SegmentDistribution,RfmStatistics} from '../components/analysis/AnalysisShared.jsx';
 
 function RunForm({task,onSubmit,onClose,model}){
   const today=todayWib();
@@ -18,8 +19,8 @@ function RunForm({task,onSubmit,onClose,model}){
     <Field label="Nama analisis (opsional)"><input maxLength={150} value={form.name} disabled={task.busy} className={input} onChange={e=>set('name',e.target.value)} placeholder="Kosongkan untuk nama otomatis"/></Field>
     {form.mode==='baseline'?<div className="bg-surface-container-low rounded-xl p-3 text-sm"><b>Periode dasar penelitian</b><p>{BASELINE.startDate} – {BASELINE.endDate}</p><p className="text-xs mt-1">Menggunakan transaksi historis yang selesai. Analisis sebelumnya tetap tersimpan.</p></div>:<>
       {form.mode==='custom'&&<div className="grid grid-cols-1 sm:grid-cols-2 gap-3"><Field label="Tanggal mulai"><input className={input} type="date" required max={form.endDate||today} disabled={task.busy} value={form.startDate} onChange={e=>set('startDate',e.target.value)}/></Field><Field label="Tanggal akhir"><input className={input} type="date" required min={form.startDate} max={today} value={form.endDate} disabled={task.busy} onChange={e=>setForm(f=>({...f,endDate:e.target.value,referenceDate:e.target.value}))}/></Field></div>}
-      <Field label="Tanggal referensi (WIB)"><input className={input} type="date" required max={today} min={form.mode==='custom'?form.endDate:undefined} value={form.referenceDate} disabled={task.busy} onChange={e=>set('referenceDate',e.target.value)}/></Field>
-      <p className="text-xs text-on-surface-variant">{form.mode==='operational'?'Menggunakan data 36 bulan hingga tanggal referensi.':'Periode pilihan tidak selalu sebanding dengan analisis penelitian atau operasional.'}</p>
+      <Field label="Tanggal acuan (WIB)"><input className={input} type="date" required max={today} min={form.mode==='custom'?form.endDate:undefined} value={form.referenceDate} disabled={task.busy} onChange={e=>set('referenceDate',e.target.value)}/></Field>
+      <p className="text-xs text-on-surface-variant">{form.mode==='operational'?'Menggunakan transaksi selama 36 bulan hingga tanggal acuan.':'Tanggal acuan digunakan untuk menghitung jarak dari kunjungan terakhir.'}</p>
     </>}
     <div className="text-xs font-semibold">Periode: {dates.startDate||'—'} – {dates.endDate||'—'} · Referensi {dates.referenceDate||'—'}</div>
     <ErrorNote error={validation||task.error}/>
@@ -32,11 +33,19 @@ function RunForm({task,onSubmit,onClose,model}){
 export default function RfmSegmentasiPage({user,selectedId,onSelectRun,onOpenDetail,onShowToast}){
   const [page,setPage]=useState(1),[status,setStatus]=useState('all'),[mode,setMode]=useState('all'),[limit,setLimit]=useState(10),[modal,setModal]=useState(false),[compare,setCompare]=useState(false);
   const owner=user.role==='owner', task=useTask();
-  const query={page,limit,status,mode};
+  const showCompare=owner&&compare;
+  const [sort,setSort]=useState({sortBy:'created_at',sortDirection:'desc'});
+  const changeSort=key=>{setSort(old=>nextSort(old,key));setPage(1);};
+  const toggleCompare=()=>{
+    if(showCompare&&['silhouetteScore','daviesBouldinIndex','calinskiHarabaszScore'].includes(sort.sortBy)){
+      setSort({sortBy:'created_at',sortDirection:'desc'});setPage(1);
+    }
+    setCompare(v=>!v);
+  };
+  const query={page,limit,status,mode,...sort};
   const history=useResource(['analysis-history',query],signal=>analysisApi.list(query,signal));
   const context=useRunContext(selectedId);
   const model=useResource('rfm-model-info',analysisApi.modelInfo,{enabled:owner});
-  const showCompare=owner&&compare;
   const {run,summary}=context;
   const rows=history.data?.analyses||[],p=history.data?.pagination;
   const pending=rows.some(r=>['pending','processing'].includes(r.status));
@@ -58,18 +67,18 @@ export default function RfmSegmentasiPage({user,selectedId,onSelectRun,onOpenDet
     }finally{if(!signal.aborted){history.reload();context.reload();}}
   });
   return <div className="space-y-6">
-    <Header title="RFM & Segmentasi" description="Jalankan analisis, pilih riwayat, dan lihat distribusi pelanggan.">
+    <Header title="RFM & Segmentasi">
       <Button icon="refresh" onClick={refresh}>Muat ulang</Button>
       <Button disabled={!run} onClick={()=>onOpenDetail(run.id)} icon="troubleshoot">Detail analisis</Button>
       {owner&&<Button primary icon="play_arrow" disabled={task.busy} onClick={()=>{task.clear();setModal(true);}}>Jalankan Analisis</Button>}
     </Header>
     {owner&&model.status!=='ready'&&<div className={card+' py-3! flex flex-wrap items-center justify-between gap-3'}><p className="text-sm">{model.status==='error'?'Layanan analisis belum siap. Riwayat tetap dapat dilihat.':'Memeriksa kesiapan analisis…'}</p><Button onClick={model.reload} icon="refresh">Periksa kembali</Button></div>}
     <RunState context={context} owner={owner}/>
-    {context.complete&&<><div className={card+' py-4! flex flex-wrap items-center justify-between gap-3'}><div><div className="text-xs font-semibold text-primary">{modeLabel(run)}</div><h2 className="text-lg font-bold mt-1">{run.name}</h2><p className="text-xs text-on-surface-variant mt-1">{run.startDate} – {run.endDate} · Referensi {run.referenceDate}</p></div><Status value={run.status}/></div><Resource resource={summary}>{summary.data&&<><SegmentDistribution rows={summary.data.segmentDistribution} total={summary.data.analysis.totalCustomers} onSegment={code=>onOpenDetail(run.id,code)}/><RfmStatistics statistics={summary.data.rfmStatistics}/></>}</Resource></>}
-    <div className={card+' space-y-4'}><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="font-serif text-xl font-bold">Riwayat analisis</h2><p className="text-xs text-on-surface-variant mt-1">Pilih hasil untuk melihat segmentasi atau detail pelanggan.</p></div><div className="flex flex-wrap gap-2">{owner&&<Button aria-pressed={showCompare} onClick={()=>setCompare(v=>!v)}>{showCompare?'Sembunyikan metrik':'Bandingkan metrik teknis'}</Button>}<Button onClick={()=>onSelectRun(null)}>Analisis selesai terbaru</Button></div></div>
-      <div className="grid grid-cols-2 sm:grid-cols-3 items-end gap-3"><Field label="Status"><select className={input} value={status} onChange={e=>{setStatus(e.target.value);setPage(1);}}>{['all','pending','processing','completed','failed'].map(s=><option key={s} value={s}>{({all:'Semua',pending:'Menunggu',processing:'Diproses',completed:'Selesai',failed:'Gagal'})[s]}</option>)}</select></Field><Field label="Jenis analisis"><select className={input} value={mode} onChange={e=>{setMode(e.target.value);setPage(1);}}><option value="all">Semua</option>{Object.entries(MODE_LABELS).map(([k,label])=><option key={k} value={k}>{label}</option>)}</select></Field><Field label="Baris per halaman"><select className={input} value={limit} onChange={e=>{setLimit(+e.target.value);setPage(1);}}>{[10,20,50,100].map(v=><option key={v}>{v}</option>)}</select></Field></div>
+    {context.complete&&<><SelectedAnalysis run={run}/><Resource resource={summary}>{summary.data&&<><SegmentDistribution rows={summary.data.segmentDistribution} total={summary.data.analysis.totalCustomers} onSegment={code=>onOpenDetail(run.id,code)}/><RfmStatistics statistics={summary.data.rfmStatistics}/></>}</Resource></>}
+    <div className={card+' space-y-4'}><div className="flex flex-wrap items-center justify-between gap-3"><div><h2 className="text-lg font-bold">Riwayat analisis</h2></div><div className="flex flex-wrap gap-2">{owner&&<Button aria-pressed={showCompare} onClick={toggleCompare}>{showCompare?'Sembunyikan metrik':'Metrik teknis'}</Button>}<Button onClick={()=>onSelectRun(null)}>Pilih analisis terbaru</Button></div></div>
       {showCompare&&<p className="text-xs text-on-surface-variant">Bandingkan metrik hanya pada data dan periode yang sebanding; bukan akurasi klasifikasi.</p>}
-      <Resource resource={history} empty={!rows.length}><Table headers={['Nama / jenis analisis','Periode & referensi','Pelanggan',...(showCompare?['Silhouette','DB Index','CH Score']:[]),'Status','Aksi']}>{rows.map(r=><tr key={r.id} className={String(context.id)===String(r.id)?'bg-primary-fixed/30':'hover:bg-surface-container-low'}><Cell><div className="font-bold text-primary">{r.name}</div><div className="text-on-surface-variant">{modeLabel(r)} · {showDate(r.created_at)}</div></Cell><Cell>{r.startDate} – {r.endDate}<p className="text-on-surface-variant">{r.referenceDate}</p></Cell><Cell>{formatCount(r.totalCustomers)}</Cell>{showCompare&&<><Cell>{metricText(r.silhouetteScore,4)}</Cell><Cell>{metricText(r.daviesBouldinIndex,4)}</Cell><Cell>{metricText(r.calinskiHarabaszScore,2)}</Cell></>}<Cell><Status value={r.status}/></Cell><Cell><div className="flex gap-1"><Button onClick={()=>onSelectRun(r.id)}>Pilih</Button><Button onClick={()=>onOpenDetail(r.id)}>Detail</Button></div></Cell></tr>)}</Table></Resource><Pagination p={p} page={page} onChange={setPage}/>
+      <Table headers={['Nama / jenis analisis','Periode transaksi','Tanggal acuan','Dibuat','Pelanggan',...(showCompare?['Silhouette','DB Index','CH Score']:[]),'Status','Aksi']}
+        sortKeys={['name','startDate','referenceDate','created_at','totalCustomers',...(showCompare?['silhouetteScore','daviesBouldinIndex','calinskiHarabaszScore']:[]),'status',null]} sort={sort} onSort={changeSort} resource={history} empty={!rows.length}>{rows.map(r=><tr key={r.id} className={String(context.id)===String(r.id)?'bg-primary-fixed/30':'hover:bg-surface-container-low'}><Cell><div className="font-bold text-primary">{r.name}</div><div className="text-on-surface-variant">{modeLabel(r)}</div></Cell><Cell className="min-w-42">{r.startDate} – {r.endDate}</Cell><Cell className="whitespace-nowrap">{r.referenceDate}</Cell><Cell className="whitespace-nowrap">{showDate(r.created_at)}</Cell><Cell>{formatCount(r.totalCustomers)}</Cell>{showCompare&&<><Cell>{metricText(r.silhouetteScore,4)}</Cell><Cell>{metricText(r.daviesBouldinIndex,4)}</Cell><Cell>{metricText(r.calinskiHarabaszScore,2)}</Cell></>}<Cell><Status value={r.status}/></Cell><Cell><div className="flex gap-1"><Button primary={String(context.id)===String(r.id)} aria-pressed={String(context.id)===String(r.id)} onClick={()=>onSelectRun(r.id)}>{String(context.id)===String(r.id)?'Terpilih':'Pilih'}</Button><Button onClick={()=>onOpenDetail(r.id)}>Detail</Button></div></Cell></tr>)}</Table><Pagination p={p} page={page} onChange={setPage}/>
     </div>
     {modal&&<Dialog title="Jalankan analisis pelanggan" busy={task.busy} onClose={()=>setModal(false)}><RunForm task={task} onSubmit={start} onClose={()=>setModal(false)} model={model}/></Dialog>}
   </div>;

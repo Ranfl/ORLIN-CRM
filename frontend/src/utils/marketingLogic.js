@@ -23,6 +23,7 @@ function field(value,max,label,required=false,multiline=false){
   return s.trim()||null;
 }
 export function campaignPayload(f,{run,strategies,now=Date.now()}={}){
+  const campaignName=field(f.campaignName,150,'Nama campaign',true);
   const analysisRunId=validRunId(f.analysisRunId);
   if(!analysisRunId||String(run?.id)!==analysisRunId||run?.status!=='completed')throw new Error('Pilih hasil analisis yang telah selesai dan terverifikasi.');
   if(!SEGMENTS.some(s=>s.code===f.segmentCode))throw new Error('Pilih segmen pelanggan.');
@@ -41,14 +42,15 @@ export function campaignPayload(f,{run,strategies,now=Date.now()}={}){
     const cents=BigInt(m[1])*100n+BigInt((m[2]||'').padEnd(2,'0'));
     if(cents===0n||promotionUnit==='percent'&&cents>10000n)throw new Error('Nominal harus positif; persentase maksimal 100%.');
   }else if(f.promotionType==='discount')throw new Error('Diskon memerlukan nominal dan unit.');
-  return {campaignName:field(f.campaignName,150,'Nama campaign',true),analysisRunId,segmentCode:f.segmentCode,promotionStrategyId:strategyId,promotionType:f.promotionType,promotionValue:value||null,promotionUnit,offerDescription:field(f.offerDescription,5000,'Deskripsi penawaran',!value&&['voucher','bundling','other'].includes(f.promotionType),true),startDatetime,endDatetime,whatsappEnabled:f.whatsappEnabled,emailEnabled:f.emailEnabled,whatsappMessage:f.whatsappEnabled?field(f.whatsappMessage,4096,'Pesan WhatsApp',true,true):null,emailSubject:f.emailEnabled?field(f.emailSubject,255,'Subject email',true):null,emailBody:f.emailEnabled?field(f.emailBody,10000,'Isi email',true,true):null,deliveryMode:f.deliveryMode};
+  return {campaignName,analysisRunId,segmentCode:f.segmentCode,promotionStrategyId:strategyId,promotionType:f.promotionType,promotionValue:value||null,promotionUnit,offerDescription:field(f.offerDescription,5000,'Deskripsi penawaran',!value&&['voucher','bundling','other'].includes(f.promotionType),true),startDatetime,endDatetime,whatsappEnabled:f.whatsappEnabled,emailEnabled:f.emailEnabled,whatsappMessage:f.whatsappEnabled?field(f.whatsappMessage,4096,'Pesan WhatsApp',true,true):null,emailSubject:f.emailEnabled?field(f.emailSubject,255,'Subject email',true):null,emailBody:f.emailEnabled?field(f.emailBody,10000,'Isi email',true,true):null,deliveryMode:f.deliveryMode};
 }
 export function actionPolicy(detail,preview,readiness,summary,owner,now=Date.now()){
   const c=detail?.campaign||{}, draft=c.status==='draft',frozen=detail?.targetFrozen===true,logs=summary?.summary;
   const mode=c.deliveryMode,simulated=Number(logs?.whatsapp?.simulated||0)+Number(logs?.email?.simulated||0);
   const start=Date.parse(c.startDatetime),end=Date.parse(c.endDatetime),validPeriod=Number.isFinite(start)&&Number.isFinite(end)&&start<end;
   const completePeriod=validPeriod&&now>=end,before=validPeriod&&now<start;
-  const validMode=readiness?.mode===mode;
+  // During the initial render both mode and readiness may be absent.
+  const validMode=!!readiness&&!!mode&&readiness.mode===mode;
   const live=validMode&&readiness.actualDeliveryEnabled===true&&readiness.liveReady===true;
   return {
     edit:!!(owner&&draft&&!c.checkoutApprovedAt&&!frozen&&logs&&logs.total===0),

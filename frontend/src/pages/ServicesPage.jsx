@@ -1,5 +1,6 @@
 import MasterDeleteAction from '../components/MasterDeleteAction.jsx';
 import React, { useEffect, useState } from "react";
+import { nextSort, sortRows } from "../utils/tableSorting.js";
 import { coreApi } from "../api/core.js";
 import { useResource, useDebounced } from "../hooks/useResource.js";
 import {
@@ -64,17 +65,27 @@ function ServiceForm({ service, onSave, busy, error }) {
           onChange={(e) => setPrice(e.target.value)}
         />
       </Field>
-      <p className="text-xs text-on-surface-variant">
-        Perubahan harga master tidak mengubah harga transaksi yang sudah
-        tercatat.
-      </p>
       <ErrorNote error={error} />
       <Button primary type="submit" disabled={busy}>
-        {busy ? "Menyimpan..." : "Simpan layanan"}
+        {busy ? "Menyimpan..." : "Simpan"}
       </Button>
     </form>
   );
 }
+const masterSortFields = {
+  serviceName: row => row.serviceName,
+  serviceCode: row => row.serviceCode,
+  price: { get: row => row.price, type: "number" },
+  totalTransactions: { get: row => row.totalTransactions, type: "number" },
+  isActive: row => active(row) ? "Aktif" : "Nonaktif",
+};
+const performanceSortFields = {
+  rank: { get: row => row.rank, type: "number" },
+  serviceName: row => row.serviceName,
+  totalQuantity: { get: row => row.totalQuantity, type: "number" },
+  totalTransactions: { get: row => row.totalTransactions, type: "number" },
+  revenue: { get: row => row.revenue, type: "number" },
+};
 export default function ServicesPage({
   user,
   onShowToast,
@@ -86,6 +97,8 @@ export default function ServicesPage({
     [status, setStatus] = useState("all"),
     [modal, setModal] = useState(null),
     [view, setView] = useState("master");
+  const [masterSort,setMasterSort]=useState({sortBy:"serviceName",sortDirection:"asc"});
+  const [performanceSort,setPerformanceSort]=useState({sortBy:"rank",sortDirection:"asc"});
   const term = useDebounced(search);
   const task = useTask(),
     exporting = useTask();
@@ -111,6 +124,21 @@ export default function ServicesPage({
   const master = all.data?.services || [],
     top = performance.data?.topServices || [];
   const counts = master.filter(active).length;
+  const orderedServices = sortRows(list.data?.services || [],masterSort,masterSortFields);
+  const rankedServices = sortRows(top.map((row,index)=>({...row,rank:index+1})),performanceSort,performanceSortFields);
+  const period = performance.data?.period;
+  const periodLabel = period ? period.startDate+" – "+period.endDate : "Seluruh riwayat";
+  const validPeriod = !periodForm.startDate || !periodForm.endDate || periodForm.startDate<=periodForm.endDate;
+  const exportPerformance = () => exporting.run(async signal=>{
+    if(signal.aborted)return;
+    downloadCsv("performa-layanan-orlin.csv",[
+      ["Peringkat",r=>r.rank],["Layanan",r=>r.serviceName],
+      ["Jumlah unit",r=>r.totalQuantity],["Jumlah transaksi selesai",r=>r.totalTransactions],
+      ["Nilai layanan sebelum promo (Rp)",r=>r.revenue],
+      ["Periode mulai",()=>period?.startDate],["Periode akhir",()=>period?.endDate],
+    ],rankedServices);
+    onShowToast("CSV performa disiapkan.","check_circle");
+  });
   const open = (mode, id = null) => {
     task.clear();
     setModal({ mode, id });
@@ -158,7 +186,7 @@ export default function ServicesPage({
           ["Jumlah transaksi", (s) => s.totalTransactions],
           ["Status", (s) => (active(s) ? "Aktif" : "Nonaktif")],
         ],
-        result.services,
+        sortRows(result.services,masterSort,masterSortFields),
       );
       onShowToast("CSV layanan disiapkan.", "check_circle");
     });
@@ -166,7 +194,6 @@ export default function ServicesPage({
     <div className="space-y-6">
       <Header
         title="Layanan"
-        description="Kelola katalog, harga master, dan performa layanan."
       >
         {view === "master" && (
           <Button
@@ -176,6 +203,9 @@ export default function ServicesPage({
           >
             Ekspor CSV
           </Button>
+        )}
+        {view === "performance" && (
+          <Button icon="download" disabled={exporting.busy||performance.status!=="ready"||!rankedServices.length} onClick={exportPerformance}>Ekspor CSV</Button>
         )}
         {owner && (
           <Button primary icon="add" onClick={() => open("create")}>
@@ -200,12 +230,12 @@ export default function ServicesPage({
             },
             {
               icon: "trending_up",
-              label: "Terlaris pada periode",
+              label: "Layanan terlaris",
               value:
                 performance.status === "ready"
-                  ? top[0]?.serviceName || "—"
+                  ? top[0]?.serviceName || "Belum ada"
                   : "—",
-              hint: performance.data?.period ? performance.data.period.startDate + " – " + performance.data.period.endDate : "Seluruh riwayat",
+              hint: performance.status==="error" ? "Performa gagal dimuat" : top[0] ? numberText(top[0].totalQuantity)+" unit · "+periodLabel : periodLabel,
             },
           ]}
         />
@@ -220,6 +250,10 @@ export default function ServicesPage({
       />
       {view === "performance" && (
         <section className={card + " space-y-4"}>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-bold text-lg">Performa layanan</h2>
+            <span className="text-xs text-on-surface-variant">{periodLabel}</span>
+          </div>
           <form
             className="flex flex-wrap items-end gap-2 text-xs"
             onSubmit={(e) => {
@@ -251,7 +285,7 @@ export default function ServicesPage({
                 }
               />
             </Field>
-            <Button type="submit">Terapkan periode</Button>
+            <Button type="submit" primary disabled={!validPeriod}>Terapkan</Button>
             <Button
               onClick={() => {
                 const current = {
@@ -268,23 +302,28 @@ export default function ServicesPage({
             <Button onClick={()=>{const range={startDate:todayWib().slice(0,4)+"-01-01",endDate:todayWib()};setPeriodForm(range);setDates(range);}}>Tahun ini</Button>
             <Button onClick={()=>{const range={startDate:"",endDate:""};setPeriodForm(range);setDates(range);}}>Semua waktu</Button>
           </form>
-          <Resource
-            resource={performance}
-            empty={!top.length}
-            message="Belum ada layanan pada transaksi selesai di periode ini."
-          >
+          {!validPeriod&&<ErrorNote error="Tanggal mulai tidak boleh setelah tanggal akhir."/>}
+          <Resource resource={performance}>
+            {!top.length?<div className="rounded-xl bg-surface-container-low py-8 px-4 text-center space-y-2">
+              <span className="material-symbols-outlined text-primary text-3xl" aria-hidden="true">bar_chart</span>
+              <p className="font-semibold">Belum ada transaksi selesai pada periode ini.</p>
+              <Button onClick={()=>{const range={startDate:"",endDate:""};setPeriodForm(range);setDates(range);}}>Lihat seluruh riwayat</Button>
+            </div>:<>
             <Table
               headers={[
                 "Peringkat",
                 "Layanan",
-                "Jumlah",
-                "Transaksi",
-                "Pendapatan",
+                "Jumlah unit",
+                "Transaksi selesai",
+                "Nilai layanan",
               ]}
+              sortKeys={["rank","serviceName","totalQuantity","totalTransactions","revenue"]}
+              sort={performanceSort}
+              onSort={key=>setPerformanceSort(old=>nextSort(old,key))}
             >
-              {top.map((row, index) => (
+              {rankedServices.map(row => (
                 <tr key={row.id}>
-                  <Cell>{index + 1}</Cell>
+                  <Cell>{row.rank}</Cell>
                   <Cell>
                     <b>{row.serviceName}</b>
                   </Cell>
@@ -295,12 +334,7 @@ export default function ServicesPage({
                   </Cell>
                 </tr>
               ))}
-            </Table>
-            <p className="text-xs text-on-surface-variant">
-              Top 10 berdasarkan jumlah layanan pada transaksi selesai,{" "}
-              {performance.data?.period?.startDate} – {performance.data?.period?.endDate}. Di luar top 10 bukan berarti
-              nol.
-            </p>
+            </Table></>}
           </Resource>
         </section>
       )}
@@ -326,6 +360,7 @@ export default function ServicesPage({
                 onClick={() => {
                   setSearch("");
                   setStatus("all");
+                  setMasterSort({sortBy:"serviceName",sortDirection:"asc"});
                   list.reload();
                 }}
               >
@@ -335,9 +370,12 @@ export default function ServicesPage({
           </div>
           <Resource resource={list} empty={!list.data?.services?.length}>
             <Table
-              headers={["Layanan", "Kode", "Harga satuan", "Jumlah transaksi", "Status", "Aksi"]}
+              headers={["Layanan", "Kode", "Harga satuan", "Transaksi", "Status", "Aksi"]}
+              sortKeys={["serviceName","serviceCode","price","totalTransactions","isActive"]}
+              sort={masterSort}
+              onSort={key=>setMasterSort(old=>nextSort(old,key))}
             >
-              {list.data?.services?.map((s) => {
+              {orderedServices.map((s) => {
                 return (
                   <tr key={s.id} className="hover:bg-surface-container-low/40">
                     <Cell>

@@ -227,14 +227,6 @@ export default function DashboardLayout({
               <span className="material-symbols-outlined text-[18px]">logout</span>
             </button>
           </div>
-          <button
-            type="button"
-            onClick={() => handleNavClick('landing-page')}
-            className="w-full px-3 py-1.5 text-[11.5px] font-medium text-on-surface-variant hover:text-primary flex items-center justify-center gap-1.5 rounded-lg hover:bg-surface-container-low transition-colors cursor-pointer"
-          >
-            <span className="material-symbols-outlined text-[15px]">public</span>
-            <span>Lihat Website Publik</span>
-          </button>
         </div>
       </aside>
 

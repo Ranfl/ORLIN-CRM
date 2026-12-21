@@ -2961,6 +2961,21 @@ paths:
         required: false
         schema:
           type: string
+      - name: sortBy
+        in: query
+        required: false
+        description: Global ordering before pagination.
+        schema:
+          type: string
+          enum: [name, analysisMode, startDate, referenceDate, created_at, totalCustomers, silhouetteScore, daviesBouldinIndex, calinskiHarabaszScore, status]
+          default: created_at
+      - name: sortDirection
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [asc, desc]
+          default: desc
   /api/analysis/model-info:
     get:
       tags:
@@ -3728,6 +3743,21 @@ paths:
         required: false
         schema:
           type: string
+      - name: sortBy
+        in: query
+        required: false
+        description: Global ordering before pagination.
+        schema:
+          type: string
+          enum: [customerName, recency, frequency, monetary, segment, clusterNumber, silhouetteValue]
+          default: monetary
+      - name: sortDirection
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [asc, desc]
+          default: desc
   /api/analysis/{id}/customers/{customerId}:
     get:
       tags:
@@ -4676,6 +4706,17 @@ paths:
                 message: Internal server error
       x-role: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)
       parameters:
+      - name: sortBy
+        in: query
+        description: Urutkan seluruh hasil filter sebelum pagination.
+        schema:
+          type: string
+          enum: [campaignName, segment, startDatetime, deliveryMode, status, created_at]
+      - name: sortDirection
+        in: query
+        schema:
+          type: string
+          enum: [asc, desc]
       - name: page
         in: query
         required: false
@@ -5599,6 +5640,17 @@ paths:
                 message: Internal server error
       x-role: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)
       parameters:
+      - name: sortBy
+        in: query
+        description: Urutkan seluruh hasil filter sebelum pagination.
+        schema:
+          type: string
+          enum: [customerName, channel, status, attemptNumber, sentAt, errorMessage, id]
+      - name: sortDirection
+        in: query
+        schema:
+          type: string
+          enum: [asc, desc]
       - name: id
         in: path
         required: true
@@ -6217,6 +6269,17 @@ paths:
                 message: Internal server error
       x-role: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)
       parameters:
+      - name: sortBy
+        in: query
+        description: Urutkan seluruh hasil filter sebelum pagination.
+        schema:
+          type: string
+          enum: [customerCode, customerName, customerStatus, analysisRunId, created_at, id]
+      - name: sortDirection
+        in: query
+        schema:
+          type: string
+          enum: [asc, desc]
       - name: id
         in: path
         required: true
@@ -6626,6 +6689,21 @@ paths:
         required: false
         schema:
           type: string
+      - name: sortBy
+        in: query
+        required: false
+        description: Urutan seluruh hasil filter sebelum pagination.
+        schema:
+          type: string
+          enum: [name, customerCode, whatsapp, email, created_at, isActive]
+          default: created_at
+      - name: sortDirection
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [asc, desc]
+          default: desc
     post:
       tags:
       - customers
@@ -9568,6 +9646,21 @@ paths:
         schema:
           type: integer
           minimum: 1
+      - name: sortBy
+        in: query
+        required: false
+        description: Urutan seluruh hasil filter sebelum pagination. serviceName menggunakan nama layanan pertama menurut abjad.
+        schema:
+          type: string
+          enum: [transactionCode, customerName, serviceName, transactionDate, totalAmount, status]
+          default: transactionDate
+      - name: sortDirection
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [asc, desc]
+          default: desc
     post:
       tags:
       - transactions

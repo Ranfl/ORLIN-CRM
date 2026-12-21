@@ -14,6 +14,7 @@ const {
   resolveAnalysisRequest,
   analysisContext,
 } = require("../utils/analysisPolicy");
+const { analysisHistoryOrder, analysisCustomerOrder } = require("../utils/listSorting");
 const { CLUSTER_CODES } = require("../utils/analysisValidation");
 
 const handler = (action) => async (req, res, next) => {
@@ -173,10 +174,7 @@ const getAnalyses = handler(async (req, res) => {
     where,
     limit,
     offset,
-    order: [
-      ["created_at", "DESC"],
-      ["id", "DESC"],
-    ],
+    order: analysisHistoryOrder(req.query),
   });
   respond(res, {
     analyses: rows.map((r) => ({ ...toPlain(r), ...analysisContext(r) })),
@@ -299,6 +297,7 @@ const getAnalysisCharts = handler(async (req, res) => {
   });
 });
 const getAnalysisCustomers = handler(async (req, res) => {
+  const order = analysisCustomerOrder(req.query);
   const run = await getRun(req.params.id, true);
   const { page, limit, offset } = pagination(req.query);
   const keyword = search(req.query.search),
@@ -322,7 +321,7 @@ const getAnalysisCustomers = handler(async (req, res) => {
     limit,
     offset,
     distinct: true,
-    order: orderByMoney,
+    order,
   });
   respond(res, { customers: rows, pagination: paging(count, page, limit) });
 });

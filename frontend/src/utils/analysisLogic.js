@@ -2,10 +2,10 @@ import { todayWib, numberText } from './coreLogic.js';
 
 export const BASELINE = Object.freeze({startDate:'2023-07-01',endDate:'2026-06-30',referenceDate:'2026-06-30'});
 export const SEGMENTS = Object.freeze([
-  {code:'VVIP',label:'VVIP',cluster:0,color:'#94451a',objective:'Retention',recommendation:'Pertimbangkan apresiasi eksklusif dan loyalitas bernilai tinggi.'},
-  {code:'LOYAL',label:'Loyal',cluster:3,color:'#2a9d8f',objective:'Retention',recommendation:'Pertimbangkan benefit loyalitas dan kunjungan berulang.'},
-  {code:'AT_RISK',label:'At Risk',cluster:1,color:'#e76f51',objective:'Reactivation',recommendation:'Pertimbangkan penawaran comeback untuk mendorong kunjungan kembali.'},
-  {code:'INACTIVE',label:'Inactive',cluster:2,color:'#88736a',objective:'Win-back / Re-engagement',recommendation:'Pertimbangkan win-back dan evaluasi kelayakan kontak.'},
+  {code:'VVIP',label:'VVIP',cluster:0,color:'#9A6009',tint:'#FFF3D9',icon:'workspace_premium',purpose:'Pertahankan pelanggan bernilai tinggi',objective:'Retention',recommendation:'Pertimbangkan apresiasi eksklusif dan loyalitas bernilai tinggi.'},
+  {code:'LOYAL',label:'Loyal',cluster:3,color:'#087D70',tint:'#E4F6F1',icon:'favorite',purpose:'Jaga loyalitas pelanggan',objective:'Retention',recommendation:'Pertimbangkan benefit loyalitas dan kunjungan berulang.'},
+  {code:'AT_RISK',label:'At Risk',cluster:1,color:'#A84920',tint:'#FFEBE1',icon:'warning',purpose:'Ajak kembali berkunjung',objective:'Reactivation',recommendation:'Pertimbangkan penawaran comeback untuk mendorong kunjungan kembali.'},
+  {code:'INACTIVE',label:'Inactive',cluster:2,color:'#4E60A3',tint:'#EDF0FC',icon:'person_off',purpose:'Jangkau kembali pelanggan lama',objective:'Win-back / Re-engagement',recommendation:'Pertimbangkan win-back dan evaluasi kelayakan kontak.'},
 ]);
 export const MODE_LABELS={baseline:'Baseline penelitian',operational:'Operasional (36 bulan)',custom:'Periode pilihan',legacy:'Analisis lama'};
 export const validRunId=value=>{
@@ -90,3 +90,17 @@ export function scatterDomain(points,axis){
   return max>0?max:1;
 }
 export const formatCount=value=>numberValue(value)===null?'—':numberText(value);
+
+// Real positions within each metric's observed min/max; never a quality score.
+export function rangePosition(statistics){
+  const min=numberValue(statistics?.min),max=numberValue(statistics?.max),average=numberValue(statistics?.average);
+  if(min===null||max===null||average===null||max<min||average<min||average>max)return null;
+  if(max===min)return 50;
+  return (average-min)/(max-min)*100;
+}
+
+// Keep selected-run data separate from the master strategy descriptions.
+export function profileForRun(response, runId, segmentCode){
+  if(!runId||String(response?.analysisRunId)!==String(runId)||!Array.isArray(response?.profiles))return null;
+  return response.profiles.find(p=>p.code===segmentCode)??null;
+}

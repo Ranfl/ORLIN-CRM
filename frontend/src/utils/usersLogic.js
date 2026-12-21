@@ -1,3 +1,5 @@
+import {sortRows} from './tableSorting.js';
+
 export function userId(value) {
   if (typeof value === 'number' && !Number.isSafeInteger(value)) throw new Error('ID pengguna tidak valid.');
   if (!['number','string'].includes(typeof value) || !/^[1-9]\d{0,19}$/.test(String(value)) ||
@@ -31,6 +33,15 @@ export function filterUserList(users, role, status, search) {
   return users.filter(u=>(role==='all'||u.role===role) &&
     (status==='all'||(status==='active' ? u.isActive===true : u.isActive===false)) &&
     (!q||[u.name,u.username,u.email].some(v=>String(v??'').toLowerCase().includes(q))));
+}
+export function sortUserList(users,sort) {
+  return sortRows(users,sort,{
+    name:u=>u.name,
+    role:u=>u.role==='owner'?'Owner':'Staff',
+    status:u=>u.isActive?'Aktif':'Nonaktif',
+    password:u=>u.mustChangePassword?'Wajib ganti password':'Password telah diatur',
+    created_at:{type:'date',get:u=>u.created_at},
+  });
 }
 export function validateUserList(data) {
   if (!Array.isArray(data)) throw new Error('Respons daftar pengguna tidak valid.');

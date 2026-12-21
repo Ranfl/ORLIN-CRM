@@ -48,9 +48,8 @@ function Welcome({onSuggest,disabled}) {
  return <div className="flex min-h-full flex-col justify-center py-8 sm:py-12">
   <div className="mx-auto w-full max-w-2xl space-y-7">
    <div className="space-y-3">
-    <Spark large/>
     <h2 className="text-2xl sm:text-3xl font-bold leading-tight">Apa yang ingin Anda analisis?</h2>
-    <p className="text-sm text-on-surface-variant leading-relaxed max-w-xl">Tanyakan hasil RFM, tren transaksi, atau strategi promosi berdasarkan data ORLIN Salon.</p>
+
    </div>
    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
     {suggestions.map(item=><button key={item.label} type="button" disabled={disabled} onClick={()=>onSuggest(item.question)} className="group flex items-start gap-3 text-left rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-4 hover:bg-surface-container-low hover:border-primary/40 transition-colors disabled:opacity-50">
@@ -88,7 +87,7 @@ export default function AiAdvisorPage({user,onShowToast,onNavigate}) {
  },[selected,history.data,history.status,onLastPage,pendingPrompt]);
  function refresh(){setVersion(v=>v+1);}
  function open(id){if(task.busy)return;task.clear();setSelected(id?String(id):null);setMessagePage(null);setDraft('');setContext(null);setShowHistory(false);}
- function create(){task.run(async signal=>{const data=await api.create({},signal);if(signal.aborted)return;const id=validRunId(data?.session?.id);if(!id)throw new Error('Sesi belum dapat dimuat. Segarkan riwayat.');setSelected(id);setMessagePage(null);setDraft('');setContext(null);setSessionPage(1);setShowHistory(false);refresh();});}
+ function create(){task.run(async signal=>{const data=await api.create({},signal);if(signal.aborted)return;const id=validRunId(data?.session?.id);if(!id)throw new Error('Sesi belum dapat dimuat. Muat ulang riwayat.');setSelected(id);setMessagePage(null);setDraft('');setContext(null);setSessionPage(1);setShowHistory(false);refresh();});}
  function send(e){e.preventDefault();if(!canAsk)return;task.run(async signal=>{
   const body=askPayload(draft,selected);
   setPendingPrompt(body.message);
@@ -96,7 +95,7 @@ export default function AiAdvisorPage({user,onShowToast,onNavigate}) {
    const result=await api.ask(body,signal);
    if(signal.aborted)return;
    const id=validRunId(result?.session?.id);
-   if(!id||typeof result?.answer!=='string')throw new Error('Respons AI tidak lengkap. Segarkan riwayat sebelum mengulang.');
+   if(!id||typeof result?.answer!=='string')throw new Error('Respons AI tidak lengkap. Muat ulang riwayat sebelum mengulang.');
    setSelected(id);setMessagePage(null);setDraft('');setContext({id,...result});setSessionPage(1);refresh();
   }catch(error){if(!signal.aborted){setSessionPage(1);setMessagePage(null);refresh();}throw error;}
   finally{if(!signal.aborted)setPendingPrompt(null);}
@@ -113,7 +112,7 @@ export default function AiAdvisorPage({user,onShowToast,onNavigate}) {
  const emptyChat=!selected||history.status==='ready'&&!messages.length;
 
  return <div className="space-y-5">
-  <Header title="AI Advisor" description="Konsultasi promosi dan CRM. Keputusan tetap di tangan Owner.">
+  <Header title="AI Advisor">
    <Button icon="history" className="lg:hidden inline-flex items-center justify-center gap-2 rounded-lg border border-outline-variant/30 bg-surface-container-lowest px-4 py-2.5 text-sm font-semibold" aria-expanded={showHistory} aria-controls="advisor-history" onClick={()=>setShowHistory(v=>!v)}>Riwayat</Button>
    <Button icon="add" primary disabled={task.busy} onClick={create}>Sesi baru</Button>
   </Header>
@@ -123,7 +122,7 @@ export default function AiAdvisorPage({user,onShowToast,onNavigate}) {
     <div className="flex items-center justify-between gap-2 px-4 py-3.5 border-b border-outline-variant/20">
      <h2 className="font-bold text-sm">Percakapan</h2>
      <div className="flex shrink-0 items-center">
-      <IconAction icon="refresh" title="Segarkan riwayat" disabled={task.busy} onClick={()=>{setMessagePage(null);refresh();}}/>
+      <IconAction icon="refresh" title="Muat ulang riwayat" disabled={task.busy} onClick={()=>{setMessagePage(null);refresh();}}/>
       <IconAction icon="edit_square" title="Mulai percakapan tanpa menyimpan sesi kosong" disabled={task.busy} onClick={()=>open(null)}/>
      </div>
     </div>

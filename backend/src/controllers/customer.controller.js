@@ -1,8 +1,9 @@
-const { Op } = require("sequelize");
+const { Op, fn, col, where: sqlWhere } = require("sequelize");
 const sequelize = require("../config/database");
 const Customer = require("../models/Customer");
 const { httpError } = require("../utils/account");
 const { pagination, search, option } = require("../utils/coreValidation");
+const { CUSTOMER_FIELDS, listOrder, phoneSearchTerms } = require("../utils/listSorting");
 const { randomCode, retryCode } = require("../utils/coreCodes");
 
 const getCustomers = async (req, res, next) => {
@@ -17,18 +18,24 @@ const getCustomers = async (req, res, next) => {
     );
     const where = {};
     if (status !== "all") where.isActive = status === "active";
-    if (keyword)
+    if (keyword) {
       where[Op.or] = ["customerCode", "name", "whatsapp", "email"].map(
         (key) => ({ [key]: { [Op.like]: "%" + keyword + "%" } }),
       );
+      // Display uses +62, while existing rows may contain digits-only or
+      // legacy local/formatted values. Search both without modifying records.
+      const normalized = ["+", " ", "-", "(", ")"].reduce(
+        (value, character) => fn("REPLACE", value, character, ""),
+        col("Customer.whatsapp"),
+      );
+      for (const digits of phoneSearchTerms(keyword))
+        where[Op.or].push(sqlWhere(normalized, { [Op.like]: "%" + digits + "%" }));
+    }
     const { count, rows } = await Customer.findAndCountAll({
       where,
       limit,
       offset,
-      order: [
-        ["created_at", "DESC"],
-        ["id", "DESC"],
-      ],
+      order: listOrder(req.query, CUSTOMER_FIELDS, "created_at"),
     });
     return res.json({
       success: true,

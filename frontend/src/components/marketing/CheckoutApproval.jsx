@@ -2,10 +2,10 @@ import React,{useState} from 'react';
 import {marketingApi} from '../../api/marketing.js';
 import {coreApi} from '../../api/core.js';
 import {useResource} from '../../hooks/useResource.js';
-import {Button,Dialog,Field,Resource,ErrorNote,useTask,input,card,IconAction} from '../CoreUI.jsx';
-import {money,showDate} from '../../utils/coreLogic.js';
+import {Button,Dialog,Field,Resource,ErrorNote,useTask,input,card,IconAction,SummaryStrip} from '../CoreUI.jsx';
+import {money,showDate,numberText} from '../../utils/coreLogic.js';
 
-export default function CheckoutApproval({campaign:c,owner,onChanged,onShowToast,usage}){
+export default function CheckoutApproval({campaign:c,owner,onChanged,onShowToast,usage,children}){
   const [mode,setMode]=useState(null),[limit,setLimit]=useState('1'),[items,setItems]=useState([{serviceId:'',quantity:'1'},{serviceId:'',quantity:'1'}]),[price,setPrice]=useState('');
   const task=useTask();
   const bundle=c.promotionType==='bundling';
@@ -26,22 +26,27 @@ export default function CheckoutApproval({campaign:c,owner,onChanged,onShowToast
       setMode(null);onChanged();onShowToast?.('Pengaturan promo kasir disimpan.','check_circle');
     });
   }
-  return <section className={card+' space-y-3'}>
-    <div className="flex flex-wrap items-start justify-between gap-2">
-      <div><h2 className="text-lg font-bold">Promo transaksi</h2><p className="text-sm text-on-surface-variant">{revoked?'Persetujuan dicabut':ended?'Periode berakhir':available?(started?'Berlaku di kasir':'Disetujui · menunggu periode'):'Belum disetujui'}</p></div>
-      {owner&&!ended&&c.promotionType!=='cashback'&&(!approved?<Button primary icon="check_circle" onClick={()=>{task.clear();setMode('approve');}}>Setujui promo kasir</Button>:!revoked?<Button icon="block" onClick={()=>{task.clear();setMode('revoke');}}>Cabut persetujuan</Button>:null)}
-    </div>
-    {approved&&<div className="rounded-xl bg-surface-container-low p-3 text-sm space-y-1">
-      <p>Batas: <b>{c.checkoutOffer?.maxUsesPerCustomer} kali per pelanggan</b></p>
-      <p>Disetujui: {showDate(c.checkoutApprovedAt)}</p>
-      {bundle&&<p>Harga paket: <b>{money(c.checkoutOffer?.bundlePrice)}</b> · {c.checkoutOffer?.bundleItems?.length} jenis layanan</p>}
-    </div>}
-    {usage&&<div className="grid grid-cols-3 gap-2 text-sm">
-      <div className="bg-surface-container-low rounded-xl p-3"><p className="text-xs">Transaksi promo</p><b>{usage.redeemedTransactions}</b></div>
-      <div className="bg-surface-container-low rounded-xl p-3"><p className="text-xs">Pelanggan berbeda</p><b>{usage.redeemedCustomers}</b></div>
-      <div className="bg-surface-container-low rounded-xl p-3"><p className="text-xs">Total potongan</p><b>{money(usage.redeemedDiscount)}</b></div>
-    </div>}
-    <p className="text-xs text-on-surface-variant">Berlaku untuk pelanggan aktif pada segmen hasil analisis campaign. Persetujuan kasir terpisah dari pengiriman WhatsApp/email.</p>
+  return <div className="space-y-5">
+    <SummaryStrip items={[
+      {icon:'receipt_long',label:'Transaksi promo',value:numberText(usage?.redeemedTransactions)},
+      {icon:'groups',label:'Pelanggan pengguna promo',value:numberText(usage?.redeemedCustomers)},
+      {icon:'sell',label:'Total potongan',value:money(usage?.redeemedDiscount)}
+    ]}/>
+    <div className="grid gap-5 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-start">
+    {children}
+    <section className={card+' space-y-4 min-w-0'}>
+      <h2 className="text-lg font-bold">Persetujuan promo kasir</h2>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className={'inline-flex items-center rounded-full px-3 py-1.5 text-xs font-bold '+(available&&started?'bg-emerald-100 text-emerald-800':'bg-surface-container-high text-on-surface-variant')}>{revoked?'Persetujuan dicabut':ended?'Periode berakhir':available?(started?'Berlaku di kasir':'Menunggu periode aktif'):'Belum disetujui'}</span>
+      </div>
+      {approved&&<dl className="grid gap-3 text-sm">
+        <div><dt className="text-xs text-on-surface-variant">Batas penggunaan</dt><dd className="mt-1 font-semibold">{c.checkoutOffer?.maxUsesPerCustomer==null?'—':numberText(c.checkoutOffer.maxUsesPerCustomer)+' kali per pelanggan'}</dd></div>
+        <div><dt className="text-xs text-on-surface-variant">Tanggal persetujuan</dt><dd className="mt-1 font-semibold">{showDate(c.checkoutApprovedAt)}</dd></div>
+        {revoked&&<div><dt className="text-xs text-on-surface-variant">Tanggal pencabutan</dt><dd className="mt-1 font-semibold">{showDate(c.checkoutRevokedAt)}</dd></div>}
+        {bundle&&<div><dt className="text-xs text-on-surface-variant">Harga paket</dt><dd className="mt-1 font-semibold">{money(c.checkoutOffer?.bundlePrice)}{Array.isArray(c.checkoutOffer?.bundleItems)?' · '+numberText(c.checkoutOffer.bundleItems.length)+' jenis layanan':''}</dd></div>}
+      </dl>}
+      <p className="text-sm text-on-surface-variant">Promo berlaku bagi pelanggan aktif dalam segmen sasaran. Penggunaan di kasir tidak bergantung pada pengiriman WhatsApp atau email.</p>
+      {owner&&!ended&&c.promotionType!=='cashback'&&(!approved?<Button primary icon="check_circle" disabled={task.busy} onClick={()=>{task.clear();setMode('approve');}}>Setujui promo kasir</Button>:!revoked?<Button icon="block" disabled={task.busy} onClick={()=>{task.clear();setMode('revoke');}}>Cabut persetujuan</Button>:null)}
     {mode&&<Dialog title={mode==='approve'?'Setujui promo kasir':'Cabut persetujuan promo'} busy={task.busy} onClose={()=>setMode(null)} wide={bundle&&mode==='approve'}>
       <form onSubmit={run} className="space-y-4">
         {mode==='approve'?<>
@@ -63,5 +68,7 @@ export default function CheckoutApproval({campaign:c,owner,onChanged,onShowToast
         <div className="flex justify-end gap-2"><Button disabled={task.busy} onClick={()=>setMode(null)}>Batal</Button><Button type="submit" primary disabled={task.busy||(mode==='approve'&&bundle&&services.status!=='ready')}>{task.busy?'Memproses…':mode==='approve'?'Konfirmasi persetujuan':'Cabut promo'}</Button></div>
       </form>
     </Dialog>}
-  </section>;
+    </section>
+    </div>
+  </div>;
 }
