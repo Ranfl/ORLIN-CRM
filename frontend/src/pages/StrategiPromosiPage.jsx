@@ -1,9 +1,10 @@
-import React,{useEffect,useState} from 'react';
+import React,{useState} from 'react';
 import {marketingApi} from '../api/marketing.js';
 import {analysisApi} from '../api/analysis.js';
 import {useResource} from '../hooks/useResource.js';
 import {Button,Header,Resource,Tabs,Dialog,SummaryStrip,card} from '../components/CoreUI.jsx';
-import {RunPicker,useMarketingRun,SegmentBadge} from '../components/marketing/MarketingShared.jsx';
+import {RunPicker,SegmentBadge} from '../components/marketing/MarketingShared.jsx';
+import {useRunContext,RunState} from '../components/analysis/AnalysisShared.jsx';
 import {SEGMENTS,formatCount,percentText,metricText,profileForRun} from '../utils/analysisLogic.js';
 import {money} from '../utils/coreLogic.js';
 
@@ -37,29 +38,32 @@ export function StrategyProfile({runId,context,profiles,code,expanded=false}){
   </Resource>;
 }
 
-export default function StrategiPromosiPage({user,onCreateCampaign,onNavigate,action,onConsumeAction}){
-  const [segment,setSegment]=useState('all'),[runId,setRunId]=useState(''),[selected,setSelected]=useState(null);
-  useEffect(()=>{if(action?.mode==='context'){setRunId(String(action.id||''));setSegment(SEGMENTS.some(s=>s.code===action.segment)?action.segment:'all');setSelected(null);onConsumeAction?.();}},[action,onConsumeAction]);
+export default function StrategiPromosiPage({user,onCreateCampaign,onNavigate,selectedId,initialSegment,onSelectContext,onOpenAnalysis}){
+  const [selected,setSelected]=useState(null);
+  const segment=initialSegment||'all';
+  const context=useRunContext(selectedId);
+  const runId=String(context.id||'');
+  const selectContext=(id,code)=>{setSelected(null);onSelectContext(id||null,code==='all'?null:code);};
   const list=useResource(['strategies',segment],signal=>marketingApi.strategies(segment,signal));
-  const context=useMarketingRun(runId);
   const profiles=useResource(['strategy-profiles',runId],signal=>analysisApi.profiles(runId,signal),{enabled:context.run?.status==='completed'&&String(context.run.id)===String(runId)});
   const detail=useResource(['strategy',selected],signal=>marketingApi.strategy(selected,signal),{enabled:!!selected});
   const distribution=context.summary.data?.segmentDistribution;
   const canCreate=s=>user.role==='owner'&&context.run?.status==='completed'&&String(context.run.id)===String(runId)&&s.isActive&&s.segment?.isActive;
   function start(s){if(canCreate(s))onCreateCampaign({strategyId:String(s.id),segmentCode:s.segment?.code,analysisRunId:runId});}
-  const refresh=()=>{list.reload();context.detail.reload();context.summary.reload();profiles.reload();if(selected)detail.reload();};
+  const refresh=()=>{list.reload();context.reload();profiles.reload();if(selected)detail.reload();};
   const profileProps={runId,context,profiles};
   return <div className="space-y-6">
-    <Header title="Strategi Promosi"><Button icon="campaign" onClick={()=>onNavigate('campaign')}>Campaign</Button><Button icon="refresh" onClick={refresh}>Muat ulang</Button></Header>
+    <Header title="Strategi Promosi"><Button icon="arrow_back" disabled={!context.complete} onClick={()=>onOpenAnalysis(runId,segment==='all'?null:segment)}>Detail analisis</Button><Button icon="campaign" onClick={()=>onNavigate('campaign')}>Daftar campaign</Button><Button icon="refresh" onClick={refresh}>Muat ulang</Button></Header>
     <section className={card+' py-4! flex flex-wrap gap-4 items-center'}>
-      <div className="w-full lg:max-w-xl min-w-0"><RunPicker value={runId} onChange={value=>{setRunId(value);setSelected(null);}} context={context}/></div>
-      <p className="text-xs text-on-surface-variant flex-1 min-w-44">Strategi adalah panduan bisnis. Owner menentukan penawaran, jadwal dan target akhir secara manual.</p>
+      <div className="w-full lg:max-w-xl min-w-0"><RunPicker value={runId} onChange={value=>selectContext(value,segment)} context={context}/></div>
+      <p className="text-xs text-on-surface-variant flex-1 min-w-44">Strategi membantu menentukan pendekatan ke pelanggan. Owner bebas memilih penawaran, jadwal, dan membuat campaign tanpa strategi.</p>
     </section>
+    {!context.complete&&<>{(!runId||context.detail.status==='ready')&&<RunState context={context} owner={user.role==='owner'}/>}<Button icon="analytics" onClick={()=>onNavigate('rfm-segmentasi')}>Buka RFM & Segmentasi</Button></>}
     {!!runId&&context.run?.status==='completed'&&<Resource resource={context.summary}><SummaryStrip items={SEGMENTS.map(s=>{
       const row=distribution?.find(r=>r.code===s.code);
       return {label:s.label,value:formatCount(row?.total??(distribution?0:null)),hint:percentText(row?.percentage??(distribution?0:null))+' dari pelanggan yang dianalisis',icon:s.icon};
     })}/></Resource>}
-    <Tabs value={segment} onChange={setSegment} options={ [['all','Semua strategi'],...SEGMENTS.map(s=>[s.code,s.label])] }/>
+    <Tabs value={segment} onChange={value=>selectContext(runId,value)} options={ [['all','Semua strategi'],...SEGMENTS.map(s=>[s.code,s.label])] }/>
     <Resource resource={list} empty={!list.data?.strategies?.length} message="Tidak ada strategi aktif untuk segmen ini.">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
         {list.data?.strategies?.map(s=>{

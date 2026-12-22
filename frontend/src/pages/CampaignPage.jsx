@@ -124,6 +124,7 @@ export default function CampaignPage({
         onShowToast={onShowToast}
         onNotificationsChanged={onNotificationsChanged}
         onOpenAnalysis={onOpenAnalysis}
+        onOpenCustomers={() => onNavigate("customers")}
       />
     );
 

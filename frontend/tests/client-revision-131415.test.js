@@ -40,16 +40,16 @@ test('campaign requests pass sort through all paginated resources and CSV follow
   await marketingApi.logs(7,{...sort,channel:'email',status:'failed'});
   assert.deepEqual(calls,['/api/campaigns?sortBy=campaignName&sortDirection=desc&page=3','/api/campaigns/7/targets?sortBy=customerName&sortDirection=asc&page=2','/api/campaigns/7/delivery-logs?sortBy=customerName&sortDirection=asc&page=2&channel=email&status=failed']);
   const page=source('pages/CampaignPage.jsx'),detail=source('components/marketing/CampaignDetail.jsx');
-  for(const body of [page,detail]){assert.match(body,/setSort\(old=>nextSort\(old,key\)\);setPage\(1\)/);assert.match(body,/sortKeys=\{/);}
-  assert.match(detail,/api\.logs\(id,\{\.\.\.query,page,limit\},signal\)/);
-  assert.match(detail,/api\.targets\(id,\{\.\.\.query,page,limit\},signal\)/);
+  for(const body of [page,detail]){assert.match(body,/setSort\(\s*\(?old\)?\s*=>\s*nextSort\(old,\s*key\)\s*\);\s*setPage\(1\)/);assert.match(body,/sortKeys=\{/);}
+  assert.match(detail,/api\.logs\(id,\s*\{\s*\.\.\.query,\s*page,\s*limit\s*\},\s*signal\)/);
+  assert.match(detail,/api\.targets\(id,\s*\{\s*\.\.\.query,\s*page,\s*limit\s*\},\s*signal\)/);
   assert.match(detail,/maskRecipient\(r.recipient\)/);
 });
 test('checkout and message delivery are separated without losing campaign actions or role guards',()=>{
   const detail=source('components/marketing/CampaignDetail.jsx'),checkout=source('components/marketing/CheckoutApproval.jsx');
-  assert.match(detail,/tab==='overview'&&<CheckoutApproval/);
-  assert.match(detail,/tab==='delivery'&&<>/);
-  assert.match(detail,/owner&&c&&allowed.edit/);
+  assert.match(detail,/tab\s*===\s*(['\"])overview\1\s*&&\s*\(?\s*<CheckoutApproval/);
+  assert.match(detail,/tab\s*===\s*(['\"])delivery\1\s*&&\s*\(?\s*<>/);
+  assert.match(detail,/owner\s*&&\s*c\s*&&\s*allowed\.edit/);
   for(const call of ['freeze','transition','readiness','preview','summary'])assert.match(detail,new RegExp('api\\.'+call+'\\('));
   assert.doesNotMatch(detail,/api\.(?:simulate|testDelivery)\(/);
   for(const call of ['approveCheckout','revokeCheckout'])assert.match(checkout,new RegExp('marketingApi\\.'+call+'\\('));

@@ -63,7 +63,7 @@ function DetailWorkspace({run,summary,user,initialSegment,initialTab,onShowToast
   const visibleTab=tab==='model'&&!owner?'customers':tab;
   const [segment,setSegment]=useState(initialSegment||'all');
   return <div className="space-y-5">
-    <SelectedAnalysis run={run}><Button icon="auto_awesome" onClick={()=>onOpenStrategy(run.id,segment==='all'?null:segment)}>{segment==='all'?'Strategi promosi':'Strategi '+(SEGMENTS.find(s=>s.code===segment)?.label||segment)}</Button></SelectedAnalysis>
+    <SelectedAnalysis run={run}><Button primary icon="auto_awesome" onClick={()=>onOpenStrategy(run.id,segment==='all'?null:segment)}>{segment==='all'?'Lihat strategi promosi':'Strategi '+(SEGMENTS.find(s=>s.code===segment)?.label||segment)}</Button></SelectedAnalysis>
     <Tabs value={visibleTab} onChange={setTab} options={[['customers','Hasil pelanggan'],['visualization','Grafik & profil segmen'],['insights','Wawasan CRM'],['overview','Info analisis'],...(owner?[['model','Teknis model']]:[])]}/>
     {visibleTab==='overview'&&<><RunMetadata run={run} showIdentity={false}/>{owner&&<details className={card+' space-y-4'}><summary className="cursor-pointer font-semibold text-sm text-primary">Informasi teknis analisis & evaluasi model</summary><TechnicalRunMetadata run={run}/><Resource resource={summary}>{summary.data&&<Metrics metrics={summary.data.metrics}/>}</Resource></details>}</>}
     {visibleTab==='customers'&&<CustomerResults owner={owner} run={run} segment={segment} setSegment={setSegment} onShowToast={onShowToast}/>}

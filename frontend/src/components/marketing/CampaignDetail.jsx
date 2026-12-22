@@ -20,6 +20,8 @@ import {
 import { ModeBadge, SegmentBadge, Readiness } from "./MarketingShared.jsx";
 import CampaignForm from "./CampaignForm.jsx";
 import CheckoutApproval from "./CheckoutApproval.jsx";
+import CampaignWorkflow from "./CampaignWorkflow.jsx";
+import { campaignWorkflow } from "../../utils/campaignWorkflow.js";
 import {
   operationalActionPolicy,
   campaignActionGroups,
@@ -489,6 +491,7 @@ export default function CampaignDetail({
   onShowToast,
   onNotificationsChanged,
   onOpenAnalysis,
+  onOpenCustomers,
 }) {
   const [version, setVersion] = useState(0),
     [tab, setTab] = useState("overview"),
@@ -560,6 +563,15 @@ export default function CampaignDetail({
           ready: allowed.cancel ? ["cancel"] : [],
           blocked: [],
         };
+
+  const workflow = campaignWorkflow({
+    detail: detail.data,
+    preview: preview.data,
+    readiness: readiness.data,
+    summary: summary.data,
+    allowed,
+    now,
+  });
 
   const actionButton = (a) => {
     const [title, icon] = ACTIONS[a];
@@ -674,6 +686,17 @@ export default function CampaignDetail({
               </div>
             </div>
 
+            {(tab === "overview" || tab === "delivery") && (
+              <CampaignWorkflow
+                workflow={workflow}
+                owner={owner}
+                compact={tab === "overview"}
+                onOpenDelivery={() => setTab("delivery")}
+                onOpenCustomers={onOpenCustomers}
+                actions={groups.ready.map(actionButton)}
+              />
+            )}
+
             {tab === "overview" && (
               <CheckoutApproval
                 campaign={c}
@@ -730,79 +753,6 @@ export default function CampaignDetail({
                   ]}
                 />
 
-                <section className={card + " space-y-3"}>
-                  <div className="flex flex-wrap justify-between gap-2">
-                    <h2 className="text-lg font-bold">Aksi campaign</h2>
-                  </div>
-
-                  <p className="text-xs text-on-surface-variant">
-                    {c.deliveryMode === "live"
-                      ? "Pengiriman aktual berjalan otomatis sesuai jadwal. Status diterima provider belum berarti pesan terkirim."
-                      : "Riwayat campaign pengujian lama. Tidak dapat dijalankan kembali melalui sistem client."}
-                  </p>
-
-                  {owner ? (
-                    <>
-                      <div className="flex flex-wrap gap-2">
-                        {groups.ready.length ? (
-                          groups.ready.map(actionButton)
-                        ) : (
-                          <p className="text-xs text-on-surface-variant">
-                            Belum ada tindakan yang dapat dijalankan.
-                          </p>
-                        )}
-                      </div>
-
-                      {groups.blocked.length > 0 && (
-                        <details className="text-xs">
-                          <summary className="cursor-pointer font-semibold text-primary">
-                            Aksi belum tersedia ({groups.blocked.length})
-                          </summary>
-
-                          <div className="mt-2 flex flex-wrap gap-2">
-                            {groups.blocked.map(actionButton)}
-                          </div>
-                        </details>
-                      )}
-                    </>
-                  ) : (
-                    <p className="text-xs font-semibold">
-                      Aksi campaign hanya dapat dilakukan Owner.
-                    </p>
-                  )}
-
-                  {owner &&
-                    c.status === "draft" &&
-                    detail.data.targetFrozen && (
-                      <p className="text-xs font-semibold text-primary">
-                        Target sudah dibekukan; untuk mengubah penawaran atau
-                        target, buat campaign baru.
-                      </p>
-                    )}
-
-                  {c.status === "scheduled" &&
-                    c.deliveryMode === "live" &&
-                    !c.liveAuthorizedAt && (
-                      <p className="text-xs text-primary">
-                        Campaign lama belum memiliki izin pengiriman aktual.
-                        Batalkan dan buat campaign baru bila diperlukan.
-                      </p>
-                    )}
-
-                  {c.status === "scheduled" && (
-                    <p className="text-xs text-on-surface-variant">
-                      Campaign dapat dimulai saat periode berlaku. Muat ulang
-                      untuk melihat perubahan status otomatis.
-                    </p>
-                  )}
-
-                  {c.status === "active" && (
-                    <p className="text-xs text-on-surface-variant">
-                      Campaign dapat diselesaikan setelah periode berakhir.
-                    </p>
-                  )}
-                </section>
-
                 <div className="grid gap-5 xl:grid-cols-2 items-start">
                   <section className={card + " space-y-4 min-w-0"}>
                     <h2 className="text-lg font-bold">
@@ -825,7 +775,7 @@ export default function CampaignDetail({
                               ],
                               ["Target valid", preview.data.eligibleTargets],
                               [
-                                "Izin & kontak unik",
+                                "Memenuhi syarat pesan",
                                 preview.data.consentedTargets,
                               ],
                             ].map(([k, v]) => (
@@ -845,6 +795,7 @@ export default function CampaignDetail({
                           </div>
 
                           <p className="text-xs font-semibold">
+                            Kontak valid:{" "}
                             {Object.entries(preview.data.channelCounts || {})
                               .map(
                                 ([ch, total]) =>
@@ -852,11 +803,19 @@ export default function CampaignDetail({
                               )
                               .join(" · ")}
                           </p>
-
-                          <p className="text-xs text-on-surface-variant">
-                            Izin dicek ulang sebelum pesan dikirim. Target promo
-                            transaksi tetap terpisah.
+                          <p className="text-xs font-semibold">
+                            Memenuhi syarat pesan:{" "}
+                            {Object.entries(
+                              preview.data.consentedChannelCounts || {},
+                            )
+                              .map(
+                                ([ch, total]) =>
+                                  CHANNELS[ch] + ": " + formatCount(total),
+                              )
+                              .join(" · ")}
                           </p>
+
+
                         </>
                       )}
                     </Resource>

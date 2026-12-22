@@ -38,10 +38,10 @@ export function resolvePage(page, session) {
 
 export function readAnalysisSelection(location) {
   const page=readPage(location);
-  if(!['rfm-segmentasi','analysis-detail'].includes(page))return {id:null,segment:null,tab:null};
+  if(!['rfm-segmentasi','analysis-detail','strategi-promosi'].includes(page))return {id:null,segment:null,tab:null};
   const q=new URLSearchParams(location.search);
   const id=validRunId(q.get('analysisRunId'));
-  const segment=page==='analysis-detail'&&SEGMENTS.some(s=>s.code===q.get('segment'))?q.get('segment'):null;
+  const segment=['analysis-detail','strategi-promosi'].includes(page)&&SEGMENTS.some(s=>s.code===q.get('segment'))?q.get('segment'):null;
   const tab=page==='analysis-detail'&&q.get('analysisTab')==='insights'?'insights':null;
   return {id,segment,tab};
 }
@@ -49,9 +49,9 @@ export function setAnalysisSelection(url,page,runId=null,segment=null,tab=null){
   url.searchParams.delete('analysisRunId');
   url.searchParams.delete('segment');
   url.searchParams.delete('analysisTab');
-  if(!['rfm-segmentasi','analysis-detail'].includes(page))return;
+  if(!['rfm-segmentasi','analysis-detail','strategi-promosi'].includes(page))return;
   const id=validRunId(runId);
   if(id)url.searchParams.set('analysisRunId',id);
-  if(page==='analysis-detail'&&SEGMENTS.some(s=>s.code===segment))url.searchParams.set('segment',segment);
+  if(['analysis-detail','strategi-promosi'].includes(page)&&SEGMENTS.some(s=>s.code===segment))url.searchParams.set('segment',segment);
   if(page==='analysis-detail'&&tab==='insights')url.searchParams.set('analysisTab',tab);
 }

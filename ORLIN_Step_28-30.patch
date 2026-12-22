@@ -1,0 +1,620 @@
+diff --git a/frontend/src/App.jsx b/frontend/src/App.jsx
+index 7c8885b..9cc6290 100644
+--- a/frontend/src/App.jsx
++++ b/frontend/src/App.jsx
+@@ -314,19 +314,17 @@ export default function App() {
+           initialTab={analysisSelection.tab}
+           onOpenHistory={(id) => navigate("rfm-segmentasi", false, id)}
+           onNotificationsChanged={refreshNotifications}
+-          onOpenStrategy={(id, segment) => {
+-            navigate("strategi-promosi");
+-            setAction({
+-              page: "strategi-promosi",
+-              mode: "context",
+-              id,
+-              segment,
+-            });
+-          }}
++          onOpenStrategy={(id, segment) =>
++            navigate("strategi-promosi", false, id, segment)
++          }
+         />
+       ) : visible === "strategi-promosi" ? (
+         <StrategiPromosiPage
+           {...pageProps}
++          selectedId={analysisSelection.id}
++          initialSegment={analysisSelection.segment}
++          onSelectContext={(id, segment) => navigate("strategi-promosi", true, id, segment)}
++          onOpenAnalysis={(id, segment) => navigate("analysis-detail", false, id, segment)}
+           onNavigate={navigate}
+           onCreateCampaign={(intent) => {
+             navigate("campaign");
+diff --git a/frontend/src/components/marketing/CampaignForm.jsx b/frontend/src/components/marketing/CampaignForm.jsx
+index d16b3d8..baec509 100644
+--- a/frontend/src/components/marketing/CampaignForm.jsx
++++ b/frontend/src/components/marketing/CampaignForm.jsx
+@@ -32,6 +32,7 @@ export default function CampaignForm({campaign,intent,onClose,onSaved}){
+         <RunPicker value={form.analysisRunId} onChange={v=>change('analysisRunId',v)} context={context} disabled={task.busy}/>
+         <div className="grid sm:grid-cols-2 gap-3"><Field label="Segmen pelanggan *"><select className={input} value={form.segmentCode} onChange={e=>change('segmentCode',e.target.value)}><option value="">Pilih segmen</option>{SEGMENTS.map(s=><option key={s.code} value={s.code}>{s.label}</option>)}</select></Field>
+         <Field label="Strategi promosi (opsional)"><select className={input} value={form.promotionStrategyId} onChange={e=>change('promotionStrategyId',e.target.value)} disabled={!form.segmentCode||strategies.status!=='ready'}><option value="">Tanpa strategi</option>{form.promotionStrategyId&&!rows.some(s=>String(s.id)===form.promotionStrategyId)&&<option value={form.promotionStrategyId}>Strategi #{form.promotionStrategyId} (verifikasi)</option>}{rows.map(s=><option key={s.id} value={s.id}>{s.strategyName}</option>)}</select></Field></div>
++        <p className="text-xs text-on-surface-variant">Strategi tidak menentukan jenis atau nilai penawaran. Pilih sesuai kebutuhan bisnis.</p>
+         {form.segmentCode&&strategies.status!=='ready'&&<Resource resource={strategies}/>}
+         {context.run?.status==='completed'&&<Resource resource={context.summary}>{form.segmentCode&&<p className="text-xs text-on-surface-variant">Jumlah pelanggan dalam segmen: {formatCount(segment?.total??(context.summary.data?.segmentDistribution?0:null))} pelanggan. Target yang memenuhi syarat dihitung setelah draft tersimpan.</p>}</Resource>}
+       </section>
+diff --git a/frontend/src/components/marketing/CampaignWorkflow.jsx b/frontend/src/components/marketing/CampaignWorkflow.jsx
+new file mode 100644
+index 0000000..ee8fed2
+--- /dev/null
++++ b/frontend/src/components/marketing/CampaignWorkflow.jsx
+@@ -0,0 +1,29 @@
++import React from 'react';
++import {Button,card} from '../CoreUI.jsx';
++
++export default function CampaignWorkflow({workflow,owner,actions,compact,onOpenDelivery,onOpenCustomers}){
++  return <section className={card+' space-y-4'}>
++    <div className="flex flex-wrap items-center justify-between gap-3">
++      <div className="flex min-w-0 flex-1 items-start gap-3">
++        <span aria-hidden="true" className="material-symbols-outlined rounded-xl bg-primary-fixed/60 text-primary p-2.5 shrink-0">campaign</span>
++        <div className="min-w-0">
++          <h2 className="text-base font-bold">{workflow.title}</h2>
++          <p className="text-sm text-on-surface-variant mt-1">{workflow.description}</p>
++        </div>
++      </div>
++      {compact&&<Button primary icon="arrow_forward" onClick={onOpenDelivery}>{owner?'Kelola pengiriman':'Lihat pengiriman'}</Button>}
++    </div>
++    {!compact&&<>{workflow.checks.length>0&&<div className="grid gap-3 sm:grid-cols-2">
++      {workflow.checks.map(check=><div key={check.label} className="rounded-xl border border-outline-variant/25 p-3">
++        <div className="flex items-center gap-2 text-sm font-bold">
++          <span aria-hidden="true" className={'material-symbols-outlined text-lg '+(check.ready===true?'text-emerald-700':'text-primary')}>{check.ready===true?'check_circle':check.ready===null?'info':'pending'}</span>
++          {check.label}
++        </div>
++        <p className="text-xs text-on-surface-variant mt-1">{check.text}</p>
++        {check.label==='Izin menerima pesan'&&check.ready===false&&onOpenCustomers&&<div className="mt-2"><Button icon="group" onClick={onOpenCustomers}>Buka pelanggan</Button></div>}
++      </div>)}
++    </div>}
++    {owner?actions.length>0&&<div className="flex flex-wrap gap-2">{actions}</div>:<p className="text-xs text-on-surface-variant">Pengelolaan campaign dilakukan oleh Owner.</p>}
++    </>}
++  </section>;
++}
+diff --git a/frontend/src/components/marketing/MarketingShared.jsx b/frontend/src/components/marketing/MarketingShared.jsx
+index 0df9638..2664445 100644
+--- a/frontend/src/components/marketing/MarketingShared.jsx
++++ b/frontend/src/components/marketing/MarketingShared.jsx
+@@ -30,11 +30,11 @@ export function Readiness({resource,owner=false}){
+   return <section className={card+' space-y-4'}>
+     <h2 className="text-lg font-bold">Kesiapan pengiriman pesan</h2>
+     <Resource resource={resource}>{data&&<>
+-      <p className="rounded-xl bg-surface-container-low p-3 text-sm text-on-surface-variant">{data.actualDeliveryEnabled?'Konfigurasi pengiriman tersedia.':'Pengiriman pesan belum diaktifkan.'}</p>
++      <p className="rounded-xl bg-surface-container-low p-3 text-sm text-on-surface-variant">{data.actualDeliveryEnabled?'Konfigurasi pengiriman tersedia.':'Belum semua cara pengiriman yang dipilih siap. Hubungi administrator sistem.'}</p>
+       <div className="grid sm:grid-cols-2 gap-3">
+         {Object.entries(data.channels||{}).map(([ch,v])=><div className="rounded-xl border border-outline-variant/25 p-4 space-y-3" key={ch}>
+           <h3 className="text-sm font-bold">{CHANNELS[ch]||ch}</h3>
+-          {[['Kesiapan',data.actualDeliveryEnabled&&v.liveReady]].map(([label,ready])=><div key={label} className="flex flex-wrap justify-between items-center gap-2 text-sm"><span>{label}</span><span className={'inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold '+(ready?'bg-emerald-100 text-emerald-800':'bg-surface-container-high text-on-surface-variant')}>{ready?'Dikonfigurasi':'Belum siap'}</span></div>)}
++          {[['Kesiapan',v.liveReady===true]].map(([label,ready])=><div key={label} className="flex flex-wrap justify-between items-center gap-2 text-sm"><span>{label}</span><span className={'inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold '+(ready?'bg-emerald-100 text-emerald-800':'bg-surface-container-high text-on-surface-variant')}>{ready?'Dikonfigurasi':'Belum siap'}</span></div>)}
+         </div>)}
+       </div>
+       {owner&&<details className="text-xs border-t border-outline-variant/20 pt-3"><summary className="cursor-pointer font-semibold text-primary">Detail teknis pengiriman</summary><div className="mt-2 space-y-1">{Object.entries(data.channels||{}).map(([ch,v])=><p key={ch} className="wrap-break-word">{CHANNELS[ch]||ch}: {v.reason||'—'}</p>)}<p className="wrap-break-word">{data.note}</p></div></details>}
+diff --git a/frontend/src/pages/AnalysisDetailPage.jsx b/frontend/src/pages/AnalysisDetailPage.jsx
+index a0dbb68..24f9850 100644
+--- a/frontend/src/pages/AnalysisDetailPage.jsx
++++ b/frontend/src/pages/AnalysisDetailPage.jsx
+@@ -63,7 +63,7 @@ function DetailWorkspace({run,summary,user,initialSegment,initialTab,onShowToast
+   const visibleTab=tab==='model'&&!owner?'customers':tab;
+   const [segment,setSegment]=useState(initialSegment||'all');
+   return <div className="space-y-5">
+-    <SelectedAnalysis run={run}><Button icon="auto_awesome" onClick={()=>onOpenStrategy(run.id,segment==='all'?null:segment)}>{segment==='all'?'Strategi promosi':'Strategi '+(SEGMENTS.find(s=>s.code===segment)?.label||segment)}</Button></SelectedAnalysis>
++    <SelectedAnalysis run={run}><Button primary icon="auto_awesome" onClick={()=>onOpenStrategy(run.id,segment==='all'?null:segment)}>{segment==='all'?'Lihat strategi promosi':'Strategi '+(SEGMENTS.find(s=>s.code===segment)?.label||segment)}</Button></SelectedAnalysis>
+     <Tabs value={visibleTab} onChange={setTab} options={[['customers','Hasil pelanggan'],['visualization','Grafik & profil segmen'],['insights','Wawasan CRM'],['overview','Info analisis'],...(owner?[['model','Teknis model']]:[])]}/>
+     {visibleTab==='overview'&&<><RunMetadata run={run} showIdentity={false}/>{owner&&<details className={card+' space-y-4'}><summary className="cursor-pointer font-semibold text-sm text-primary">Informasi teknis analisis & evaluasi model</summary><TechnicalRunMetadata run={run}/><Resource resource={summary}>{summary.data&&<Metrics metrics={summary.data.metrics}/>}</Resource></details>}</>}
+     {visibleTab==='customers'&&<CustomerResults owner={owner} run={run} segment={segment} setSegment={setSegment} onShowToast={onShowToast}/>}
+diff --git a/frontend/src/pages/RfmSegmentasiPage.jsx b/frontend/src/pages/RfmSegmentasiPage.jsx
+index 00bbc26..0eafdc0 100644
+--- a/frontend/src/pages/RfmSegmentasiPage.jsx
++++ b/frontend/src/pages/RfmSegmentasiPage.jsx
+@@ -69,7 +69,7 @@ export default function RfmSegmentasiPage({user,selectedId,onSelectRun,onOpenDet
+   return <div className="space-y-6">
+     <Header title="RFM & Segmentasi">
+       <Button icon="refresh" onClick={refresh}>Muat ulang</Button>
+-      <Button disabled={!run} onClick={()=>onOpenDetail(run.id)} icon="troubleshoot">Detail analisis</Button>
++      <Button primary={context.complete} disabled={!run} onClick={()=>onOpenDetail(run.id)} icon="troubleshoot">{context.complete?'Lihat hasil analisis':'Lihat status analisis'}</Button>
+       {owner&&<Button primary icon="play_arrow" disabled={task.busy} onClick={()=>{task.clear();setModal(true);}}>Jalankan Analisis</Button>}
+     </Header>
+     {owner&&model.status!=='ready'&&<div className={card+' py-3! flex flex-wrap items-center justify-between gap-3'}><p className="text-sm">{model.status==='error'?'Layanan analisis belum siap. Riwayat tetap dapat dilihat.':'Memeriksa kesiapan analisis…'}</p><Button onClick={model.reload} icon="refresh">Periksa kembali</Button></div>}
+diff --git a/frontend/src/pages/StrategiPromosiPage.jsx b/frontend/src/pages/StrategiPromosiPage.jsx
+index 0574296..b78e48b 100644
+--- a/frontend/src/pages/StrategiPromosiPage.jsx
++++ b/frontend/src/pages/StrategiPromosiPage.jsx
+@@ -1,9 +1,10 @@
+-import React,{useEffect,useState} from 'react';
++import React,{useState} from 'react';
+ import {marketingApi} from '../api/marketing.js';
+ import {analysisApi} from '../api/analysis.js';
+ import {useResource} from '../hooks/useResource.js';
+ import {Button,Header,Resource,Tabs,Dialog,SummaryStrip,card} from '../components/CoreUI.jsx';
+-import {RunPicker,useMarketingRun,SegmentBadge} from '../components/marketing/MarketingShared.jsx';
++import {RunPicker,SegmentBadge} from '../components/marketing/MarketingShared.jsx';
++import {useRunContext,RunState} from '../components/analysis/AnalysisShared.jsx';
+ import {SEGMENTS,formatCount,percentText,metricText,profileForRun} from '../utils/analysisLogic.js';
+ import {money} from '../utils/coreLogic.js';
+ 
+@@ -37,29 +38,32 @@ export function StrategyProfile({runId,context,profiles,code,expanded=false}){
+   </Resource>;
+ }
+ 
+-export default function StrategiPromosiPage({user,onCreateCampaign,onNavigate,action,onConsumeAction}){
+-  const [segment,setSegment]=useState('all'),[runId,setRunId]=useState(''),[selected,setSelected]=useState(null);
+-  useEffect(()=>{if(action?.mode==='context'){setRunId(String(action.id||''));setSegment(SEGMENTS.some(s=>s.code===action.segment)?action.segment:'all');setSelected(null);onConsumeAction?.();}},[action,onConsumeAction]);
++export default function StrategiPromosiPage({user,onCreateCampaign,onNavigate,selectedId,initialSegment,onSelectContext,onOpenAnalysis}){
++  const [selected,setSelected]=useState(null);
++  const segment=initialSegment||'all';
++  const context=useRunContext(selectedId);
++  const runId=String(context.id||'');
++  const selectContext=(id,code)=>{setSelected(null);onSelectContext(id||null,code==='all'?null:code);};
+   const list=useResource(['strategies',segment],signal=>marketingApi.strategies(segment,signal));
+-  const context=useMarketingRun(runId);
+   const profiles=useResource(['strategy-profiles',runId],signal=>analysisApi.profiles(runId,signal),{enabled:context.run?.status==='completed'&&String(context.run.id)===String(runId)});
+   const detail=useResource(['strategy',selected],signal=>marketingApi.strategy(selected,signal),{enabled:!!selected});
+   const distribution=context.summary.data?.segmentDistribution;
+   const canCreate=s=>user.role==='owner'&&context.run?.status==='completed'&&String(context.run.id)===String(runId)&&s.isActive&&s.segment?.isActive;
+   function start(s){if(canCreate(s))onCreateCampaign({strategyId:String(s.id),segmentCode:s.segment?.code,analysisRunId:runId});}
+-  const refresh=()=>{list.reload();context.detail.reload();context.summary.reload();profiles.reload();if(selected)detail.reload();};
++  const refresh=()=>{list.reload();context.reload();profiles.reload();if(selected)detail.reload();};
+   const profileProps={runId,context,profiles};
+   return <div className="space-y-6">
+-    <Header title="Strategi Promosi"><Button icon="campaign" onClick={()=>onNavigate('campaign')}>Campaign</Button><Button icon="refresh" onClick={refresh}>Muat ulang</Button></Header>
++    <Header title="Strategi Promosi"><Button icon="arrow_back" disabled={!context.complete} onClick={()=>onOpenAnalysis(runId,segment==='all'?null:segment)}>Detail analisis</Button><Button icon="campaign" onClick={()=>onNavigate('campaign')}>Daftar campaign</Button><Button icon="refresh" onClick={refresh}>Muat ulang</Button></Header>
+     <section className={card+' py-4! flex flex-wrap gap-4 items-center'}>
+-      <div className="w-full lg:max-w-xl min-w-0"><RunPicker value={runId} onChange={value=>{setRunId(value);setSelected(null);}} context={context}/></div>
+-      <p className="text-xs text-on-surface-variant flex-1 min-w-44">Strategi adalah panduan bisnis. Owner menentukan penawaran, jadwal dan target akhir secara manual.</p>
++      <div className="w-full lg:max-w-xl min-w-0"><RunPicker value={runId} onChange={value=>selectContext(value,segment)} context={context}/></div>
++      <p className="text-xs text-on-surface-variant flex-1 min-w-44">Strategi membantu menentukan pendekatan ke pelanggan. Owner bebas memilih penawaran, jadwal, dan membuat campaign tanpa strategi.</p>
+     </section>
++    {!context.complete&&<>{(!runId||context.detail.status==='ready')&&<RunState context={context} owner={user.role==='owner'}/>}<Button icon="analytics" onClick={()=>onNavigate('rfm-segmentasi')}>Buka RFM & Segmentasi</Button></>}
+     {!!runId&&context.run?.status==='completed'&&<Resource resource={context.summary}><SummaryStrip items={SEGMENTS.map(s=>{
+       const row=distribution?.find(r=>r.code===s.code);
+       return {label:s.label,value:formatCount(row?.total??(distribution?0:null)),hint:percentText(row?.percentage??(distribution?0:null))+' dari pelanggan yang dianalisis',icon:s.icon};
+     })}/></Resource>}
+-    <Tabs value={segment} onChange={setSegment} options={ [['all','Semua strategi'],...SEGMENTS.map(s=>[s.code,s.label])] }/>
++    <Tabs value={segment} onChange={value=>selectContext(runId,value)} options={ [['all','Semua strategi'],...SEGMENTS.map(s=>[s.code,s.label])] }/>
+     <Resource resource={list} empty={!list.data?.strategies?.length} message="Tidak ada strategi aktif untuk segmen ini.">
+       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+         {list.data?.strategies?.map(s=>{
+diff --git a/frontend/src/routing/routes.js b/frontend/src/routing/routes.js
+index 357061b..da088b3 100644
+--- a/frontend/src/routing/routes.js
++++ b/frontend/src/routing/routes.js
+@@ -38,10 +38,10 @@ export function resolvePage(page, session) {
+ 
+ export function readAnalysisSelection(location) {
+   const page=readPage(location);
+-  if(!['rfm-segmentasi','analysis-detail'].includes(page))return {id:null,segment:null,tab:null};
++  if(!['rfm-segmentasi','analysis-detail','strategi-promosi'].includes(page))return {id:null,segment:null,tab:null};
+   const q=new URLSearchParams(location.search);
+   const id=validRunId(q.get('analysisRunId'));
+-  const segment=page==='analysis-detail'&&SEGMENTS.some(s=>s.code===q.get('segment'))?q.get('segment'):null;
++  const segment=['analysis-detail','strategi-promosi'].includes(page)&&SEGMENTS.some(s=>s.code===q.get('segment'))?q.get('segment'):null;
+   const tab=page==='analysis-detail'&&q.get('analysisTab')==='insights'?'insights':null;
+   return {id,segment,tab};
+ }
+@@ -49,9 +49,9 @@ export function setAnalysisSelection(url,page,runId=null,segment=null,tab=null){
+   url.searchParams.delete('analysisRunId');
+   url.searchParams.delete('segment');
+   url.searchParams.delete('analysisTab');
+-  if(!['rfm-segmentasi','analysis-detail'].includes(page))return;
++  if(!['rfm-segmentasi','analysis-detail','strategi-promosi'].includes(page))return;
+   const id=validRunId(runId);
+   if(id)url.searchParams.set('analysisRunId',id);
+-  if(page==='analysis-detail'&&SEGMENTS.some(s=>s.code===segment))url.searchParams.set('segment',segment);
++  if(['analysis-detail','strategi-promosi'].includes(page)&&SEGMENTS.some(s=>s.code===segment))url.searchParams.set('segment',segment);
+   if(page==='analysis-detail'&&tab==='insights')url.searchParams.set('analysisTab',tab);
+ }
+diff --git a/frontend/src/utils/campaignWorkflow.js b/frontend/src/utils/campaignWorkflow.js
+new file mode 100644
+index 0000000..86f753b
+--- /dev/null
++++ b/frontend/src/utils/campaignWorkflow.js
+@@ -0,0 +1,48 @@
++import {campaignChannels,CHANNELS} from './marketingLogic.js';
++
++// Presentation only. The existing policy and server authorize every mutation.
++export function campaignWorkflow({detail,preview,readiness,summary,allowed,now=Date.now()}){
++  const c=detail?.campaign||{};
++  const state=(title,description,checks=[])=>({title,description,checks});
++  if(c.status==='cancelled')return state('Campaign dibatalkan','Campaign tidak dapat dijalankan kembali. Riwayat tetap tersedia.');
++  if(c.status==='completed')return state('Periode campaign selesai','Periksa riwayat pengiriman untuk mengetahui hasil setiap pesan.');
++  if(c.deliveryMode!=='live')return state('Riwayat campaign pengujian','Campaign lama tidak dapat dijalankan kembali. Buat campaign aktual baru jika diperlukan.');
++  const start=Date.parse(c.startDatetime),end=Date.parse(c.endDatetime);
++  const valid=Number.isFinite(start)&&Number.isFinite(end)&&end>start;
++  const future=valid&&now<start;
++  const frozen=detail.targetFrozen===true;
++  const configured=readiness?.mode==='live'&&readiness?.liveReady===true&&readiness?.actualDeliveryEnabled===true;
++  const missing=campaignChannels(c).filter(ch=>readiness?.channels?.[ch]?.liveReady!==true).map(ch=>CHANNELS[ch]);
++  const providerText=!readiness?'Kesiapan belum diketahui. Muat ulang jika belum tersedia.':configured?'Konfigurasi tersedia; pengiriman diperiksa saat berjalan.':(missing.length?missing.join(' dan ')+' belum siap. ':'Pengiriman belum siap. ')+'Hubungi administrator sistem.';
++  const consent=preview?.consentedTargets;
++  const consentText=consent==null?'Jumlah belum diketahui. Muat ulang jika belum tersedia.':Number(consent)>0?Number(consent).toLocaleString('id-ID')+' pelanggan dengan izin dan kontak unik.':'Belum ada pelanggan dengan izin dan kontak unik. Periksa izin promosi di data pelanggan.';
++  const locked=!!(frozen&&c.targetsFrozenAt&&Number(detail.targetCount)>0);
++  const checks=[
++    {label:'Target pelanggan',ready:locked,text:locked?'Daftar sasaran sudah dikunci.':frozen?'Kunci target lama tidak lengkap. Buat campaign baru.':preview?.eligibleTargets==null?'Jumlah target belum diketahui.':Number(preview.eligibleTargets)>0?Number(preview.eligibleTargets).toLocaleString('id-ID')+' calon pelanggan; kunci target terlebih dahulu.':'Tidak ada pelanggan aktif dengan kontak valid.'},
++    {label:'Izin menerima pesan',ready:consent==null?null:Number(consent)>0,text:consentText},
++    {label:'Layanan pengiriman',ready:readiness?configured:null,text:providerText},
++    {label:'Jadwal',ready:future,text:future?'Waktu mulai masih berlaku.': 'Waktu mulai sudah lewat atau tidak valid.'}
++  ];
++  if(c.status==='draft'){
++    if(!future)return state('Perbarui periode campaign',allowed.edit?'Edit draft dan pilih waktu mulai yang baru.': 'Periode tidak dapat digunakan. Batalkan dan buat campaign baru dengan jadwal yang valid bila diperlukan.',checks);
++    if(!frozen)return state('Kunci daftar pelanggan',allowed.freeze?'Periksa calon pelanggan, lalu kunci target. Setelah itu daftar sasaran dan penawaran tidak dapat diubah.':'Periksa calon pelanggan pada segmen dan data kontak sebelum mengunci target.',checks);
++    if(!locked)return state('Target perlu diperbarui','Data target lama tidak lengkap. Batalkan dan buat campaign baru bila diperlukan.',checks);
++    if(summary?.summary?.total==null)return state('Periksa riwayat pengiriman','Riwayat belum tersedia. Muat ulang sebelum menjadwalkan.',checks);
++    if(Number(summary.summary.total)!==0)return state('Campaign sudah memiliki riwayat pengiriman','Buat campaign baru jika ingin mengirim pesan kembali.',checks);
++    if(!configured||!(Number(consent)>0))return state('Lengkapi kesiapan pengiriman','Selesaikan persyaratan di bawah sebelum menjadwalkan campaign.',checks);
++    return state('Siap dijadwalkan','Owner dapat mengonfirmasi jadwal. Pesan aktual diproses otomatis pada periode campaign.',checks);
++  }
++  if(c.status==='scheduled'){
++    if(!c.liveAuthorizedAt)return state('Campaign lama belum memiliki izin pengiriman','Batalkan dan buat campaign aktual baru bila diperlukan.');
++    if(!valid||now>=end)return state('Periode terjadwal telah lewat','Muat ulang untuk melihat status terbaru dari sistem. Owner dapat membatalkan campaign bila perlu.');
++    if(!configured)return state('Pengiriman belum siap',providerText+' Muat ulang setelah konfigurasi diperbaiki.');
++    if(future)return state('Menunggu waktu mulai','Sistem akan memulai campaign secara otomatis pada waktunya selama scheduler dan layanan pengiriman aktif.');
++    return state('Waktu mulai telah tiba','Sistem memulai campaign otomatis. Muat ulang untuk melihat status terbaru; Owner juga dapat memulai jika tombol tersedia.');
++  }
++  if(c.status==='active'){
++    if(valid&&now>=end)return state('Periode berakhir','Sistem akan menutup campaign secara otomatis. Owner juga dapat menyelesaikannya secara manual.');
++    if(!configured)return state('Campaign aktif, pengiriman belum siap',providerText+' Periksa riwayat untuk status masing-masing pesan.');
++    return state('Campaign sedang berlangsung','Sistem memproses pesan sesuai jadwal dan izin pelanggan. Pantau hasilnya di riwayat pengiriman.');
++  }
++  return state('Periksa status campaign','Muat ulang untuk mengetahui status terbaru.');
++}
+diff --git a/frontend/src/utils/marketingLogic.js b/frontend/src/utils/marketingLogic.js
+index 5933536..7c214bc 100644
+--- a/frontend/src/utils/marketingLogic.js
++++ b/frontend/src/utils/marketingLogic.js
+@@ -86,6 +86,9 @@ export function campaignActionGroups(mode, allowed) {
+ // with cancellation available to close old drafts without rewriting their history.
+ export function operationalActionPolicy(detail,preview,readiness,summary,owner,now=Date.now()){
+   const allowed=actionPolicy(detail,preview,readiness,summary,owner,now);
+-  if(detail?.campaign?.deliveryMode==='live')return {...allowed,simulate:false,test:false};
++  if(detail?.campaign?.deliveryMode==='live')return {...allowed,
++    freeze:allowed.freeze&&Date.parse(detail.campaign.startDatetime)>now&&Date.parse(detail.campaign.endDatetime)>Date.parse(detail.campaign.startDatetime),
++    schedule:allowed.schedule&&!!detail.campaign.targetsFrozenAt&&Number(detail.targetCount)>0&&summary?.summary?.total===0,
++    simulate:false,test:false};
+   return Object.fromEntries(Object.keys(allowed).map(key=>[key,key==='cancel'&&allowed.cancel]));
+ }
+diff --git a/frontend/tests/campaign-detail-ui.test.js b/frontend/tests/campaign-detail-ui.test.js
+index 8b94599..3d70562 100644
+--- a/frontend/tests/campaign-detail-ui.test.js
++++ b/frontend/tests/campaign-detail-ui.test.js
+@@ -12,25 +12,25 @@ test('campaign overview keeps separate dashboard-style usage KPIs and business i
+   for(const field of ['redeemedTransactions','redeemedCustomers','redeemedDiscount'])
+     assert.match(kpis,new RegExp('usage\\?\\.'+field));
+   assert.equal([...kpis.matchAll(/icon:/g)].length,3);
+-  assert.match(detail,/tab==='overview'&&<CheckoutApproval[^>]*><CampaignInfo/);
++  assert.match(detail,/tab\s*===\s*(['\"])overview\1\s*&&\s*\(?\s*<CheckoutApproval[^>]*>\s*<CampaignInfo/);
+   assert.match(detail,/Informasi campaign/);
+-  assert.match(detail,/onOpenAnalysis\(c\.analysisRunId,c\.segment\?\.code\)/);
++  assert.match(detail,/onOpenAnalysis\(c\.analysisRunId,\s*c\.segment\?\.code\)/);
+   assert.match(checkout,/Persetujuan promo kasir/);
+   assert.match(checkout,/grid gap-5/);
+ });
+ 
+ test('campaign status, delivery method and segment stay visible when switching all five tabs',()=>{
+-  assert.match(detail,/<Tabs value=\{tab\}/);
++  assert.match(detail,/<Tabs\s+value=\{tab\}/);
+   for(const key of ['overview','delivery','targets','logs','message'])
+-    assert.match(detail,new RegExp("\\['"+key+"',"));
+-  assert.match(detail,/<SegmentBadge code=\{c\.segment\?\.code\}/);
+-  assert.match(detail,/<Status value=\{c\.status\}/);
+-  assert.match(detail,/<ModeBadge mode=\{c\.deliveryMode\}/);
++    assert.match(detail,new RegExp("\\[\\s*(['\"])"+key+"\\1\\s*,"));
++  assert.match(detail,/<SegmentBadge\s+code=\{c\.segment\?\.code\}/);
++  assert.match(detail,/<Status\s+value=\{c\.status\}/);
++  assert.match(detail,/<ModeBadge\s+mode=\{c\.deliveryMode\}/);
+ });
+ 
+ test('provider diagnostics and internal lifecycle metadata are collapsed for Owner only',()=>{
+-  assert.match(detail,/<Readiness resource=\{readiness\} owner=\{owner\}/);
+-  assert.match(detail,/owner&&<details[^>]*><summary[^>]*>Detail teknis riwayat<\/summary>[\s\S]*?c\.lastTransitionSource[\s\S]*?c\.lastTransitionReason/);
++  assert.match(detail,/<Readiness\s+resource=\{readiness\}\s+owner=\{owner\}/);
++  assert.match(detail,/owner\s*&&\s*\(?\s*<details[^>]*>\s*<summary[^>]*>\s*Detail teknis riwayat\s*<\/summary>[\s\S]*?c\.lastTransitionSource[\s\S]*?c\.lastTransitionReason/);
+   assert.match(shared,/owner&&<details[^>]*><summary[^>]*>Detail teknis pengiriman<\/summary>[\s\S]*?v\.reason[\s\S]*?data\.note/);
+   assert.doesNotMatch(shared,/font-serif/);
+ });
+@@ -49,6 +49,6 @@ test('approval controls keep status and business eligibility independent of mess
+ test('empty usage is not invented; missing customer status is shown as unknown',()=>{
+   assert.match(checkout,/value:numberText\(usage\?\.redeemedTransactions\)/);
+   assert.match(checkout,/value:money\(usage\?\.redeemedDiscount\)/);
+-  assert.match(detail,/r\.customer\?<Status value=\{r\.customer\.isActive\?'active':'inactive'\}\/>: '—'/);
+-  assert.match(detail,/filter\(\(\[,date\]\)=>date\)/);
++  assert.match(detail,/r\.customer\s*\?\s*\(?\s*<Status\s+value=\{r\.customer\.isActive\s*\?\s*(['\"])active\1\s*:\s*(['\"])inactive\2\}\s*\/>\s*\)?\s*:\s*\(?\s*(['\"])—\3/);
++  assert.match(detail,/filter\(\(\[,\s*date\]\)\s*=>\s*date\)/);
+ });
+diff --git a/frontend/tests/campaign-workflow.test.js b/frontend/tests/campaign-workflow.test.js
+new file mode 100644
+index 0000000..1caae2c
+--- /dev/null
++++ b/frontend/tests/campaign-workflow.test.js
+@@ -0,0 +1,79 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import {campaignWorkflow} from '../src/utils/campaignWorkflow.js';
++import {operationalActionPolicy} from '../src/utils/marketingLogic.js';
++import {readAnalysisSelection,setAnalysisSelection} from '../src/routing/routes.js';
++const now=Date.parse('2026-12-22T09:00:00+07:00');
++const campaign={deliveryMode:'live',status:'draft',startDatetime:'2026-12-22T10:00:00+07:00',endDatetime:'2026-12-22T12:00:00+07:00',targetsFrozenAt:'2026-12-22T08:00:00+07:00',whatsappEnabled:true,emailEnabled:true};
++const detail={campaign,targetFrozen:true,targetCount:10};
++const readiness={mode:'live',liveReady:true,actualDeliveryEnabled:true,channels:{whatsapp:{liveReady:true},email:{liveReady:true}}};
++const preview={eligibleTargets:10,consentedTargets:4};
++const summary={summary:{total:0}};
++function evaluate(options={}){
++ const {owner=true,...rest}=options;
++ const data={detail,preview,readiness,summary,now,...rest};
++ const allowed=operationalActionPolicy(data.detail,data.preview,data.readiness,data.summary,owner,data.now);
++ return {allowed,...campaignWorkflow({...data,allowed})};
++}
++test('verified live setup permits scheduling for Owner only',()=>{
++ assert.equal(evaluate().allowed.schedule,true);
++ assert.equal(evaluate().title,'Siap dijadwalkan');
++ assert.equal(evaluate({owner:false}).allowed.schedule,false);
++});
++test('schedule fails closed until exact frozen marker, nonempty targets and empty dispatch history are verified',()=>{
++ for(const d of [{...detail,campaign:{...campaign,targetsFrozenAt:null}},{...detail,targetCount:0}]){
++  assert.equal(evaluate({detail:d}).allowed.schedule,false);
++  assert.equal(evaluate({detail:d}).title,'Target perlu diperbarui');
++ }
++ assert.equal(evaluate({summary:null}).allowed.schedule,false);
++ assert.match(evaluate({summary:null}).title,/riwayat/);
++ assert.equal(evaluate({summary:{summary:{total:2}}}).allowed.schedule,false);
++ assert.match(evaluate({summary:{summary:{total:2}}}).title,/riwayat/);
++});
++test('draft shows missing consent and specific unconfigured channel without inventing readiness',()=>{
++ const result=evaluate({preview:{eligibleTargets:10,consentedTargets:0},readiness:{...readiness,liveReady:false,actualDeliveryEnabled:false,channels:{whatsapp:{liveReady:true},email:{liveReady:false}}}});
++ assert.equal(result.allowed.schedule,false);
++ assert.match(result.checks.find(c=>c.label==='Izin menerima pesan').text,/data pelanggan/);
++ assert.match(result.checks.find(c=>c.label==='Layanan pengiriman').text,/Email belum siap/);
++ assert.doesNotMatch(result.checks.find(c=>c.label==='Layanan pengiriman').text,/WhatsApp belum siap/);
++ assert.equal(evaluate({preview:null,readiness:null}).checks[1].ready,null);
++});
++test('unfrozen draft, expired dates, and archived campaign have different next steps',()=>{
++ assert.equal(evaluate({detail:{...detail,targetFrozen:false,targetCount:0,campaign:{...campaign,targetsFrozenAt:null}}}).allowed.freeze,true);
++ assert.equal(evaluate({detail:{...detail,targetFrozen:false}}).title,'Kunci daftar pelanggan');
++ assert.equal(evaluate({now:Date.parse(campaign.startDatetime)}).allowed.schedule,false);
++ assert.equal(evaluate({now:Date.parse(campaign.startDatetime),detail:{...detail,targetFrozen:false}}).allowed.freeze,false);
++ assert.equal(evaluate({now:Date.parse(campaign.startDatetime)}).title,'Perbarui periode campaign');
++ const archived=evaluate({detail:{...detail,campaign:{...campaign,deliveryMode:'simulation'}}});
++ assert.match(archived.title,/pengujian/);
++ assert.equal(archived.allowed.schedule,false);
++});
++test('scheduled workflow distinguishes authorization, waiting, active window and expiration',()=>{
++ const d={...detail,campaign:{...campaign,status:'scheduled',liveAuthorizedAt:campaign.targetsFrozenAt}};
++ assert.match(evaluate({detail:{...d,campaign:{...d.campaign,liveAuthorizedAt:null}}}).title,/izin/);
++ assert.match(evaluate({detail:d}).title,/Menunggu/);
++ assert.equal(evaluate({detail:d}).allowed.start,false);
++ const started=evaluate({detail:d,now:Date.parse(campaign.startDatetime)});
++ assert.equal(started.allowed.start,true);
++ assert.match(started.title,/tiba/);
++ assert.equal(evaluate({detail:d,now:Date.parse(campaign.endDatetime)}).allowed.start,false);
++});
++test('finished and cancelled campaigns are not restartable; active status does not imply delivery',()=>{
++ for(const status of ['completed','cancelled']){
++  const result=evaluate({detail:{...detail,campaign:{...campaign,status}}});
++  assert.equal(result.allowed.start,false);
++  assert.equal(result.allowed.schedule,false);
++  assert.equal(result.allowed.cancel,false);
++ }
++ const active=evaluate({detail:{...detail,campaign:{...campaign,status:'active'}}});
++ assert.match(active.description,/riwayat pengiriman/);
++});
++test('strategy navigation preserves exact analysis ID and supported segment without analysis tab',()=>{
++ const url=new URL('http://localhost/#strategi-promosi');
++ setAnalysisSelection(url,'strategi-promosi','7','AT_RISK','insights');
++ assert.deepEqual(readAnalysisSelection(url),{id:'7',segment:'AT_RISK',tab:null});
++ setAnalysisSelection(url,'strategi-promosi','7','invalid','insights');
++ assert.deepEqual(readAnalysisSelection(url),{id:'7',segment:null,tab:null});
++ url.hash='campaign';setAnalysisSelection(url,'campaign','7','AT_RISK');
++ assert.deepEqual(readAnalysisSelection(url),{id:null,segment:null,tab:null});
++});
+diff --git a/frontend/tests/client-revision-131415.test.js b/frontend/tests/client-revision-131415.test.js
+index 9870f7c..0234e70 100644
+--- a/frontend/tests/client-revision-131415.test.js
++++ b/frontend/tests/client-revision-131415.test.js
+@@ -40,16 +40,16 @@ test('campaign requests pass sort through all paginated resources and CSV follow
+   await marketingApi.logs(7,{...sort,channel:'email',status:'failed'});
+   assert.deepEqual(calls,['/api/campaigns?sortBy=campaignName&sortDirection=desc&page=3','/api/campaigns/7/targets?sortBy=customerName&sortDirection=asc&page=2','/api/campaigns/7/delivery-logs?sortBy=customerName&sortDirection=asc&page=2&channel=email&status=failed']);
+   const page=source('pages/CampaignPage.jsx'),detail=source('components/marketing/CampaignDetail.jsx');
+-  for(const body of [page,detail]){assert.match(body,/setSort\(old=>nextSort\(old,key\)\);setPage\(1\)/);assert.match(body,/sortKeys=\{/);}
+-  assert.match(detail,/api\.logs\(id,\{\.\.\.query,page,limit\},signal\)/);
+-  assert.match(detail,/api\.targets\(id,\{\.\.\.query,page,limit\},signal\)/);
++  for(const body of [page,detail]){assert.match(body,/setSort\(\s*\(?old\)?\s*=>\s*nextSort\(old,\s*key\)\s*\);\s*setPage\(1\)/);assert.match(body,/sortKeys=\{/);}
++  assert.match(detail,/api\.logs\(id,\s*\{\s*\.\.\.query,\s*page,\s*limit\s*\},\s*signal\)/);
++  assert.match(detail,/api\.targets\(id,\s*\{\s*\.\.\.query,\s*page,\s*limit\s*\},\s*signal\)/);
+   assert.match(detail,/maskRecipient\(r.recipient\)/);
+ });
+ test('checkout and message delivery are separated without losing campaign actions or role guards',()=>{
+   const detail=source('components/marketing/CampaignDetail.jsx'),checkout=source('components/marketing/CheckoutApproval.jsx');
+-  assert.match(detail,/tab==='overview'&&<CheckoutApproval/);
+-  assert.match(detail,/tab==='delivery'&&<>/);
+-  assert.match(detail,/owner&&c&&allowed.edit/);
++  assert.match(detail,/tab\s*===\s*(['\"])overview\1\s*&&\s*\(?\s*<CheckoutApproval/);
++  assert.match(detail,/tab\s*===\s*(['\"])delivery\1\s*&&\s*\(?\s*<>/);
++  assert.match(detail,/owner\s*&&\s*c\s*&&\s*allowed\.edit/);
+   for(const call of ['freeze','transition','readiness','preview','summary'])assert.match(detail,new RegExp('api\\.'+call+'\\('));
+   assert.doesNotMatch(detail,/api\.(?:simulate|testDelivery)\(/);
+   for(const call of ['approveCheckout','revokeCheckout'])assert.match(checkout,new RegExp('marketingApi\\.'+call+'\\('));
+diff --git a/frontend/tests/live-delivery.test.js b/frontend/tests/live-delivery.test.js
+index 4f507ab..96a2417 100644
+--- a/frontend/tests/live-delivery.test.js
++++ b/frontend/tests/live-delivery.test.js
+@@ -2,9 +2,9 @@ import test from 'node:test';
+ import assert from 'node:assert/strict';
+ import {operationalActionPolicy,LOG_STATES} from '../src/utils/marketingLogic.js';
+ const now=Date.parse('2026-12-22T09:00:00+07:00');
+-const c={deliveryMode:'live',status:'draft',startDatetime:'2026-12-22T10:00:00+07:00',endDatetime:'2026-12-22T12:00:00+07:00'};
++const c={targetsFrozenAt:'2026-12-22T08:00:00+07:00',deliveryMode:'live',status:'draft',startDatetime:'2026-12-22T10:00:00+07:00',endDatetime:'2026-12-22T12:00:00+07:00'};
+ const ready={mode:'live',liveReady:true,actualDeliveryEnabled:true},summary={summary:{total:0}};
+-const policy=(preview,owner=true,campaign=c,clock=now)=>operationalActionPolicy({campaign,targetFrozen:true},preview,ready,summary,owner,clock);
++const policy=(preview,owner=true,campaign=c,clock=now)=>operationalActionPolicy({campaign,targetFrozen:true,targetCount:1},preview,ready,summary,owner,clock);
+ test('live schedule requires current consent count, provider readiness and owner',()=>{
+  assert.equal(policy(null).schedule,false);
+  assert.equal(policy({eligibleTargets:1,consentedTargets:0}).schedule,false);
+diff --git a/frontend/src/components/marketing/CampaignDetail.jsx b/frontend/src/components/marketing/CampaignDetail.jsx
+--- a/frontend/src/components/marketing/CampaignDetail.jsx
++++ b/frontend/src/components/marketing/CampaignDetail.jsx
+@@ -20,6 +20,8 @@
+ import { ModeBadge, SegmentBadge, Readiness } from "./MarketingShared.jsx";
+ import CampaignForm from "./CampaignForm.jsx";
+ import CheckoutApproval from "./CheckoutApproval.jsx";
++import CampaignWorkflow from "./CampaignWorkflow.jsx";
++import { campaignWorkflow } from "../../utils/campaignWorkflow.js";
+ import {
+   operationalActionPolicy,
+   campaignActionGroups,
+@@ -489,6 +491,7 @@
+   onShowToast,
+   onNotificationsChanged,
+   onOpenAnalysis,
++  onOpenCustomers,
+ }) {
+   const [version, setVersion] = useState(0),
+     [tab, setTab] = useState("overview"),
+@@ -561,6 +564,15 @@
+           blocked: [],
+         };
+ 
++  const workflow = campaignWorkflow({
++    detail: detail.data,
++    preview: preview.data,
++    readiness: readiness.data,
++    summary: summary.data,
++    allowed,
++    now,
++  });
++
+   const actionButton = (a) => {
+     const [title, icon] = ACTIONS[a];
+ 
+@@ -673,6 +685,17 @@
+                 )}
+               </div>
+             </div>
++
++            {(tab === "overview" || tab === "delivery") && (
++              <CampaignWorkflow
++                workflow={workflow}
++                owner={owner}
++                compact={tab === "overview"}
++                onOpenDelivery={() => setTab("delivery")}
++                onOpenCustomers={onOpenCustomers}
++                actions={groups.ready.map(actionButton)}
++              />
++            )}
+ 
+             {tab === "overview" && (
+               <CheckoutApproval
+@@ -730,79 +753,6 @@
+                   ]}
+                 />
+ 
+-                <section className={card + " space-y-3"}>
+-                  <div className="flex flex-wrap justify-between gap-2">
+-                    <h2 className="text-lg font-bold">Aksi campaign</h2>
+-                  </div>
+-
+-                  <p className="text-xs text-on-surface-variant">
+-                    {c.deliveryMode === "live"
+-                      ? "Pengiriman aktual berjalan otomatis sesuai jadwal. Status diterima provider belum berarti pesan terkirim."
+-                      : "Riwayat campaign pengujian lama. Tidak dapat dijalankan kembali melalui sistem client."}
+-                  </p>
+-
+-                  {owner ? (
+-                    <>
+-                      <div className="flex flex-wrap gap-2">
+-                        {groups.ready.length ? (
+-                          groups.ready.map(actionButton)
+-                        ) : (
+-                          <p className="text-xs text-on-surface-variant">
+-                            Belum ada tindakan yang dapat dijalankan.
+-                          </p>
+-                        )}
+-                      </div>
+-
+-                      {groups.blocked.length > 0 && (
+-                        <details className="text-xs">
+-                          <summary className="cursor-pointer font-semibold text-primary">
+-                            Aksi belum tersedia ({groups.blocked.length})
+-                          </summary>
+-
+-                          <div className="mt-2 flex flex-wrap gap-2">
+-                            {groups.blocked.map(actionButton)}
+-                          </div>
+-                        </details>
+-                      )}
+-                    </>
+-                  ) : (
+-                    <p className="text-xs font-semibold">
+-                      Aksi campaign hanya dapat dilakukan Owner.
+-                    </p>
+-                  )}
+-
+-                  {owner &&
+-                    c.status === "draft" &&
+-                    detail.data.targetFrozen && (
+-                      <p className="text-xs font-semibold text-primary">
+-                        Target sudah dibekukan; untuk mengubah penawaran atau
+-                        target, buat campaign baru.
+-                      </p>
+-                    )}
+-
+-                  {c.status === "scheduled" &&
+-                    c.deliveryMode === "live" &&
+-                    !c.liveAuthorizedAt && (
+-                      <p className="text-xs text-primary">
+-                        Campaign lama belum memiliki izin pengiriman aktual.
+-                        Batalkan dan buat campaign baru bila diperlukan.
+-                      </p>
+-                    )}
+-
+-                  {c.status === "scheduled" && (
+-                    <p className="text-xs text-on-surface-variant">
+-                      Campaign dapat dimulai saat periode berlaku. Muat ulang
+-                      untuk melihat perubahan status otomatis.
+-                    </p>
+-                  )}
+-
+-                  {c.status === "active" && (
+-                    <p className="text-xs text-on-surface-variant">
+-                      Campaign dapat diselesaikan setelah periode berakhir.
+-                    </p>
+-                  )}
+-                </section>
+-
+                 <div className="grid gap-5 xl:grid-cols-2 items-start">
+                   <section className={card + " space-y-4 min-w-0"}>
+                     <h2 className="text-lg font-bold">
+@@ -845,7 +795,19 @@
+                           </div>
+ 
+                           <p className="text-xs font-semibold">
++                            Kontak valid:{" "}
+                             {Object.entries(preview.data.channelCounts || {})
++                              .map(
++                                ([ch, total]) =>
++                                  CHANNELS[ch] + ": " + formatCount(total),
++                              )
++                              .join(" · ")}
++                          </p>
++                          <p className="text-xs font-semibold">
++                            Izin & kontak unik:{" "}
++                            {Object.entries(
++                              preview.data.consentedChannelCounts || {},
++                            )
+                               .map(
+                                 ([ch, total]) =>
+                                   CHANNELS[ch] + ": " + formatCount(total),
+diff --git a/frontend/src/pages/CampaignPage.jsx b/frontend/src/pages/CampaignPage.jsx
+--- a/frontend/src/pages/CampaignPage.jsx
++++ b/frontend/src/pages/CampaignPage.jsx
+@@ -124,6 +124,7 @@
+         onShowToast={onShowToast}
+         onNotificationsChanged={onNotificationsChanged}
+         onOpenAnalysis={onOpenAnalysis}
++        onOpenCustomers={() => onNavigate("customers")}
+       />
+     );
+ 

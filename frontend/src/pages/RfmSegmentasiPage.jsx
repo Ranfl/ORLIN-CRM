@@ -69,7 +69,7 @@ export default function RfmSegmentasiPage({user,selectedId,onSelectRun,onOpenDet
   return <div className="space-y-6">
     <Header title="RFM & Segmentasi">
       <Button icon="refresh" onClick={refresh}>Muat ulang</Button>
-      <Button disabled={!run} onClick={()=>onOpenDetail(run.id)} icon="troubleshoot">Detail analisis</Button>
+      <Button primary={context.complete} disabled={!run} onClick={()=>onOpenDetail(run.id)} icon="troubleshoot">{context.complete?'Lihat hasil analisis':'Lihat status analisis'}</Button>
       {owner&&<Button primary icon="play_arrow" disabled={task.busy} onClick={()=>{task.clear();setModal(true);}}>Jalankan Analisis</Button>}
     </Header>
     {owner&&model.status!=='ready'&&<div className={card+' py-3! flex flex-wrap items-center justify-between gap-3'}><p className="text-sm">{model.status==='error'?'Layanan analisis belum siap. Riwayat tetap dapat dilihat.':'Memeriksa kesiapan analisis…'}</p><Button onClick={model.reload} icon="refresh">Periksa kembali</Button></div>}

@@ -30,11 +30,11 @@ export function Readiness({resource,owner=false}){
   return <section className={card+' space-y-4'}>
     <h2 className="text-lg font-bold">Kesiapan pengiriman pesan</h2>
     <Resource resource={resource}>{data&&<>
-      <p className="rounded-xl bg-surface-container-low p-3 text-sm text-on-surface-variant">{data.actualDeliveryEnabled?'Konfigurasi pengiriman tersedia.':'Pengiriman pesan belum diaktifkan.'}</p>
+      <p className="rounded-xl bg-surface-container-low p-3 text-sm text-on-surface-variant">{data.actualDeliveryEnabled?'Konfigurasi pengiriman tersedia.':'Belum semua cara pengiriman yang dipilih siap. Hubungi administrator sistem.'}</p>
       <div className="grid sm:grid-cols-2 gap-3">
         {Object.entries(data.channels||{}).map(([ch,v])=><div className="rounded-xl border border-outline-variant/25 p-4 space-y-3" key={ch}>
           <h3 className="text-sm font-bold">{CHANNELS[ch]||ch}</h3>
-          {[['Kesiapan',data.actualDeliveryEnabled&&v.liveReady]].map(([label,ready])=><div key={label} className="flex flex-wrap justify-between items-center gap-2 text-sm"><span>{label}</span><span className={'inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold '+(ready?'bg-emerald-100 text-emerald-800':'bg-surface-container-high text-on-surface-variant')}>{ready?'Dikonfigurasi':'Belum siap'}</span></div>)}
+          {[['Kesiapan',v.liveReady===true]].map(([label,ready])=><div key={label} className="flex flex-wrap justify-between items-center gap-2 text-sm"><span>{label}</span><span className={'inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold '+(ready?'bg-emerald-100 text-emerald-800':'bg-surface-container-high text-on-surface-variant')}>{ready?'Dikonfigurasi':'Belum siap'}</span></div>)}
         </div>)}
       </div>
       {owner&&<details className="text-xs border-t border-outline-variant/20 pt-3"><summary className="cursor-pointer font-semibold text-primary">Detail teknis pengiriman</summary><div className="mt-2 space-y-1">{Object.entries(data.channels||{}).map(([ch,v])=><p key={ch} className="wrap-break-word">{CHANNELS[ch]||ch}: {v.reason||'—'}</p>)}<p className="wrap-break-word">{data.note}</p></div></details>}

@@ -1,0 +1,138 @@
+diff --git a/frontend/src/components/marketing/CampaignDetail.jsx b/frontend/src/components/marketing/CampaignDetail.jsx
+index 2e039a7..476ab58 100644
+--- a/frontend/src/components/marketing/CampaignDetail.jsx
++++ b/frontend/src/components/marketing/CampaignDetail.jsx
+@@ -775,7 +775,7 @@ export default function CampaignDetail({
+                               ],
+                               ["Target valid", preview.data.eligibleTargets],
+                               [
+-                                "Izin & kontak unik",
++                                "Memenuhi syarat pesan",
+                                 preview.data.consentedTargets,
+                               ],
+                             ].map(([k, v]) => (
+@@ -804,7 +804,7 @@ export default function CampaignDetail({
+                               .join(" · ")}
+                           </p>
+                           <p className="text-xs font-semibold">
+-                            Izin & kontak unik:{" "}
++                            Memenuhi syarat pesan:{" "}
+                             {Object.entries(
+                               preview.data.consentedChannelCounts || {},
+                             )
+@@ -816,7 +816,7 @@ export default function CampaignDetail({
+                           </p>
+ 
+                           <p className="text-xs text-on-surface-variant">
+-                            Izin dicek ulang sebelum pesan dikirim. Target promo
++                            Kelayakan penerima diperiksa kembali saat pengiriman. Target promo
+                             transaksi tetap terpisah.
+                           </p>
+                         </>
+diff --git a/frontend/src/components/marketing/CampaignWorkflow.jsx b/frontend/src/components/marketing/CampaignWorkflow.jsx
+index ee8fed2..22e9742 100644
+--- a/frontend/src/components/marketing/CampaignWorkflow.jsx
++++ b/frontend/src/components/marketing/CampaignWorkflow.jsx
+@@ -13,14 +13,17 @@ export default function CampaignWorkflow({workflow,owner,actions,compact,onOpenD
+       </div>
+       {compact&&<Button primary icon="arrow_forward" onClick={onOpenDelivery}>{owner?'Kelola pengiriman':'Lihat pengiriman'}</Button>}
+     </div>
+-    {!compact&&<>{workflow.checks.length>0&&<div className="grid gap-3 sm:grid-cols-2">
+-      {workflow.checks.map(check=><div key={check.label} className="rounded-xl border border-outline-variant/25 p-3">
+-        <div className="flex items-center gap-2 text-sm font-bold">
+-          <span aria-hidden="true" className={'material-symbols-outlined text-lg '+(check.ready===true?'text-emerald-700':'text-primary')}>{check.ready===true?'check_circle':check.ready===null?'info':'pending'}</span>
+-          {check.label}
++    {!compact&&<>{workflow.checks.length>0&&<div className="divide-y divide-outline-variant/25 rounded-xl border border-outline-variant/25 px-3 sm:px-4">
++      {workflow.checks.map(check=><div key={check.key} className="flex flex-wrap items-start justify-between gap-3 py-3">
++        <div className="flex flex-1 min-w-0 items-start gap-2.5">
++          <span aria-hidden="true" className={'material-symbols-outlined text-lg shrink-0 '+(check.ready===true?'text-emerald-700':'text-primary')}>{check.ready===true?'check_circle':check.ready===null?'info':'pending'}</span>
++          <div className="min-w-0">
++            <h3 className="text-sm font-bold">{check.label}</h3>
++            <p className="text-xs text-on-surface-variant mt-1">{check.text}</p>
++            {check.needsRecipientReview&&onOpenCustomers&&<div className="mt-2"><Button icon="group" onClick={onOpenCustomers}>Buka pelanggan</Button></div>}
++          </div>
+         </div>
+-        <p className="text-xs text-on-surface-variant mt-1">{check.text}</p>
+-        {check.label==='Izin menerima pesan'&&check.ready===false&&onOpenCustomers&&<div className="mt-2"><Button icon="group" onClick={onOpenCustomers}>Buka pelanggan</Button></div>}
++        <span className={'shrink-0 self-center rounded-full px-2.5 py-1 text-xs font-bold '+(check.ready===true?'bg-emerald-100 text-emerald-800':'bg-surface-container-high text-on-surface-variant')}>{check.ready===true?'Siap':check.ready===null?'Belum diketahui':'Belum siap'}</span>
+       </div>)}
+     </div>}
+     {owner?actions.length>0&&<div className="flex flex-wrap gap-2">{actions}</div>:<p className="text-xs text-on-surface-variant">Pengelolaan campaign dilakukan oleh Owner.</p>}
+diff --git a/frontend/src/utils/campaignWorkflow.js b/frontend/src/utils/campaignWorkflow.js
+index 86f753b..02b8898 100644
+--- a/frontend/src/utils/campaignWorkflow.js
++++ b/frontend/src/utils/campaignWorkflow.js
+@@ -15,13 +15,23 @@ export function campaignWorkflow({detail,preview,readiness,summary,allowed,now=D
+   const missing=campaignChannels(c).filter(ch=>readiness?.channels?.[ch]?.liveReady!==true).map(ch=>CHANNELS[ch]);
+   const providerText=!readiness?'Kesiapan belum diketahui. Muat ulang jika belum tersedia.':configured?'Konfigurasi tersedia; pengiriman diperiksa saat berjalan.':(missing.length?missing.join(' dan ')+' belum siap. ':'Pengiriman belum siap. ')+'Hubungi administrator sistem.';
+   const consent=preview?.consentedTargets;
+-  const consentText=consent==null?'Jumlah belum diketahui. Muat ulang jika belum tersedia.':Number(consent)>0?Number(consent).toLocaleString('id-ID')+' pelanggan dengan izin dan kontak unik.':'Belum ada pelanggan dengan izin dan kontak unik. Periksa izin promosi di data pelanggan.';
++  const hasRecipients=Number(consent)>0;
+   const locked=!!(frozen&&c.targetsFrozenAt&&Number(detail.targetCount)>0);
++  // Consent and unique-contact checks are still required for dispatch. Combine
++  // them with the target row instead of creating a separate routine UI step.
++  const needsRecipientReview=locked&&consent!=null&&!hasRecipients;
++  const targetReady=locked?(consent==null?null:hasRecipients):false;
++  const targetText=locked
++    ? consent==null?'Daftar sudah dikunci. Kelayakan penerima belum diketahui; muat ulang.':
++      hasRecipients?'Daftar sasaran sudah dikunci.':
++      'Daftar sudah dikunci, tetapi belum ada penerima yang memenuhi syarat. Periksa persetujuan promosi dan kontak unik di data pelanggan.'
++    : frozen?'Kunci target lama tidak lengkap. Buat campaign baru.':
++      preview?.eligibleTargets==null?'Jumlah target belum diketahui.':
++      Number(preview.eligibleTargets)>0?Number(preview.eligibleTargets).toLocaleString('id-ID')+' calon pelanggan; kunci target terlebih dahulu.':'Tidak ada pelanggan aktif dengan kontak valid.';
+   const checks=[
+-    {label:'Target pelanggan',ready:locked,text:locked?'Daftar sasaran sudah dikunci.':frozen?'Kunci target lama tidak lengkap. Buat campaign baru.':preview?.eligibleTargets==null?'Jumlah target belum diketahui.':Number(preview.eligibleTargets)>0?Number(preview.eligibleTargets).toLocaleString('id-ID')+' calon pelanggan; kunci target terlebih dahulu.':'Tidak ada pelanggan aktif dengan kontak valid.'},
+-    {label:'Izin menerima pesan',ready:consent==null?null:Number(consent)>0,text:consentText},
+-    {label:'Layanan pengiriman',ready:readiness?configured:null,text:providerText},
+-    {label:'Jadwal',ready:future,text:future?'Waktu mulai masih berlaku.': 'Waktu mulai sudah lewat atau tidak valid.'}
++    {key:'targets',label:'Pelanggan sasaran',ready:targetReady,text:targetText,needsRecipientReview},
++    {key:'delivery',label:'Layanan pengiriman',ready:readiness?configured:null,text:providerText},
++    {key:'schedule',label:'Jadwal campaign',ready:future,text:future?'Waktu mulai masih berlaku.':'Waktu mulai sudah lewat atau tidak valid.'}
+   ];
+   if(c.status==='draft'){
+     if(!future)return state('Perbarui periode campaign',allowed.edit?'Edit draft dan pilih waktu mulai yang baru.': 'Periode tidak dapat digunakan. Batalkan dan buat campaign baru dengan jadwal yang valid bila diperlukan.',checks);
+@@ -29,7 +39,7 @@ export function campaignWorkflow({detail,preview,readiness,summary,allowed,now=D
+     if(!locked)return state('Target perlu diperbarui','Data target lama tidak lengkap. Batalkan dan buat campaign baru bila diperlukan.',checks);
+     if(summary?.summary?.total==null)return state('Periksa riwayat pengiriman','Riwayat belum tersedia. Muat ulang sebelum menjadwalkan.',checks);
+     if(Number(summary.summary.total)!==0)return state('Campaign sudah memiliki riwayat pengiriman','Buat campaign baru jika ingin mengirim pesan kembali.',checks);
+-    if(!configured||!(Number(consent)>0))return state('Lengkapi kesiapan pengiriman','Selesaikan persyaratan di bawah sebelum menjadwalkan campaign.',checks);
++    if(!configured||!hasRecipients)return state('Lengkapi kesiapan pengiriman','Selesaikan persyaratan di bawah sebelum menjadwalkan campaign.',checks);
+     return state('Siap dijadwalkan','Owner dapat mengonfirmasi jadwal. Pesan aktual diproses otomatis pada periode campaign.',checks);
+   }
+   if(c.status==='scheduled'){
+diff --git a/frontend/tests/campaign-workflow.test.js b/frontend/tests/campaign-workflow.test.js
+index 1caae2c..6edde1e 100644
+--- a/frontend/tests/campaign-workflow.test.js
++++ b/frontend/tests/campaign-workflow.test.js
+@@ -33,11 +33,30 @@ test('schedule fails closed until exact frozen marker, nonempty targets and empt
+ test('draft shows missing consent and specific unconfigured channel without inventing readiness',()=>{
+  const result=evaluate({preview:{eligibleTargets:10,consentedTargets:0},readiness:{...readiness,liveReady:false,actualDeliveryEnabled:false,channels:{whatsapp:{liveReady:true},email:{liveReady:false}}}});
+  assert.equal(result.allowed.schedule,false);
+- assert.match(result.checks.find(c=>c.label==='Izin menerima pesan').text,/data pelanggan/);
++ assert.deepEqual(result.checks.map(c=>c.label),['Pelanggan sasaran','Layanan pengiriman','Jadwal campaign']);
++ const target=result.checks.find(c=>c.key==='targets');
++ assert.equal(target.ready,false);
++ assert.equal(target.needsRecipientReview,true);
++ assert.match(target.text,/data pelanggan/);
+  assert.match(result.checks.find(c=>c.label==='Layanan pengiriman').text,/Email belum siap/);
+  assert.doesNotMatch(result.checks.find(c=>c.label==='Layanan pengiriman').text,/WhatsApp belum siap/);
++ assert.equal(evaluate({preview:null,readiness:null}).checks[0].ready,null);
+  assert.equal(evaluate({preview:null,readiness:null}).checks[1].ready,null);
+ });
++test('recipient eligibility remains enforced without a separate consent card or unnecessary warning',()=>{
++ const ready=evaluate();
++ assert.equal(ready.checks.length,3);
++ assert.equal(ready.checks[0].ready,true);
++ assert.equal(ready.checks[0].needsRecipientReview,false);
++ assert.doesNotMatch(ready.checks[0].text,/izin|persetujuan/i);
++ const noRecipients=evaluate({preview:{eligibleTargets:10,consentedTargets:0}});
++ assert.equal(noRecipients.allowed.schedule,false);
++ assert.equal(noRecipients.checks[0].needsRecipientReview,true);
++ const beforeLock=evaluate({detail:{...detail,targetFrozen:false,targetCount:0,campaign:{...campaign,targetsFrozenAt:null}},preview:{eligibleTargets:10,consentedTargets:0}});
++ assert.equal(beforeLock.allowed.freeze,true);
++ assert.equal(beforeLock.checks[0].needsRecipientReview,false);
++ assert.doesNotMatch(beforeLock.checks[0].text,/izin|persetujuan/i);
++});
+ test('unfrozen draft, expired dates, and archived campaign have different next steps',()=>{
+  assert.equal(evaluate({detail:{...detail,targetFrozen:false,targetCount:0,campaign:{...campaign,targetsFrozenAt:null}}}).allowed.freeze,true);
+  assert.equal(evaluate({detail:{...detail,targetFrozen:false}}).title,'Kunci daftar pelanggan');

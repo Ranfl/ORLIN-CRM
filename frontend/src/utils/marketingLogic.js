@@ -86,6 +86,9 @@ export function campaignActionGroups(mode, allowed) {
 // with cancellation available to close old drafts without rewriting their history.
 export function operationalActionPolicy(detail,preview,readiness,summary,owner,now=Date.now()){
   const allowed=actionPolicy(detail,preview,readiness,summary,owner,now);
-  if(detail?.campaign?.deliveryMode==='live')return {...allowed,simulate:false,test:false};
+  if(detail?.campaign?.deliveryMode==='live')return {...allowed,
+    freeze:allowed.freeze&&Date.parse(detail.campaign.startDatetime)>now&&Date.parse(detail.campaign.endDatetime)>Date.parse(detail.campaign.startDatetime),
+    schedule:allowed.schedule&&!!detail.campaign.targetsFrozenAt&&Number(detail.targetCount)>0&&summary?.summary?.total===0,
+    simulate:false,test:false};
   return Object.fromEntries(Object.keys(allowed).map(key=>[key,key==='cancel'&&allowed.cancel]));
 }

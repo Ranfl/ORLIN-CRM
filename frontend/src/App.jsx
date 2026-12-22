@@ -314,19 +314,17 @@ export default function App() {
           initialTab={analysisSelection.tab}
           onOpenHistory={(id) => navigate("rfm-segmentasi", false, id)}
           onNotificationsChanged={refreshNotifications}
-          onOpenStrategy={(id, segment) => {
-            navigate("strategi-promosi");
-            setAction({
-              page: "strategi-promosi",
-              mode: "context",
-              id,
-              segment,
-            });
-          }}
+          onOpenStrategy={(id, segment) =>
+            navigate("strategi-promosi", false, id, segment)
+          }
         />
       ) : visible === "strategi-promosi" ? (
         <StrategiPromosiPage
           {...pageProps}
+          selectedId={analysisSelection.id}
+          initialSegment={analysisSelection.segment}
+          onSelectContext={(id, segment) => navigate("strategi-promosi", true, id, segment)}
+          onOpenAnalysis={(id, segment) => navigate("analysis-detail", false, id, segment)}
           onNavigate={navigate}
           onCreateCampaign={(intent) => {
             navigate("campaign");
