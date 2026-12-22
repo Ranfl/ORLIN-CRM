@@ -144,6 +144,7 @@ const Campaign = sequelize.define(
       allowNull: true,
       field: "simulated_at",
     },
+    liveAuthorizedAt: { type: DataTypes.DATE(3), allowNull: true, field: "live_authorized_at" },
     scheduledAt: {
       type: DataTypes.DATE(3),
       allowNull: true,

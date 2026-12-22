@@ -95,7 +95,6 @@ function TransactionSummary({overview}) {
         {label:'Pelanggan bertransaksi',value:numberText(o.uniqueCustomers),icon:'groups'},
         {label:'Rata-rata transaksi',value:money(o.averageTransactionValue),icon:'analytics'}
       ]}/>
-      <p className="text-xs text-on-surface-variant">Transaksi selesai · {dates}</p>
     </div>;
   })()}</Resource>;
 }

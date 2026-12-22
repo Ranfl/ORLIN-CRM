@@ -32,6 +32,9 @@ const Customer = sequelize.define(
       allowNull: true,
     },
 
+    whatsappConsentAt: {type: DataTypes.DATE(3), allowNull: true, field: "whatsapp_consent_at"},
+    emailConsentAt: {type: DataTypes.DATE(3), allowNull: true, field: "email_consent_at"},
+
     isActive: {
       type: DataTypes.BOOLEAN,
       allowNull: false,

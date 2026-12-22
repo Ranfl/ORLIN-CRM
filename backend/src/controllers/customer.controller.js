@@ -1,6 +1,7 @@
 const { Op, fn, col, where: sqlWhere } = require("sequelize");
 const sequelize = require("../config/database");
 const Customer = require("../models/Customer");
+const {contactKey,consentField,dummy}=require("../utils/liveDeliveryPolicy");
 const { httpError } = require("../utils/account");
 const { pagination, search, option } = require("../utils/coreValidation");
 const { CUSTOMER_FIELDS, listOrder, phoneSearchTerms } = require("../utils/listSorting");
@@ -98,7 +99,9 @@ const updateCustomer = async (req, res, next) => {
         transaction,
         lock: transaction.LOCK.UPDATE,
       });
-      return row.update(req.validatedBody, { transaction });
+      const changes={...req.validatedBody};
+      for(const ch of ["whatsapp","email"])if(contactKey(row.get({plain:true}),ch)!==contactKey(changes,ch))changes[consentField(ch)]=null;
+      return row.update(changes, { transaction });
     });
     return res.json({
       success: true,
@@ -117,7 +120,7 @@ const setActive = (isActive) => async (req, res, next) => {
         lock: transaction.LOCK.UPDATE,
       });
       if (row.isActive !== isActive)
-        await row.update({ isActive }, { transaction });
+        await row.update({ isActive, ...(!isActive?{whatsappConsentAt:null,emailConsentAt:null}:{}) }, { transaction });
       return row;
     });
     return res.json({
@@ -129,7 +132,26 @@ const setActive = (isActive) => async (req, res, next) => {
     return next(err);
   }
 };
+const setMarketingConsent=async(req,res,next)=>{
+  try{
+    if(!req.body||typeof req.body!=="object"||Array.isArray(req.body))throw httpError(400,"Body persetujuan tidak valid.");
+    const {channel,granted,contact}=req.body;
+    if(!["whatsapp","email"].includes(channel)||typeof granted!=="boolean"||Object.keys(req.body||{}).some(k=>!["channel","granted","contact"].includes(k)))throw httpError(400,"Persetujuan tidak valid.");
+    const customer=await sequelize.transaction(async transaction=>{
+      const row=await findCustomer(req.validatedId,{transaction,lock:transaction.LOCK.UPDATE});
+      const plain=row.get({plain:true}),current=contactKey(plain,channel);
+      if(granted){
+        if(!row.isActive||!current||current!==contactKey({[channel]:contact},channel)||current===dummy(channel))throw httpError(409,"Kontak tidak valid, berubah, atau merupakan kontak uji.");
+        const others=await Customer.findAll({attributes:["id","whatsapp","email"],transaction});
+        if(others.filter(x=>contactKey(x.get({plain:true}),channel)===current).length!==1)throw httpError(409,"Kontak digunakan oleh lebih dari satu pelanggan.");
+      }
+      return row.update({[consentField(channel)]:granted?new Date():null},{transaction});
+    });
+    return res.json({success:true,message:"Persetujuan promosi diperbarui.",data:{customer}});
+  }catch(e){next(e);}
+};
 module.exports = {
+  setMarketingConsent,
   getCustomers,
   getCustomerById,
   createCustomer,

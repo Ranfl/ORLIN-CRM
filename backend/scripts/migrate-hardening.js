@@ -243,6 +243,7 @@ async function preflight(db) {
     ![
       "enum('pending','sent','failed')",
       "enum('pending','simulated','sent','failed')",
+      "enum('pending','simulated','sent','failed','sending','accepted','unknown','skipped','delivered')",
     ].includes(delivery.type)
   ) {
     throw new Error("Enum delivery log berbeda dari schema yang diaudit.");

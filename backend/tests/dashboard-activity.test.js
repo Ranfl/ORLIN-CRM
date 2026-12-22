@@ -23,7 +23,7 @@ test('dashboard query uses completed and WIB half-open dates; separates campaign
   assert.match(s,/status = 'completed' AND transaction_date >= :startDate AND transaction_date < :endDate/);
   assert.match(s,/addDays\(referenceDate, -13\)/);
   assert.match(s,/getRecentCampaigns\(true\)/);
-  assert.match(s,/l.status='simulated'/);assert.match(s,/l.status='sent'/);
+  assert.match(s,/l.status='simulated'/);assert.match(s,/l.status IN \('sent','delivered'\)/);assert.match(s,/l.status='accepted'/);
   assert.match(s,/promo_campaign_id=c.id AND t.status='completed'/);
   assert.match(s,/COUNT\(DISTINCT ct.customer_id\)/);
 });

@@ -30,10 +30,12 @@ function planLogs(c, targets) {
   );
 }
 function summarize(logs) {
+  const {STATES}=require("../utils/liveDeliveryPolicy");
+  const counts=()=>({total:0,...Object.fromEntries(STATES.map(s=>[s,0]))});
   const summary = {
     total: logs.length,
-    whatsapp: { total: 0, pending: 0, simulated: 0, sent: 0, failed: 0 },
-    email: { total: 0, pending: 0, simulated: 0, sent: 0, failed: 0 },
+    whatsapp: counts(),
+    email: counts(),
   };
   for (const log of logs) {
     const c = summary[log.channel];

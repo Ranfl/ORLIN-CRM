@@ -120,6 +120,8 @@ app.use("/api", apiLimiter);
 // WhatsApp webhook belum diaktifkan kembali
 app.use("/api/whatsapp", deliveryUnavailable);
 
+// Provider callbacks have independent high-entropy authentication; only these two POST routes bypass browser CSRF.
+app.use("/api/delivery-webhooks", require("./routes/deliveryWebhook.routes"));
 app.use("/api", csrfProtection);
 
 // REQUEST PARSER

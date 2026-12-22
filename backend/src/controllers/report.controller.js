@@ -38,7 +38,7 @@ module.exports = {
         ? await S.getCampaignReport(period.startDate, period.endDate)
         : [],
       periodType: "overlap",
-      countUnit: "channel_attempt",
+      countUnit: "channel_record",
     };
   }),
 };

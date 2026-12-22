@@ -45,57 +45,72 @@ export default function CampaignPage({
   const [page, setPage] = useState(1),
     [search, setSearch] = useState(""),
     [status, setStatus] = useState("all"),
-    [includeArchive, setIncludeArchive] = useState(false),
     [startDate, setStart] = useState(""),
     [endDate, setEnd] = useState(""),
     [selected, setSelected] = useState(null),
     [create, setCreate] = useState(null),
-    [sort, setSort] = useState({sortBy:"created_at",sortDirection:"desc"});
+    [sort, setSort] = useState({
+      sortBy: "created_at",
+      sortDirection: "desc",
+    });
+
   const keyword = useDebounced(search),
     error = dateFilterError(startDate, endDate);
+
   const query = {
     page,
     limit: 20,
     search: keyword,
     status,
-    deliveryMode: includeArchive && user.role === "owner" ? "all" : "live",
+    deliveryMode: user.role === "owner" ? "all" : "live",
     startDate,
     endDate,
     ...sort,
   };
+
   const list = useResource(
     ["campaign-list", query],
     (signal) => api.campaigns(query, signal),
     { enabled: !selected && !error },
   );
-  const filtered = Boolean(keyword || status !== "all" || includeArchive || startDate || endDate);
+
+  const filtered = Boolean(keyword || status !== "all" || startDate || endDate);
+
   const rows = list.data?.campaigns || [],
     owner = user.role === "owner";
+
   useEffect(() => {
     if (!action) return;
+
     if (action.mode === "create" && owner) {
       setSelected(null);
       setCreate(action.intent || {});
     }
+
     if (action.mode === "detail" && validRunId(action.id)) {
       setSelected(String(action.id));
       setCreate(null);
     }
+
     onConsumeAction?.();
   }, [action, owner, onConsumeAction]);
+
   function filter(setter, value) {
     setter(value);
     setPage(1);
   }
+
   function created(id) {
     setCreate(null);
     setSelected(String(id));
     list.reload();
+
     onShowToast?.(
       "Draft campaign dibuat. Tidak ada pesan dikirim.",
       "check_circle",
     );
   }
+
   if (selected)
     return (
       <CampaignDetail
@@ -111,32 +126,58 @@ export default function CampaignPage({
         onOpenAnalysis={onOpenAnalysis}
       />
     );
+
   return (
     <div className="space-y-5">
-      <Header
-        title="Campaign"
-      >
+      <Header title="Campaign">
         <Button
           icon="auto_awesome"
           onClick={() => onNavigate("strategi-promosi")}
         >
           Strategi promosi
         </Button>
+
         <Button icon="refresh" onClick={list.reload}>
           Muat ulang
         </Button>
+
         {owner && (
           <Button primary icon="add" onClick={() => setCreate({})}>
             Buat campaign
           </Button>
         )}
       </Header>
-      <SummaryStrip items={[
-        { icon:"campaign", label:filtered?"Hasil filter":"Total campaign", value:formatCount(list.data?.pagination?.totalData) },
-        { icon:"edit_note", label:"Draft", value:formatCount(list.data?.statusCounts?.draft) },
-        { icon:"schedule", label:"Terjadwal / aktif", value:list.data?.statusCounts?formatCount(list.data.statusCounts.scheduled+list.data.statusCounts.active):"—" },
-        { icon:"task_alt", label:"Selesai", value:formatCount(list.data?.statusCounts?.completed) },
-      ]}/>
+
+      <SummaryStrip
+        items={[
+          {
+            icon: "campaign",
+            label: filtered ? "Hasil filter" : "Total campaign",
+            value: formatCount(list.data?.pagination?.totalData),
+          },
+          {
+            icon: "edit_note",
+            label: "Draft",
+            value: formatCount(list.data?.statusCounts?.draft),
+          },
+          {
+            icon: "schedule",
+            label: "Terjadwal / aktif",
+            value: list.data?.statusCounts
+              ? formatCount(
+                  list.data.statusCounts.scheduled +
+                    list.data.statusCounts.active,
+                )
+              : "—",
+          },
+          {
+            icon: "task_alt",
+            label: "Selesai",
+            value: formatCount(list.data?.statusCounts?.completed),
+          },
+        ]}
+      />
+
       <section className={card + " space-y-4"}>
         <div className="flex flex-wrap justify-between gap-3">
           <Search
@@ -144,13 +185,13 @@ export default function CampaignPage({
             onChange={(v) => filter(setSearch, v)}
             placeholder="Cari kode atau nama campaign"
           />
+
           <div className="flex justify-between items-center">
             <Button
               disabled={!filtered && !search}
               onClick={() => {
                 setSearch("");
                 setStatus("all");
-                setIncludeArchive(false);
                 setStart("");
                 setEnd("");
                 setPage(1);
@@ -160,6 +201,7 @@ export default function CampaignPage({
             </Button>
           </div>
         </div>
+
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <Field label="Status">
             <select
@@ -168,6 +210,7 @@ export default function CampaignPage({
               onChange={(e) => filter(setStatus, e.target.value)}
             >
               <option value="all">Semua status</option>
+
               {Object.entries(CAMPAIGN_STATES).map(([k, v]) => (
                 <option key={k} value={k}>
                   {v}
@@ -175,6 +218,7 @@ export default function CampaignPage({
               ))}
             </select>
           </Field>
+
           <Field label="Periode dari (WIB)">
             <input
               type="date"
@@ -183,6 +227,7 @@ export default function CampaignPage({
               onChange={(e) => filter(setStart, e.target.value)}
             />
           </Field>
+
           <Field label="Periode sampai (WIB)">
             <input
               type="date"
@@ -193,8 +238,8 @@ export default function CampaignPage({
           </Field>
         </div>
 
-        {owner && <label className="inline-flex items-center gap-2 text-xs text-on-surface-variant"><input type="checkbox" checked={includeArchive} onChange={e=>filter(setIncludeArchive,e.target.checked)}/> Sertakan riwayat campaign lama</label>}
         <ErrorNote error={error} />
+
         {!error && (
           <Resource
             resource={list}
@@ -210,45 +255,66 @@ export default function CampaignPage({
                 "Status",
                 "Aksi",
               ]}
-              sortKeys={["campaignName","segment","startDatetime",null,"status",null]}
+              sortKeys={[
+                "campaignName",
+                "segment",
+                "startDatetime",
+                null,
+                "status",
+                null,
+              ]}
               sort={sort}
-              onSort={key=>{setSort(old=>nextSort(old,key));setPage(1);}}
+              onSort={(key) => {
+                setSort((old) => nextSort(old, key));
+                setPage(1);
+              }}
             >
               {rows.map((c) => (
                 <tr key={c.id} className="hover:bg-surface-container-low/70">
                   <Cell>
                     <b>{c.campaignName}</b>
+
                     <p className="text-xs text-on-surface-variant mt-1">
                       {c.campaignCode}
                     </p>
+
                     <p className="text-xs text-primary font-semibold mt-1">
                       {promotionText(c)}
                     </p>
                   </Cell>
+
                   <Cell>
                     <SegmentBadge
                       code={c.segment?.code}
                       name={c.segment?.name}
                     />
+
                     <p className="text-on-surface-variant mt-1">
                       {c.analysisRun?.name || "Analisis pelanggan"}
                     </p>
                   </Cell>
+
                   <Cell>
                     <div>{showDate(c.startDatetime)}</div>
                     <div>{showDate(c.endDatetime)}</div>
                   </Cell>
+
                   <Cell>
                     <div className="mb-1">
                       {campaignChannels(c)
                         .map((ch) => CHANNELS[ch])
                         .join(" + ")}
                     </div>
-                    {c.deliveryMode !== "live" && <ModeBadge mode={c.deliveryMode} />}
+
+                    {c.deliveryMode !== "live" && (
+                      <ModeBadge mode={c.deliveryMode} />
+                    )}
                   </Cell>
+
                   <Cell>
                     <Status value={c.status} />
                   </Cell>
+
                   <Cell>
                     <Button
                       icon="visibility"
@@ -260,6 +326,7 @@ export default function CampaignPage({
                 </tr>
               ))}
             </Table>
+
             <Pagination
               p={list.data?.pagination}
               page={page}
@@ -268,6 +335,7 @@ export default function CampaignPage({
           </Resource>
         )}
       </section>
+
       {create && owner && (
         <CampaignForm
           intent={create}

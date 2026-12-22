@@ -29,8 +29,8 @@ export function Disclosure({title,children,className='',initialOpen=false}) {
   </details>;
 }
 export function Status({ value }) {
-  const yes = ['active','completed','scheduled','sent'].includes(value);
-  const label = {active:'Aktif',inactive:'Nonaktif',completed:'Selesai',cancelled:'Dibatalkan',scheduled:'Terjadwal',draft:'Draft',sent:'Terkirim',simulated:'Disimulasikan',pending:'Menunggu',processing:'Diproses',failed:'Gagal'}[value] || value;
+  const yes = ['active','completed','scheduled','sent','delivered'].includes(value);
+  const label = {active:'Aktif',inactive:'Nonaktif',completed:'Selesai',cancelled:'Dibatalkan',scheduled:'Terjadwal',draft:'Draft',sent:'Terkirim',simulated:'Disimulasikan',pending:'Menunggu',processing:'Diproses',failed:'Gagal',sending:'Diproses',accepted:'Diterima provider',delivered:'Diterima',unknown:'Perlu diperiksa',skipped:'Dilewati'}[value] || value;
   return <span className={`inline-flex self-center items-center justify-center px-2.5 py-1 rounded-full text-[11px] font-bold ${yes?'bg-emerald-100 text-emerald-800':'bg-surface-container-high text-on-surface-variant'}`}>{label}</span>;
 }
 export function Tabs({ value, onChange, options }) {

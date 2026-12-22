@@ -68,7 +68,8 @@ function aggregateContext(dashboard) {
     previousAnalysis:null,
     segmentChanges:[],
     insightThresholds:{atRiskPercent:30},
-    actualDeliveryEnabled:false
+    actualDeliveryEnabled:dashboard.actualDeliveryEnabled===true,
+    deliveryConfiguration:dashboard.deliveryConfiguration||{whatsapp:false,email:false}
   };
 }
 module.exports={redact,cleanText,askBody,titleBody,config,dailyLimit,nextQuota,aggregateContext,id,pagination};

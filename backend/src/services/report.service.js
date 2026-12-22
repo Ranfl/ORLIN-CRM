@@ -688,6 +688,11 @@ const getCampaignReport = async (startDate, endDate) => {
            WHERE cdl.campaign_id=c.id AND cdl.status='simulated') AS uniqueSimulatedTargets,
           (SELECT COUNT(*) FROM campaign_delivery_logs cdl
            WHERE cdl.campaign_id=c.id AND cdl.status='pending') AS pendingCount,
+          (SELECT COUNT(*) FROM campaign_delivery_logs cdl WHERE cdl.campaign_id=c.id AND cdl.status='sending') AS sendingCount,
+          (SELECT COUNT(*) FROM campaign_delivery_logs cdl WHERE cdl.campaign_id=c.id AND cdl.status='accepted') AS acceptedCount,
+          (SELECT COUNT(*) FROM campaign_delivery_logs cdl WHERE cdl.campaign_id=c.id AND cdl.status='delivered') AS deliveredCount,
+          (SELECT COUNT(*) FROM campaign_delivery_logs cdl WHERE cdl.campaign_id=c.id AND cdl.status='unknown') AS unknownCount,
+          (SELECT COUNT(*) FROM campaign_delivery_logs cdl WHERE cdl.campaign_id=c.id AND cdl.status='skipped') AS skippedCount,
           (SELECT COUNT(*) FROM transactions t WHERE t.promo_campaign_id=c.id AND t.status='completed') AS redeemedTransactions,
           (SELECT COUNT(DISTINCT t.customer_id) FROM transactions t WHERE t.promo_campaign_id=c.id AND t.status='completed') AS redeemedCustomers,
           (SELECT COALESCE(SUM(t.promotion_discount),0) FROM transactions t WHERE t.promo_campaign_id=c.id AND t.status='completed') AS redeemedDiscount
@@ -755,9 +760,15 @@ const getCampaignReport = async (startDate, endDate) => {
 
     failed: Number(row.failedCount),
     pending: Number(row.pendingCount),
+    sending: Number(row.sendingCount||0),
+    accepted: Number(row.acceptedCount||0),
+    delivered: Number(row.deliveredCount||0),
+    unknown: Number(row.unknownCount||0),
+    skipped: Number(row.skippedCount||0),
+
     redeemedTransactions:Number(row.redeemedTransactions||0),redeemedCustomers:Number(row.redeemedCustomers||0),redeemedDiscount:String(row.redeemedDiscount??"0.00"),
     uniqueSimulatedTargets: Number(row.uniqueSimulatedTargets),
-    countUnit: "channel_attempt",
+    countUnit: "channel_record",
     actualDeliveryVerified: false,
   }));
 };
@@ -815,7 +826,7 @@ const buildReportSummary = async ({
     scope: {
       transactionStatus: "completed",
       campaignPeriod: "overlap",
-      campaignCounts: "channel_attempt",
+      campaignCounts: "channel_record",
       segmentation: "selected_analysis_run",
       customerMaster: "current",
     },

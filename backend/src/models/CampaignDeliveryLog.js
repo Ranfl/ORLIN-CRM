@@ -33,7 +33,7 @@ const CampaignDeliveryLog = sequelize.define(
     },
 
     status: {
-      type: DataTypes.ENUM("pending", "simulated", "sent", "failed"),
+      type: DataTypes.ENUM(...require("../utils/liveDeliveryPolicy").STATES),
       allowNull: false,
       defaultValue: "pending",
     },
@@ -56,6 +56,7 @@ const CampaignDeliveryLog = sequelize.define(
       field: "error_message",
     },
 
+    claimedAt: {type: DataTypes.DATE(3), allowNull: true, field: "claimed_at"},
     sentAt: {
       type: DataTypes.DATE,
       allowNull: true,

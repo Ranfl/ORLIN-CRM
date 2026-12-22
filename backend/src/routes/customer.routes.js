@@ -2,6 +2,7 @@ const { deleteCustomerPermanently } = require("../controllers/masterDeletion.con
 const express = require("express");
 
 const {
+  setMarketingConsent,
   getCustomers,
   getCustomerById,
   createCustomer,
@@ -33,6 +34,8 @@ router.post("/", validateCustomer, createCustomer);
 
 // UPDATE
 router.put("/:id", validateCustomerId, validateCustomer, updateCustomer);
+
+router.patch("/:id/marketing-consent", authorize("owner"), validateCustomerId, setMarketingConsent);
 
 // DEACTIVATE - OWNER ONLY
 router.delete(

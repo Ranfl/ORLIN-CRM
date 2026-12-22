@@ -9,7 +9,7 @@ const sequelize = new Sequelize(
     port: Number(process.env.DB_PORT),
     dialect: "mysql",
 
-    logging: process.env.NODE_ENV === "development" ? console.log : false,
+    logging: process.env.NODE_ENV === "development" && process.env.DB_LOG_SQL === "true" ? console.log : false,
 
     pool: {
       max: 10,

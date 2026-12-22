@@ -172,7 +172,7 @@ const getDeliverySummary = handler(async (req, res) => {
         .filter((l) => l.status === "simulated")
         .map((l) => String(l.customerId)),
     ).size,
-    countUnit: "channel_attempt",
+    countUnit: "channel_record",
   });
 });
 const getDeliveryLogs = handler(async (req, res) => {
@@ -187,7 +187,7 @@ const getDeliveryLogs = handler(async (req, res) => {
   );
   const status = option(
     req.query.status,
-    ["pending", "simulated", "sent", "failed", "all"],
+    [...require("../utils/liveDeliveryPolicy").STATES, "all"],
     "all",
     "Status",
   );

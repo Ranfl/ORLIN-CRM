@@ -4,7 +4,7 @@ export const MODES={simulation:'Simulasi',test:'Uji coba',live:'Pengiriman aktua
 export const TYPES={discount:'Diskon',cashback:'Cashback',voucher:'Voucher',bundling:'Bundling',other:'Lainnya'};
 export const CHANNELS={whatsapp:'WhatsApp',email:'Email'};
 export const CAMPAIGN_STATES={draft:'Draft',scheduled:'Terjadwal',active:'Aktif',completed:'Selesai',cancelled:'Dibatalkan'};
-export const LOG_STATES={pending:'Menunggu',simulated:'Disimulasikan',sent:'Terkirim',failed:'Gagal'};
+export const LOG_STATES={pending:'Menunggu',simulated:'Disimulasikan',sent:'Terkirim',failed:'Gagal',sending:'Diproses',accepted:'Diterima provider',delivered:'Terkonfirmasi diterima',unknown:'Perlu diperiksa',skipped:'Dilewati'};
 const yes=v=>v===true||v===1;
 export const campaignChannels=c=>Object.keys(CHANNELS).filter(ch=>yes(c?.[ch+'Enabled']));
 export const promotionText=c=>[TYPES[c.promotionType]||c.promotionType,c.promotionType==='bundling'&&c.checkoutOffer?.bundlePrice!=null?money(c.checkoutOffer.bundlePrice):c.promotionValue!=null?(c.promotionUnit==='percent'?String(c.promotionValue).replace(/\.00$/,'')+'%':money(c.promotionValue)):null].filter(Boolean).join(' · ');
@@ -57,8 +57,8 @@ export function actionPolicy(detail,preview,readiness,summary,owner,now=Date.now
     freeze:!!(owner&&draft&&!frozen&&preview?.eligibleTargets>0),
     simulate:!!(owner&&mode==='simulation'&&draft&&frozen&&logs&&logs.total===0),
     test:!!(owner&&draft&&mode==='test'&&frozen&&validMode&&readiness.actualDeliveryEnabled===true&&readiness.testReady===true),
-    schedule:!!(owner&&draft&&frozen&&before&&(mode==='simulation'&&simulated>0||mode==='live'&&live)),
-    start:!!(owner&&c.status==='scheduled'&&frozen&&validPeriod&&!before&&!completePeriod&&(mode==='simulation'&&simulated>0||mode==='live'&&live)),
+    schedule:!!(owner&&draft&&frozen&&before&&(mode==='simulation'&&simulated>0||mode==='live'&&live&&Number(preview?.consentedTargets)>0)),
+    start:!!(owner&&c.status==='scheduled'&&frozen&&validPeriod&&!before&&!completePeriod&&(mode==='simulation'&&simulated>0||mode==='live'&&live&&!!c.liveAuthorizedAt)),
     complete:!!(owner&&mode!=='test'&&c.status==='active'&&completePeriod),
     cancel:!!(owner&&['draft','scheduled','active'].includes(c.status)),
   };

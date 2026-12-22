@@ -9,6 +9,7 @@ export const coreApi = {
   customers: (query, signal) => list('customers', query, signal),
   customer: (id, signal) => detail('customers', id, signal),
   saveCustomer: (id, body) => write('customers', id ? 'PUT' : 'POST', body, id ? '/' + id : ''),
+  marketingConsent: (id, body) => write('customers','PATCH',body,'/'+id+'/marketing-consent'),
   customerStatus: (id, active) => write('customers', active ? 'PATCH' : 'DELETE', undefined, '/' + id + (active ? '/reactivate' : '')),
   services: (query, signal) => list('services', query, signal),
   service: (id, signal) => detail('services', id, signal),

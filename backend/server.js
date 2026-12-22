@@ -16,9 +16,9 @@ const startServer = async () => {
 
     console.log("MySQL connection established.");
     const qi=sequelize.getQueryInterface();
-    for(const [table,columns] of Object.entries({campaigns:["checkout_offer","checkout_approved_at","checkout_revoked_at"],transactions:["other_fee","promotion_discount","promo_campaign_id","promotion_snapshot"]})){
+    for(const [table,columns] of Object.entries({customers:["whatsapp_consent_at","email_consent_at"],campaign_delivery_logs:["claimed_at"],campaigns:["live_authorized_at","checkout_offer","checkout_approved_at","checkout_revoked_at"],transactions:["other_fee","promotion_discount","promo_campaign_id","promotion_snapshot"]})){
       const schema=await qi.describeTable(table);
-      if(columns.some(name=>!schema[name]))throw new Error("Checkout schema belum siap. Jalankan node scripts/install-checkout-promos.js --apply setelah backup.");
+      if(columns.some(name=>!schema[name])||(table==="campaign_delivery_logs"&&require("./src/utils/liveDeliveryPolicy").STATES.some(state=>!String(schema.status?.type).includes(state))))throw new Error("Schema belum siap. Jalankan migrasi checkout dan live delivery setelah backup.");
     }
 
     app.listen(PORT, () => {

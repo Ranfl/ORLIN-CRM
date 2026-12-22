@@ -9,6 +9,7 @@ const {
 const { httpError } = require("../utils/account");
 const {assertOperationalMode}=require("../utils/operationalPolicy");
 const { createNotificationForAllUsers } = require("./notification.service");
+const live=require("./liveDispatch.service");
 const RULES = {
   schedule: ["draft", "scheduled"],
   start: ["scheduled", "active"],
@@ -59,7 +60,8 @@ async function transition(
   return sequelize.transaction(async (transaction) => {
     const c = await getCampaign(campaignId, transaction, true);
     const clock = now || new Date();
-    // Legacy live campaigns are not auto-processed before dispatch is implemented.
+    // Legacy live records never dispatch without explicit Owner authorization in this version.
+    if(automatic&&c.deliveryMode==="live"&&!c.liveAuthorizedAt)return {campaignId:c.id,status:c.status,unchanged:true};
     const action = automatic
       ? dueAction(c, clock, automationModes())
       : requestedAction;
@@ -77,7 +79,15 @@ async function transition(
       where: { campaignId },
       transaction,
     });
-    if (action === "schedule" || action === "start") {
+    if(c.deliveryMode==="live"){
+      if(action==="schedule"){
+        if(!targetCount||!c.targetsFrozenAt)throw httpError(409,"Kunci target terlebih dahulu.");
+        await live.authorizeQueue(c,transaction);
+      }
+      if(action==="start"&&!c.liveAuthorizedAt)throw httpError(409,"Campaign lama belum disetujui untuk pengiriman aktual. Buat campaign baru.");
+      if(["cancel","complete","missed"].includes(action))await live.closeQueue(c,transaction);
+    }
+    if (c.deliveryMode==="simulation"&&(action === "schedule" || action === "start")) {
       // Simulated logs are a prerequisite only for a simulation campaign.
       const simulated = await CampaignDeliveryLog.count({
         where: { campaignId, status: "simulated" },
@@ -129,6 +139,7 @@ async function transition(
     await c.update(
       {
         status: RULES[action][1],
+        ...(action==="schedule"&&c.deliveryMode==="live"?{liveAuthorizedAt:clock}:{}),
         [timestampField]: clock,
         lastTransitionSource: automatic ? "scheduler" : "manual",
         lastTransitionReason: action === "missed" ? "period_missed" : action,

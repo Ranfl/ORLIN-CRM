@@ -45,11 +45,16 @@ async function candidates(c,transaction,lock=false){
   return {totalSegment:rows.length,inactive:customers.filter(x=>!x.isActive).length,missingContact:customers.filter(x=>x.isActive&&!channels(c).some(ch=>validatedContact(x,ch))).length,
     eligible,channelCounts:Object.fromEntries(channels(c).map(ch=>[ch,eligible.filter(x=>validatedContact(x,ch)).length]))};
 }
+const {allowedContact}=require("../utils/liveDeliveryPolicy");
 async function previewTargets(id){
   const c=await getCampaign(id);
   const frozenCount=await CampaignTarget.count({where:{campaignId:id}});
   const {eligible,...stats}=await candidates(c);
-  return {campaignId:c.id,...stats,eligibleTargets:eligible.length,frozenCount,targetFrozen:frozenCount>0,deliveryMode:c.deliveryMode,deliveryEligibleVerified:false,note:"Preview menggunakan status master dan format kontak, bukan persetujuan marketing atau kesiapan pengiriman; target frozen tidak berubah."};
+  const all=await Customer.findAll({attributes:["id","isActive","whatsapp","email","whatsappConsentAt","emailConsentAt"]});
+  const ids=frozenCount?new Set((await CampaignTarget.findAll({where:{campaignId:id},attributes:["customerId"]})).map(x=>String(x.customerId))):new Set(eligible.map(x=>String(x.id)));
+  const marketing=all.filter(x=>ids.has(String(x.id)));
+  const approved=marketing.filter(x=>channels(c).some(ch=>allowedContact(x,ch,all)));
+  return {campaignId:c.id,...stats,eligibleTargets:eligible.length,frozenCount,targetFrozen:frozenCount>0,deliveryMode:c.deliveryMode,deliveryEligibleVerified:false,consentedTargets:approved.length,consentedChannelCounts:Object.fromEntries(channels(c).map(ch=>[ch,approved.filter(x=>allowedContact(x,ch,all)).length])),note:"Target transaksi tidak berubah; hanya kontak dengan persetujuan dan kontak unik yang masuk antrean pengiriman."};
 }
 async function freezeTargets(id){
   return sequelize.transaction(async transaction=>{

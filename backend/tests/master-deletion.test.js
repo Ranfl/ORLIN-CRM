@@ -77,6 +77,7 @@ stub("../src/middleware/auth.middleware", {
 const oldHandler = (_req,res) => res.json({success:true,mode:"old"});
 for (const [kind,cap] of [["customer","Customer"],["service","Service"]]) {
   const names=["get"+cap+"s","get"+cap+"ById","create"+cap,"update"+cap,"deactivate"+cap,"reactivate"+cap];
+  if(kind==="customer")names.push("setMarketingConsent");
   stub("../src/controllers/"+kind+".controller", Object.fromEntries(names.map(n=>[n,oldHandler])));
 }
 const app=express();

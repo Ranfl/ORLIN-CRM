@@ -1,5 +1,6 @@
 const { Op, QueryTypes } = require("sequelize");
 const sequelize = require("../config/database");
+const live=require("./liveDispatch.service");
 const { Campaign } = require("../models");
 const { transition } = require("./campaignLifecycle.service");
 const { automationModes } = require("./campaignReadiness.service");
@@ -82,6 +83,7 @@ async function campaignTick(now = new Date()) {
   const due = await Campaign.findAll({
     where: {
       deliveryMode: { [Op.in]: modes },
+      [Op.and]: [{[Op.or]:[{deliveryMode:"simulation"},{liveAuthorizedAt:{[Op.ne]:null}}]}],
       [Op.or]: [
         { status: "scheduled", startDatetime: { [Op.lte]: now } },
         { status: "active", endDatetime: { [Op.lte]: now } },
@@ -101,6 +103,7 @@ async function runTick(now = new Date()) {
     catch(error){console.error("[Scheduler] "+name+" failed:",error.code||error.name);}
   }
 }
+let dispatchRunning=false;
 let timer = null,
   running = false;
 function startScheduler() {
@@ -120,10 +123,17 @@ function startScheduler() {
       running = false;
     }
   };
-  timer = setInterval(tick, 30000);
+  const poll=()=>{
+    void tick();
+    if(!dispatchRunning){
+      dispatchRunning=true;
+      void live.tick().catch(e=>console.error("[Dispatch] Tick failed:",e.code||e.name)).finally(()=>{dispatchRunning=false;});
+    }
+  };
+  timer = setInterval(poll, 30000);
   timer.unref();
-  void tick();
-  console.log("[Scheduler] Enabled: 30s polling; customer notifications and CRM insights. Live dispatch stays gated.");
+  poll();
+  console.log("[Scheduler] Enabled: 30s polling; notifications, CRM insights, and gated live dispatch.");
 }
 function stopScheduler() {
   if (timer) clearInterval(timer);

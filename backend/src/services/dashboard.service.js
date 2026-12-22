@@ -474,7 +474,8 @@ const getRecentCampaigns = async (activeOnly = false) => {
           (SELECT 1 FROM campaign_delivery_logs l WHERE l.campaign_id=c.id AND l.customer_id=ct.customer_id AND l.status='simulated')) AS simulatedTargets,
       (SELECT COUNT(DISTINCT ct.customer_id) FROM campaign_targets ct
         WHERE ct.campaign_id=c.id AND EXISTS
-          (SELECT 1 FROM campaign_delivery_logs l WHERE l.campaign_id=c.id AND l.customer_id=ct.customer_id AND l.status='sent')) AS sentLogTargets,
+          (SELECT 1 FROM campaign_delivery_logs l WHERE l.campaign_id=c.id AND l.customer_id=ct.customer_id AND l.status IN ('sent','delivered'))) AS sentLogTargets,
+      (SELECT COUNT(DISTINCT l.customer_id) FROM campaign_delivery_logs l WHERE l.campaign_id=c.id AND l.status='accepted') AS acceptedTargets,
       (SELECT COUNT(*) FROM transactions t WHERE t.promo_campaign_id=c.id AND t.status='completed') AS redeemedTransactions
       FROM campaigns c LEFT JOIN segments s ON c.segment_id=s.id
       WHERE c.delivery_mode='live' ${activeOnly ? "AND c.status='active'" : ""}
@@ -487,6 +488,7 @@ const getRecentCampaigns = async (activeOnly = false) => {
     totalTargets:Number(row.totalTargets),
     simulatedTargets:Number(row.simulatedTargets),
     sentLogTargets:Number(row.sentLogTargets),
+    acceptedTargets:Number(row.acceptedTargets||0),
     redeemedTransactions:Number(row.redeemedTransactions),
   }));
 };

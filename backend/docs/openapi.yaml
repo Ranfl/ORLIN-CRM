@@ -4496,7 +4496,7 @@ paths:
       summary: Daftar campaign
       description: 'Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif;
         schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Gunakan tanggal campaign masa
-        depan. Campaign baru default live; pengiriman aktual masih diblokir. Mode pengujian hanya developer opt-in di luar production.'
+        depan. Campaign baru default live; pengiriman aktual membutuhkan konfigurasi provider dan persetujuan pelanggan. Mode pengujian hanya developer opt-in di luar production.'
       operationId: get_campaigns
       responses:
         '200':
@@ -4765,7 +4765,7 @@ paths:
       - campaigns
       summary: Buat campaign
       description: 'Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output
-        capture E2E.  Gunakan tanggal campaign masa depan. Campaign baru default live; pengiriman aktual masih diblokir. Mode pengujian hanya developer opt-in di luar production. Cashback tidak tersedia untuk campaign baru. Persetujuan kasir melalui
+        capture E2E.  Gunakan tanggal campaign masa depan. Campaign baru default live; pengiriman aktual membutuhkan konfigurasi provider dan persetujuan pelanggan. Mode pengujian hanya developer opt-in di luar production. Cashback tidak tersedia untuk campaign baru. Persetujuan kasir melalui
         endpoint checkout-approval.'
       operationId: post_campaigns
       responses:
@@ -5024,7 +5024,7 @@ paths:
       summary: Detail campaign
       description: 'Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif;
         schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Gunakan tanggal campaign masa
-        depan. Campaign baru default live; pengiriman aktual masih diblokir. Mode pengujian hanya developer opt-in di luar production.'
+        depan. Campaign baru default live; pengiriman aktual membutuhkan konfigurasi provider dan persetujuan pelanggan. Mode pengujian hanya developer opt-in di luar production.'
       operationId: get_campaigns_id
       responses:
         '200':
@@ -5156,8 +5156,8 @@ paths:
                       email:
                         testReady: false
                         liveReady: false
-                        reason: Email provider integration deferred
-                    note: Pengiriman aktual belum aktif.
+                        reason: Email belum dikonfigurasi (contoh)
+                    note: Pengiriman aktual belum dikonfigurasi (contoh).
                   checkoutUsage:
                     redeemedTransactions: 0
                     redeemedCustomers: 0
@@ -5246,7 +5246,7 @@ paths:
       - campaigns
       summary: PUT /campaigns/{id}
       description: 'Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output
-        capture E2E.  Gunakan tanggal campaign masa depan. Campaign baru default live; pengiriman aktual masih diblokir. Mode pengujian hanya developer opt-in di luar production. Cashback tidak tersedia untuk campaign baru. Persetujuan kasir melalui
+        capture E2E.  Gunakan tanggal campaign masa depan. Campaign baru default live; pengiriman aktual membutuhkan konfigurasi provider dan persetujuan pelanggan. Mode pengujian hanya developer opt-in di luar production. Cashback tidak tersedia untuk campaign baru. Persetujuan kasir melalui
         endpoint checkout-approval.'
       operationId: put_campaigns_id
       responses:
@@ -5485,10 +5485,11 @@ paths:
     get:
       tags:
       - campaigns
+      x-delivery-states: "pending = antrean, sending = proses, accepted = diterima provider, sent = Fonnte melaporkan terkirim, delivered = Brevo melaporkan delivery, unknown = perlu verifikasi, skipped = dilewati. Tidak ada retry otomatis setelah ketidakpastian."
       summary: Daftar delivery log campaign
       description: 'Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif;
         schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Gunakan tanggal campaign masa
-        depan. Campaign baru default live; pengiriman aktual masih diblokir. Mode pengujian hanya developer opt-in di luar production.'
+        depan. Campaign baru default live; pengiriman aktual membutuhkan konfigurasi provider dan persetujuan pelanggan. Mode pengujian hanya developer opt-in di luar production.'
       operationId: get_campaigns_id_delivery_logs
       responses:
         '200':
@@ -5689,7 +5690,7 @@ paths:
       summary: GET /campaigns/{id}/delivery-readiness
       description: 'Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif;
         schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Gunakan tanggal campaign masa
-        depan. Campaign baru default live; pengiriman aktual masih diblokir. Mode pengujian hanya developer opt-in di luar production.'
+        depan. Campaign baru default live; pengiriman aktual membutuhkan konfigurasi provider dan persetujuan pelanggan. Mode pengujian hanya developer opt-in di luar production.'
       operationId: get_campaigns_id_delivery_readiness
       responses:
         '200':
@@ -5817,7 +5818,7 @@ paths:
       summary: Summary delivery campaign
       description: 'Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif;
         schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Gunakan tanggal campaign masa
-        depan. Campaign baru default live; pengiriman aktual masih diblokir. Mode pengujian hanya developer opt-in di luar production.'
+        depan. Campaign baru default live; pengiriman aktual membutuhkan konfigurasi provider dan persetujuan pelanggan. Mode pengujian hanya developer opt-in di luar production.'
       operationId: get_campaigns_id_delivery_summary
       responses:
         '200':
@@ -5904,7 +5905,7 @@ paths:
                       sent: 0
                       failed: 0
                   uniqueSimulatedTargets: 2
-                  countUnit: channel_attempt
+                  countUnit: channel_record
         '401':
           description: Contoh respons 401
           content:
@@ -5991,7 +5992,7 @@ paths:
       summary: GET /campaigns/{id}/target-preview
       description: 'Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif;
         schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Gunakan tanggal campaign masa
-        depan. Campaign baru default live; pengiriman aktual masih diblokir. Mode pengujian hanya developer opt-in di luar production.'
+        depan. Campaign baru default live; pengiriman aktual membutuhkan konfigurasi provider dan persetujuan pelanggan. Mode pengujian hanya developer opt-in di luar production.'
       operationId: get_campaigns_id_target_preview
       responses:
         '200':
@@ -6132,7 +6133,7 @@ paths:
       summary: GET /campaigns/{id}/targets
       description: 'Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif;
         schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Gunakan tanggal campaign masa
-        depan. Campaign baru default live; pengiriman aktual masih diblokir. Mode pengujian hanya developer opt-in di luar production.'
+        depan. Campaign baru default live; pengiriman aktual membutuhkan konfigurasi provider dan persetujuan pelanggan. Mode pengujian hanya developer opt-in di luar production.'
       operationId: get_campaigns_id_targets
       responses:
         '200':
@@ -8135,7 +8136,7 @@ paths:
                   period: null
                   campaigns: []
                   periodType: overlap
-                  countUnit: channel_attempt
+                  countUnit: channel_record
         '401':
           description: Contoh respons 401
           content:
@@ -8853,7 +8854,7 @@ paths:
                   scope:
                     transactionStatus: completed
                     campaignPeriod: overlap
-                    campaignCounts: channel_attempt
+                    campaignCounts: channel_record
                     segmentation: selected_analysis_run
                     customerMaster: current
         '401':
@@ -10377,7 +10378,7 @@ paths:
       - campaigns
       summary: Batalkan campaign
       description: 'Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output
-        capture E2E.  Gunakan tanggal campaign masa depan. Campaign baru default live; pengiriman aktual masih diblokir. Mode pengujian hanya developer opt-in di luar production.'
+        capture E2E.  Gunakan tanggal campaign masa depan. Campaign baru default live; pengiriman aktual membutuhkan konfigurasi provider dan persetujuan pelanggan. Mode pengujian hanya developer opt-in di luar production.'
       operationId: patch_campaigns_id_cancel
       responses:
         '200':
@@ -10521,7 +10522,7 @@ paths:
       - campaigns
       summary: Selesaikan campaign
       description: 'Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output
-        capture E2E.  Gunakan tanggal campaign masa depan. Campaign baru default live; pengiriman aktual masih diblokir. Mode pengujian hanya developer opt-in di luar production.'
+        capture E2E.  Gunakan tanggal campaign masa depan. Campaign baru default live; pengiriman aktual membutuhkan konfigurasi provider dan persetujuan pelanggan. Mode pengujian hanya developer opt-in di luar production.'
       operationId: patch_campaigns_id_complete
       responses:
         '200':
@@ -10665,7 +10666,7 @@ paths:
       - campaigns
       summary: Jadwalkan campaign
       description: 'Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output
-        capture E2E.  Gunakan tanggal campaign masa depan. Campaign baru default live; pengiriman aktual masih diblokir. Mode pengujian hanya developer opt-in di luar production.'
+        capture E2E.  Gunakan tanggal campaign masa depan. Campaign baru default live; pengiriman aktual membutuhkan konfigurasi provider dan persetujuan pelanggan. Mode pengujian hanya developer opt-in di luar production.'
       operationId: patch_campaigns_id_schedule
       responses:
         '200':
@@ -10823,7 +10824,7 @@ paths:
       - campaigns
       summary: Mulai campaign
       description: 'Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output
-        capture E2E.  Gunakan tanggal campaign masa depan. Campaign baru default live; pengiriman aktual masih diblokir. Mode pengujian hanya developer opt-in di luar production.'
+        capture E2E.  Gunakan tanggal campaign masa depan. Campaign baru default live; pengiriman aktual membutuhkan konfigurasi provider dan persetujuan pelanggan. Mode pengujian hanya developer opt-in di luar production.'
       operationId: patch_campaigns_id_start
       responses:
         '200':
@@ -10975,6 +10976,69 @@ paths:
           type: integer
           minimum: 1
         example: 1
+  /api/customers/{id}/marketing-consent:
+    patch:
+      tags: [customers]
+      summary: Catat atau cabut persetujuan promosi pelanggan (Owner)
+      parameters:
+      - {name: id, in: path, required: true, schema: {type: integer}}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [channel, granted]
+              properties:
+                channel: {type: string, enum: [whatsapp, email]}
+                granted: {type: boolean}
+                contact: {type: string, description: Kontak saat ini; wajib untuk memberi persetujuan}
+            example: {channel: whatsapp, granted: false}
+      responses:
+        '200':
+          description: Persetujuan diperbarui
+          content:
+            application/json:
+              example: {success: true, message: Persetujuan promosi diperbarui.}
+        '409':
+          description: Kontak tidak valid atau berubah
+          content:
+            application/json:
+              example: {success: false, message: Kontak tidak valid.}
+  /api/delivery-webhooks/fonnte:
+    post:
+      summary: Callback status dan STOP dari Fonnte
+      security: []
+      parameters:
+      - {name: key, in: query, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: Event diproses
+          content:
+            application/json:
+              example: {success: true}
+        '403':
+          description: Secret atau device tidak valid
+          content:
+            application/json:
+              example: {success: false, message: Webhook unauthorized.}
+  /api/delivery-webhooks/brevo:
+    post:
+      summary: Callback Marketing Campaign Brevo
+      security: []
+      parameters:
+      - {name: X-ORLIN-WEBHOOK-KEY, in: header, required: true, schema: {type: string}}
+      responses:
+        '200':
+          description: Event diproses
+          content:
+            application/json:
+              example: {success: true}
+        '403':
+          description: Secret tidak valid
+          content:
+            application/json:
+              example: {success: false, message: Webhook unauthorized.}
   /api/customers/{id}/reactivate:
     patch:
       tags:
@@ -12893,7 +12957,7 @@ paths:
       - campaigns
       summary: Generate dan freeze target campaign
       description: 'Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output
-        capture E2E.  Gunakan tanggal campaign masa depan. Campaign baru default live; pengiriman aktual masih diblokir. Mode pengujian hanya developer opt-in di luar production.'
+        capture E2E.  Gunakan tanggal campaign masa depan. Campaign baru default live; pengiriman aktual membutuhkan konfigurasi provider dan persetujuan pelanggan. Mode pengujian hanya developer opt-in di luar production.'
       operationId: post_campaigns_id_generate_targets
       responses:
         '201':
@@ -13057,7 +13121,7 @@ paths:
       - campaigns
       summary: Simulasikan delivery campaign
       description: 'Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output
-        capture E2E.  Gunakan tanggal campaign masa depan. Campaign baru default live; pengiriman aktual masih diblokir. Mode pengujian hanya developer opt-in di luar production.'
+        capture E2E.  Gunakan tanggal campaign masa depan. Campaign baru default live; pengiriman aktual membutuhkan konfigurasi provider dan persetujuan pelanggan. Mode pengujian hanya developer opt-in di luar production.'
       operationId: post_campaigns_id_simulate
       responses:
         '201':
@@ -13323,7 +13387,7 @@ paths:
       - campaigns
       summary: Test delivery ke kontak testing
       description: 'Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output
-        capture E2E. Pengiriman aktual tidak aktif. Gunakan tanggal campaign masa depan. Campaign baru default live; pengiriman aktual masih diblokir. Mode pengujian hanya developer opt-in di luar production.'
+        capture E2E. Pengiriman aktual memerlukan konfigurasi. Gunakan tanggal campaign masa depan. Campaign baru default live; pengiriman aktual membutuhkan konfigurasi provider dan persetujuan pelanggan. Mode pengujian hanya developer opt-in di luar production.'
       operationId: post_campaigns_id_test_delivery
       responses:
         '403':

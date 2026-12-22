@@ -15,20 +15,42 @@ import {
 import { money } from "../utils/coreLogic.js";
 import BrandWordmark from "../components/BrandWordmark.jsx";
 
+// Decorative text, positioned behind the existing heading.
+function HeadingWatermark({
+  children,
+  position = "left-1/2 -translate-x-1/2",
+  size = "text-[clamp(2.75rem,10vw,8rem)]",
+}) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`pointer-events-none select-none absolute top-1/2 -translate-y-[65%] z-[-1] whitespace-nowrap font-sans font-extrabold leading-none tracking-tight text-current opacity-[0.07] ${position} ${size}`}
+    >
+      {children}
+    </span>
+  );
+}
+
 export default function LandingPage({ onNavigate }) {
   const [activeTab, setActiveTab] = useState("all");
   const [openFaq, setOpenFaq] = useState("01");
   const [mobileNav, setMobileNav] = useState(false);
   const catalog = useResource("public-catalog", publicCatalogApi.list);
-  const featuredResource=useResource("public-featured",publicCatalogApi.featured);
+  const featuredResource = useResource(
+    "public-featured",
+    publicCatalogApi.featured,
+  );
   // Re-query each visit and when the visitor returns to the page or window.
   useEffect(() => {
     const onVisible = () => {
-      if (document.visibilityState === "visible") { catalog.reload(); featuredResource.reload(); }
+      if (document.visibilityState === "visible") {
+        catalog.reload();
+        featuredResource.reload();
+      }
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => document.removeEventListener("visibilitychange", onVisible);
-  }, [catalog.reload,featuredResource.reload]);
+  }, [catalog.reload, featuredResource.reload]);
   const services = catalog.data || [];
   const ready = catalog.status === "ready";
   const filteredServices = useMemo(
@@ -153,7 +175,13 @@ export default function LandingPage({ onNavigate }) {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
             {/* Hero Copy */}
             <div className="lg:col-span-6 space-y-6">
-              <h1 className="font-serif text-4xl sm:text-5xl lg:text-[54px] font-bold leading-[1.12] tracking-tight text-on-surface">
+              <h1 className="relative isolate font-serif text-4xl sm:text-5xl lg:text-[54px] font-bold leading-[1.12] tracking-tight text-on-surface">
+                <HeadingWatermark
+                  position="left-0"
+                  size="text-[clamp(4rem,12vw,8rem)]"
+                >
+                  ORLIN
+                </HeadingWatermark>
                 Selamat datang di <span className="text-primary">ORLIN</span>{" "}
                 Salon Banjarnegara
               </h1>
@@ -173,7 +201,6 @@ export default function LandingPage({ onNavigate }) {
                     arrow_forward
                   </span>
                 </a>
-
               </div>
 
               <div className="grid grid-cols-3 gap-4 pt-6 border-t border-outline-variant/25 max-w-lg">
@@ -218,8 +245,6 @@ export default function LandingPage({ onNavigate }) {
                   alt="Foto ilustrasi perawatan rambut"
                   className="relative z-10 w-[86%] h-[86%] object-cover rounded-[42%_58%_55%_45%/46%_44%_56%_54%] shadow-xl border-4 border-surface-container-lowest"
                 />
-
-
               </div>
             </div>
           </div>
@@ -231,11 +256,14 @@ export default function LandingPage({ onNavigate }) {
           className="bg-surface-container-low py-16 lg:py-24 relative overflow-hidden"
         >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative">
-            <h2 className="text-center text-4xl sm:text-5xl font-bold tracking-tight text-primary mb-12">Our Services</h2>
+            <h2 className="relative isolate text-center text-4xl sm:text-5xl font-bold tracking-tight text-primary mb-12">
+              <HeadingWatermark>Our Services</HeadingWatermark>
+              Our Services
+            </h2>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6 items-stretch">
               {groups
-                .filter((g) => ready ? g.count > 0 : g.id !== "other")
+                .filter((g) => (ready ? g.count > 0 : g.id !== "other"))
                 .map((g) => (
                   <button
                     type="button"
@@ -273,7 +301,8 @@ export default function LandingPage({ onNavigate }) {
           className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24"
         >
           <div className="text-center max-w-3xl mx-auto mb-12">
-            <h2 className="text-3xl sm:text-4xl font-bold text-on-surface">
+            <h2 className="relative isolate text-3xl sm:text-4xl font-bold text-on-surface">
+              <HeadingWatermark>Price List</HeadingWatermark>
               Pilihan Layanan &amp; Daftar Harga
             </h2>
           </div>
@@ -283,10 +312,25 @@ export default function LandingPage({ onNavigate }) {
             <h3 className="text-lg font-semibold mb-4">Layanan Terlaris</h3>
             {featuredResource.status !== "ready" ? (
               <div className="text-sm text-white/90">
-                {featuredResource.status === "error" ? <>Layanan terlaris belum dapat dimuat. <button type="button" className="underline" onClick={featuredResource.reload}>Coba lagi</button></> : "Memuat layanan…"}
+                {featuredResource.status === "error" ? (
+                  <>
+                    Layanan terlaris belum dapat dimuat.{" "}
+                    <button
+                      type="button"
+                      className="underline"
+                      onClick={featuredResource.reload}
+                    >
+                      Coba lagi
+                    </button>
+                  </>
+                ) : (
+                  "Memuat layanan…"
+                )}
               </div>
             ) : !featured.length ? (
-              <p className="text-sm">Belum ada riwayat transaksi selesai untuk layanan aktif.</p>
+              <p className="text-sm">
+                Belum ada riwayat transaksi selesai untuk layanan aktif.
+              </p>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {featured.map((s) => (
@@ -342,13 +386,6 @@ export default function LandingPage({ onNavigate }) {
             className="flex flex-wrap justify-between gap-3 mb-4 text-sm text-on-surface-variant"
             aria-live="polite"
           >
-            <span>
-              {ready
-                ? filteredServices.length + " layanan"
-                : catalog.status === "error"
-                  ? "Katalog belum dapat dimuat."
-                  : "Memuat katalog…"}
-            </span>
             <button
               type="button"
               onClick={catalog.reload}
@@ -409,9 +446,16 @@ export default function LandingPage({ onNavigate }) {
                           </span>
                         </td>
                         <td className="py-4 px-4 sm:px-6 text-right font-bold text-primary whitespace-nowrap tabular-nums">
-                          <span className="inline-grid w-36 grid-cols-[auto_1fr] gap-3" aria-label={money(srv.price)}>
-                            <span className="text-left" aria-hidden="true">Rp</span>
-                            <span aria-hidden="true">{money(srv.price).replace(/^Rp /, '')}</span>
+                          <span
+                            className="inline-grid w-36 grid-cols-[auto_1fr] gap-3"
+                            aria-label={money(srv.price)}
+                          >
+                            <span className="text-left" aria-hidden="true">
+                              Rp
+                            </span>
+                            <span aria-hidden="true">
+                              {money(srv.price).replace(/^Rp /, "")}
+                            </span>
                           </span>
                         </td>
                       </tr>
@@ -429,10 +473,10 @@ export default function LandingPage({ onNavigate }) {
         >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="text-center max-w-2xl mx-auto mb-14">
-              <h2 className="font-serif text-3xl sm:text-4xl font-bold text-on-surface">
+              <h2 className="relative isolate font-serif text-3xl sm:text-4xl font-bold text-on-surface">
+                <HeadingWatermark>About Us</HeadingWatermark>
                 Tentang ORLIN Salon Banjarnegara
               </h2>
-
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch pt-4">
@@ -504,7 +548,10 @@ export default function LandingPage({ onNavigate }) {
           className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 lg:py-24"
         >
           <div className="text-center max-w-3xl mx-auto mb-10">
-            <h2 className="text-3xl sm:text-4xl font-bold">Ulasan pelanggan</h2>
+            <h2 className="relative isolate text-3xl sm:text-4xl font-bold">
+              <HeadingWatermark>Reviews</HeadingWatermark>
+              Ulasan pelanggan
+            </h2>
             <p className="mt-3 text-lg font-semibold">
               <span className="text-amber-500">★</span>{" "}
               {SALON.rating.toLocaleString("id-ID")} / 5{" "}
@@ -512,7 +559,6 @@ export default function LandingPage({ onNavigate }) {
                 · {SALON.reviewCount} ulasan Google Maps ({SALON.verifiedLabel})
               </span>
             </p>
-
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 lg:gap-6">
             {GOOGLE_REVIEWS.map((review) => (
@@ -528,7 +574,9 @@ export default function LandingPage({ onNavigate }) {
                     {review.initials}
                   </div>
                   <div className="min-w-0">
-                    <h3 className="font-semibold wrap-break-word">{review.name}</h3>
+                    <h3 className="font-semibold wrap-break-word">
+                      {review.name}
+                    </h3>
                     <p className="text-xs text-on-surface-variant">
                       Pengulas Google Maps
                     </p>
@@ -610,7 +658,13 @@ export default function LandingPage({ onNavigate }) {
             {/* Right FAQ Accordion */}
             <div className="lg:col-span-7 space-y-4">
               <div className="mb-4">
-                <h2 className="font-serif text-3xl font-bold text-on-surface">
+                <h2 className="relative isolate font-serif text-3xl font-bold text-on-surface">
+                  <HeadingWatermark
+                    position="left-0"
+                    size="text-[clamp(3.5rem,9vw,6rem)]"
+                  >
+                    FAQ
+                  </HeadingWatermark>
                   Frequently Asked Questions (FAQ)
                 </h2>
               </div>
@@ -693,7 +747,13 @@ export default function LandingPage({ onNavigate }) {
         <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-16">
           <div className="rounded-3xl bg-espresso text-cream p-8 sm:p-12 flex flex-col lg:flex-row items-center justify-between gap-6 shadow-2xl">
             <div className="space-y-2 text-center lg:text-left">
-              <h2 className="font-serif text-2xl sm:text-3xl font-bold">
+              <h2 className="relative isolate font-serif text-2xl sm:text-3xl font-bold">
+                <HeadingWatermark
+                  position="left-1/2 -translate-x-1/2 lg:left-0 lg:translate-x-0"
+                  size="text-[clamp(2.5rem,6vw,4.5rem)]"
+                >
+                  Visit ORLIN
+                </HeadingWatermark>
                 Ingin berkunjung ke ORLIN Salon?
               </h2>
               <p className="text-sm text-cream/75 max-w-xl">
@@ -736,6 +796,12 @@ export default function LandingPage({ onNavigate }) {
             </a>
             <a href="#paket-dan-harga" className="hover:text-primary">
               Daftar Harga
+            </a>
+            <a href="#tentang-kami" className="hover:text-primary">
+              Tentang Kami
+            </a>
+            <a href="#ulasan" className="hover:text-primary">
+              Ulasan
             </a>
             <a href="#faq" className="hover:text-primary">
               FAQ
