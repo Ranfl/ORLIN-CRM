@@ -1,7 +1,7 @@
 import React from 'react';
 import {Button,card} from '../CoreUI.jsx';
 
-export default function CampaignWorkflow({workflow,owner,actions,compact,onOpenDelivery,onOpenCustomers}){
+export default function CampaignWorkflow({workflow,owner,actions,compact,onOpenDelivery,onOpenCustomers,onOpenTargets}){
   return <section className={card+' space-y-4'}>
     <div className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex min-w-0 flex-1 items-start gap-3">
@@ -20,6 +20,7 @@ export default function CampaignWorkflow({workflow,owner,actions,compact,onOpenD
           <div className="min-w-0">
             <h3 className="text-sm font-bold">{check.label}</h3>
             <p className="text-xs text-on-surface-variant mt-1">{check.text}</p>
+            {check.key==="targets"&&check.showTargetPreview&&onOpenTargets&&<div className="mt-2"><Button icon="group" onClick={onOpenTargets}>Lihat calon pelanggan</Button></div>}
             {check.needsRecipientReview&&onOpenCustomers&&<div className="mt-2"><Button icon="group" onClick={onOpenCustomers}>Buka pelanggan</Button></div>}
           </div>
         </div>

@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {campaignWorkflow} from '../src/utils/campaignWorkflow.js';
+import {operationalActionPolicy} from '../src/utils/marketingLogic.js';
+const detailSource=readFileSync(new URL('../src/components/marketing/CampaignDetail.jsx',import.meta.url),'utf8');
+const workflowSource=readFileSync(new URL('../src/components/marketing/CampaignWorkflow.jsx',import.meta.url),'utf8');
+test('draft target table requests auto view, distinguishes candidates and keeps snapshot date only after locking',()=>{
+  assert.match(detailSource,/view:\s*"auto"/);
+  assert.match(detailSource,/targetMode\s*===\s*"preview"/);
+  assert.match(detailSource,/Calon pelanggan sasaran/);
+  assert.match(detailSource,/\!candidatePreview\s*&&\s*<Cell>\{showDate\(r.created_at\)\}/);
+  assert.match(detailSource,/candidatePreview\s*\?\s*r.customerId\s*:\s*r.id/);
+  assert.match(detailSource,/candidatePreview\s*\?\s*"calon-target"\s*:\s*tab/);
+  assert.match(detailSource,/onOpenTargets=\{\(\) => setTab\("targets"\)\}/);
+  assert.match(workflowSource,/Lihat calon pelanggan/);
+  assert.match(detailSource,/freezeAction=\{tab === "targets" && owner && allowed.freeze/);
+  assert.match(detailSource,/deliveryChannels/);
+});
+test('unlocked draft offers preview; one of many valid recipients can schedule after locking',()=>{
+  const now=Date.parse('2026-12-22T09:00:00+07:00');
+  const campaign={deliveryMode:'live',status:'draft',startDatetime:'2026-12-22T10:00:00+07:00',endDatetime:'2026-12-22T12:00:00+07:00',emailEnabled:true};
+  const preview={eligibleTargets:8,consentedTargets:1};
+  const readiness={mode:'live',liveReady:true,actualDeliveryEnabled:true,channels:{email:{liveReady:true}}};
+  const summary={summary:{total:0}};
+  const draft={campaign,targetFrozen:false,targetCount:0};
+  const allowed=operationalActionPolicy(draft,preview,readiness,summary,true,now);
+  assert.equal(allowed.freeze,true);
+  assert.equal(allowed.schedule,false);
+  assert.equal(campaignWorkflow({detail:draft,preview,readiness,summary,allowed,now}).checks[0].showTargetPreview,true);
+  const locked={campaign:{...campaign,targetsFrozenAt:new Date(now)},targetFrozen:true,targetCount:8};
+  const after=operationalActionPolicy(locked,preview,readiness,summary,true,now);
+  assert.equal(after.schedule,true);
+  assert.equal(campaignWorkflow({detail:locked,preview,readiness,summary,allowed:after,now}).checks[0].showTargetPreview,false);
+});

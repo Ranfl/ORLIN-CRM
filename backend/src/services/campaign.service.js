@@ -56,6 +56,33 @@ async function previewTargets(id){
   const approved=marketing.filter(x=>channels(c).some(ch=>allowedContact(x,ch,all)));
   return {campaignId:c.id,...stats,eligibleTargets:eligible.length,frozenCount,targetFrozen:frozenCount>0,deliveryMode:c.deliveryMode,deliveryEligibleVerified:false,consentedTargets:approved.length,consentedChannelCounts:Object.fromEntries(channels(c).map(ch=>[ch,approved.filter(x=>allowedContact(x,ch,all)).length])),note:"Target transaksi tidak berubah; hanya kontak dengan persetujuan dan kontak unik yang masuk antrean pengiriman."};
 }
+// Draft preview is read-only and shares the exact candidate selection used by freezeTargets.
+const compareCustomerId=(a,b)=>BigInt(String(a.id))<BigInt(String(b.id))?-1:BigInt(String(a.id))>BigInt(String(b.id))?1:0;
+async function previewTargetPage(c,{sortBy="id",sortDirection="asc",offset,limit},transaction){
+  const {eligible}=await candidates(c,transaction);
+  const multiplier=sortDirection==="desc"?-1:1;
+  const collator=new Intl.Collator("id",{sensitivity:"base"});
+  const sortValue={customerCode:r=>r.customerCode,customerName:r=>r.name};
+  const sorted=[...eligible].sort((a,b)=>multiplier*((sortValue[sortBy]
+    ?collator.compare(String(sortValue[sortBy](a)??""),String(sortValue[sortBy](b)??""))
+    :0)||compareCustomerId(a,b)));
+  const rows=sorted.slice(offset,offset+limit).map(customer=>({
+    id:null,campaignId:c.id,customerId:customer.id,segmentId:c.segmentId,analysisRunId:c.analysisRunId,
+    created_at:null,customer:{id:customer.id,customerCode:customer.customerCode,name:customer.name,isActive:customer.isActive},
+  }));
+  return {count:eligible.length,rows};
+}
+// Only channel labels are exposed: no contact addresses or consent timestamps in the preview.
+async function withDeliveryChannels(c,rows,transaction){
+  if(!rows.length)return [];
+  const all=await Customer.findAll({attributes:["id","isActive","whatsapp","email","whatsappConsentAt","emailConsentAt"],transaction,logging:false});
+  const byId=new Map(all.map(customer=>[String(customer.id),customer]));
+  return rows.map(row=>{
+    const record=typeof row.get==="function"?row.get({plain:true}):row;
+    const customer=byId.get(String(record.customerId));
+    return {...record,deliveryChannels:channels(c).filter(channel=>!!allowedContact(customer,channel,all))};
+  });
+}
 async function freezeTargets(id){
   return sequelize.transaction(async transaction=>{
     const c=await getCampaign(id,transaction,true);
@@ -70,4 +97,4 @@ async function freezeTargets(id){
     return {campaignId:c.id,totalTargets:eligible.length,alreadyFrozen:false};
   });
 }
-module.exports={getCampaign,createCampaign,editCampaign,previewTargets,freezeTargets};
+module.exports={getCampaign,createCampaign,editCampaign,previewTargets,freezeTargets,previewTargetPage,withDeliveryChannels};

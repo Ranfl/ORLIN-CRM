@@ -6132,7 +6132,7 @@ paths:
       - campaigns
       summary: GET /campaigns/{id}/targets
       description: 'Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif;
-        schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Gunakan tanggal campaign masa
+        schema respons menggambarkan bentuk contoh dan bukan output capture E2E. view=auto menampilkan calon target draft live secara read-only sebelum dikunci; setelah dikunci menampilkan snapshot. Tanpa view, hanya target terkunci. Gunakan tanggal campaign masa
         depan. Campaign baru default live; pengiriman aktual membutuhkan konfigurasi provider dan persetujuan pelanggan. Mode pengujian hanya developer opt-in di luar production.'
       operationId: get_campaigns_id_targets
       responses:
@@ -6148,6 +6148,10 @@ paths:
                   data:
                     type: object
                     properties:
+                      targetMode:
+                        type: string
+                        enum: [preview, frozen]
+                        description: Hanya tersedia ketika view=auto. Preview bukan snapshot target terkunci.
                       targets:
                         type: array
                         items:
@@ -6155,6 +6159,18 @@ paths:
                           properties:
                             id:
                               type: integer
+                              nullable: true
+                              description: Null untuk calon target yang belum disimpan.
+                            created_at:
+                              type: string
+                              format: date-time
+                              nullable: true
+                            deliveryChannels:
+                              type: array
+                              description: Channel yang saat ini memenuhi aturan pengiriman aktual. Hanya untuk live dengan view=auto.
+                              items:
+                                type: string
+                                enum: [email, whatsapp]
                             campaignId:
                               type: integer
                             customerId:
@@ -6272,6 +6288,14 @@ paths:
                 message: Internal server error
       x-role: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi)
       parameters:
+      - name: view
+        in: query
+        required: false
+        description: auto menampilkan calon target sebelum dikunci; frozen hanya menampilkan catatan target tersimpan.
+        schema:
+          type: string
+          enum: [auto, frozen]
+          default: frozen
       - name: sortBy
         in: query
         description: Urutkan seluruh hasil filter sebelum pagination.

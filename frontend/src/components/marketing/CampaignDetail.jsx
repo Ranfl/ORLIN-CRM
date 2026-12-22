@@ -63,7 +63,7 @@ const ACTIONS = {
   ],
 };
 
-function CampaignRecords({ id, version, tab, owner, legacy = false }) {
+function CampaignRecords({ id, version, tab, owner, legacy = false, freezeAction }) {
   const [page, setPage] = useState(1),
     [channel, setChannel] = useState("all"),
     [status, setStatus] = useState("all");
@@ -82,7 +82,7 @@ function CampaignRecords({ id, version, tab, owner, legacy = false }) {
   const query = {
     page,
     limit: 20,
-    ...(logs ? { channel, status } : {}),
+    ...(logs ? { channel, status } : { view: "auto" }),
     ...sort,
   };
 
@@ -93,6 +93,10 @@ function CampaignRecords({ id, version, tab, owner, legacy = false }) {
   );
 
   const records = resource.data?.[logs ? "logs" : "targets"] || [];
+  const targetMode = logs ? null : resource.data?.targetMode;
+  const candidatePreview = targetMode === "preview";
+  const showDeliveryStatus = !logs && !legacy && !!targetMode;
+  const readyChannels = row => (row.deliveryChannels || []).map(ch => CHANNELS[ch] || ch).join(", ") || "Belum siap";
 
   const columns = logs
     ? [
@@ -116,17 +120,22 @@ function CampaignRecords({ id, version, tab, owner, legacy = false }) {
           (r) =>
             r.customer ? (r.customer.isActive ? "Aktif" : "Nonaktif") : "—",
         ],
+        ...(showDeliveryStatus ? [["Pengiriman", readyChannels]] : []),
         ...(showTechnical ? [["Analysis ID", (r) => r.analysisRunId]] : []),
-        ["Dikunci", (r) => showDate(r.created_at)],
+        ...(!candidatePreview ? [["Dikunci", (r) => showDate(r.created_at)]] : []),
       ];
 
   function exportRows() {
     task.run(async (signal) => {
       const rows = await collectPages(
-        (page, limit, signal) =>
-          logs
-            ? api.logs(id, { ...query, page, limit }, signal)
-            : api.targets(id, { ...query, page, limit }, signal),
+        async (page, limit, signal) => {
+          if (logs) return api.logs(id, { ...query, page, limit }, signal);
+          const result = await api.targets(id, { ...query, page, limit }, signal);
+          if (result.targetMode !== targetMode) throw new Error("Status target berubah saat ekspor. Muat ulang.");
+          return candidatePreview
+            ? {...result, targets: result.targets.map(row => ({...row, id: row.customerId}))}
+            : result;
+        },
         logs ? "logs" : "targets",
         signal,
       );
@@ -136,7 +145,7 @@ function CampaignRecords({ id, version, tab, owner, legacy = false }) {
           "campaign-" +
             id +
             "-" +
-            tab +
+            (candidatePreview ? "calon-target" : tab) +
             (showTechnical ? "-teknis" : "") +
             ".csv",
           columns,
@@ -151,11 +160,11 @@ function CampaignRecords({ id, version, tab, owner, legacy = false }) {
       {/* Judul dan tombol aksi */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-bold">
-          {logs ? "Riwayat pengiriman" : "Daftar pelanggan sasaran"}
+          {logs ? "Riwayat pengiriman" : candidatePreview ? "Calon pelanggan sasaran" : "Daftar pelanggan sasaran"}
         </h2>
 
         <div className="flex flex-wrap items-center gap-2 ml-auto">
-          <Button icon="refresh" onClick={resource.reload}>
+          <Button icon="refresh" onClick={() => { setPage(1); resource.reload(); }}>
             Muat ulang
           </Button>
 
@@ -166,8 +175,20 @@ function CampaignRecords({ id, version, tab, owner, legacy = false }) {
           >
             {task.busy ? "Mengekspor..." : "Ekspor CSV"}
           </Button>
+          {!logs && candidatePreview && freezeAction}
         </div>
       </div>
+
+      {candidatePreview && (
+        <p className="text-sm text-on-surface-variant">
+          {formatCount(resource.data?.pagination?.totalData)} calon pelanggan · belum dikunci. Periksa daftar sebelum mengunci target.
+        </p>
+      )}
+      {showDeliveryStatus && (
+        <p className="text-xs text-on-surface-variant">
+          Kolom Pengiriman menunjukkan channel yang dapat digunakan berdasarkan data pelanggan saat ini. Cukup satu penerima yang siap untuk menjadwalkan campaign.
+        </p>
+      )}
 
       {/* Filter riwayat pengiriman */}
       {logs && (
@@ -238,7 +259,7 @@ function CampaignRecords({ id, version, tab, owner, legacy = false }) {
         message={
           logs
             ? "Belum ada riwayat pengiriman sesuai filter."
-            : "Belum ada target yang dikunci."
+            : candidatePreview ? "Tidak ada calon pelanggan yang sesuai." : "Belum ada target yang dikunci."
         }
       >
         <Table
@@ -256,8 +277,9 @@ function CampaignRecords({ id, version, tab, owner, legacy = false }) {
                   "Kode",
                   "Nama",
                   "Status saat ini",
+                  ...(showDeliveryStatus ? ["Pengiriman"] : []),
                   ...(showTechnical ? ["Analysis ID"] : []),
-                  "Tanggal dikunci",
+                  ...(!candidatePreview ? ["Tanggal dikunci"] : []),
                 ]
           }
           sortKeys={
@@ -274,15 +296,16 @@ function CampaignRecords({ id, version, tab, owner, legacy = false }) {
                   "customerCode",
                   "customerName",
                   "customerStatus",
+                  ...(showDeliveryStatus ? [null] : []),
                   ...(showTechnical ? ["analysisRunId"] : []),
-                  "created_at",
+                  ...(!candidatePreview ? ["created_at"] : []),
                 ]
           }
           sort={sort}
           onSort={onSort}
         >
           {records.map((r) => (
-            <tr key={r.id} className="hover:bg-surface-container-low/50">
+            <tr key={candidatePreview ? r.customerId : r.id} className="hover:bg-surface-container-low/50">
               {logs ? (
                 <>
                   <Cell>
@@ -337,9 +360,16 @@ function CampaignRecords({ id, version, tab, owner, legacy = false }) {
                     )}
                   </Cell>
 
+                  {showDeliveryStatus && (
+                    <Cell>
+                      <span className={r.deliveryChannels?.length ? "text-emerald-700 font-semibold" : "text-on-surface-variant"}>
+                        {readyChannels(r)}
+                      </span>
+                    </Cell>
+                  )}
                   {showTechnical && <Cell>#{r.analysisRunId}</Cell>}
 
-                  <Cell>{showDate(r.created_at)}</Cell>
+                  {!candidatePreview && <Cell>{showDate(r.created_at)}</Cell>}
                 </>
               )}
             </tr>
@@ -692,6 +722,7 @@ export default function CampaignDetail({
                 owner={owner}
                 compact={tab === "overview"}
                 onOpenDelivery={() => setTab("delivery")}
+                onOpenTargets={() => setTab("targets")}
                 onOpenCustomers={onOpenCustomers}
                 actions={groups.ready.map(actionButton)}
               />
@@ -815,7 +846,10 @@ export default function CampaignDetail({
                               .join(" · ")}
                           </p>
 
-
+                          <p className="text-xs text-on-surface-variant">
+                            Kelayakan penerima diperiksa kembali saat pengiriman. Target promo
+                            transaksi tetap terpisah.
+                          </p>
                         </>
                       )}
                     </Resource>
@@ -896,11 +930,12 @@ export default function CampaignDetail({
               <section className={card}>
                 <CampaignRecords
                   owner={owner}
-                  key={tab}
+                  key={tab + ":" + (tab === "targets" ? detail.data.targetFrozen : "")}
                   id={id}
                   version={version}
                   tab={tab}
                   legacy={c.deliveryMode !== "live"}
+                  freezeAction={tab === "targets" && owner && allowed.freeze ? actionButton("freeze") : null}
                 />
               </section>
             )}

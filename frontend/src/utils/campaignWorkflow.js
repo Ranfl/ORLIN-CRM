@@ -23,13 +23,13 @@ export function campaignWorkflow({detail,preview,readiness,summary,allowed,now=D
   const targetReady=locked?(consent==null?null:hasRecipients):false;
   const targetText=locked
     ? consent==null?'Daftar sudah dikunci. Kelayakan penerima belum diketahui; muat ulang.':
-      hasRecipients?'Daftar sasaran sudah dikunci.':
+      hasRecipients?Number(consent).toLocaleString('id-ID')+' dari '+Number(detail.targetCount).toLocaleString('id-ID')+' pelanggan sasaran siap dihubungi.':
       'Daftar sudah dikunci, tetapi belum ada penerima yang memenuhi syarat. Periksa persetujuan promosi dan kontak unik di data pelanggan.'
     : frozen?'Kunci target lama tidak lengkap. Buat campaign baru.':
       preview?.eligibleTargets==null?'Jumlah target belum diketahui.':
-      Number(preview.eligibleTargets)>0?Number(preview.eligibleTargets).toLocaleString('id-ID')+' calon pelanggan; kunci target terlebih dahulu.':'Tidak ada pelanggan aktif dengan kontak valid.';
+      Number(preview.eligibleTargets)>0?Number(preview.eligibleTargets).toLocaleString('id-ID')+' calon pelanggan; periksa daftar lalu kunci target.':'Tidak ada pelanggan aktif dengan kontak valid.';
   const checks=[
-    {key:'targets',label:'Pelanggan sasaran',ready:targetReady,text:targetText,needsRecipientReview},
+    {key:'targets',label:'Pelanggan sasaran',ready:targetReady,text:targetText,needsRecipientReview,showTargetPreview:!frozen&&c.status==='draft'&&Number(preview?.eligibleTargets)>0},
     {key:'delivery',label:'Layanan pengiriman',ready:readiness?configured:null,text:providerText},
     {key:'schedule',label:'Jadwal campaign',ready:future,text:future?'Waktu mulai masih berlaku.':'Waktu mulai sudah lewat atau tidak valid.'}
   ];

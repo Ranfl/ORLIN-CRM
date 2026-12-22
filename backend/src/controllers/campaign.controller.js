@@ -129,9 +129,10 @@ const generateCampaignTargets = handler(async (req, res) => {
 });
 const getTargets = handler(async (req, res) => {
   const campaignId = id(req.params.id);
-  await S.getCampaign(campaignId);
   const { page, limit, offset } = pagination(req.query, 20);
-  const { count, rows } = await CampaignTarget.findAndCountAll({
+  const view = option(req.query.view, ["frozen", "auto"], "frozen", "Tampilan target");
+  const order = campaignTargetOrder(req.query);
+  const frozenPage = transaction => CampaignTarget.findAndCountAll({
     where: { campaignId },
     include: [
       {
@@ -142,9 +143,30 @@ const getTargets = handler(async (req, res) => {
     ],
     limit,
     offset,
-    order: campaignTargetOrder(req.query),
+    order,
+    ...(transaction ? { transaction } : {}),
   });
-  ok(res, { targets: rows, pagination: pageInfo(count, page, limit) });
+  // Preserve the existing frozen-only contract for integrations not requesting auto.
+  if (view === "frozen") {
+    await S.getCampaign(campaignId);
+    const { count, rows } = await frozenPage();
+    return ok(res, { targets: rows, pagination: pageInfo(count, page, limit) });
+  }
+  // A single transaction keeps the mode decision and the matching page consistent.
+  const data = await sequelize.transaction(async transaction => {
+    const campaign = await S.getCampaign(campaignId, transaction);
+    const countFrozen = await CampaignTarget.count({ where: { campaignId }, transaction });
+    const preview = campaign.deliveryMode === "live" && campaign.status === "draft" &&
+      !campaign.targetsFrozenAt && Number(countFrozen) === 0;
+    const { count, rows } = preview
+      ? await S.previewTargetPage(campaign, {sortBy:req.query.sortBy,sortDirection:req.query.sortDirection,offset,limit}, transaction)
+      : await frozenPage(transaction);
+    const targets = campaign.deliveryMode === "live"
+      ? await S.withDeliveryChannels(campaign, rows, transaction)
+      : rows;
+    return { targetMode: preview ? "preview" : "frozen", targets, pagination: pageInfo(count, page, limit) };
+  });
+  ok(res, data);
 });
 const simulateDelivery = handler(async (req, res) => {
   const result = await D.simulateCampaignDelivery(id(req.params.id));
