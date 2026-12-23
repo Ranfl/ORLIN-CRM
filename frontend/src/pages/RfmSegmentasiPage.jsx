@@ -14,13 +14,13 @@ function RunForm({task,onSubmit,onClose,model}){
   const set=(k,v)=>{setForm(f=>({...f,[k]:v}));setValidation(null);};
   const dates=form.mode==='baseline'?BASELINE:form.mode==='operational'?{startDate:rollingStart(form.referenceDate),endDate:form.referenceDate,referenceDate:form.referenceDate}:form;
   return <form className="space-y-4" onSubmit={e=>{e.preventDefault();setValidation(null);try{onSubmit(analysisPayload(form,today));}catch(error){setValidation(error);}}}>
-    <div className="rounded-xl bg-surface-container-low p-3 text-xs space-y-1"><p className="font-bold">Pengelompokan pelanggan</p><p>Sistem memakai model yang sudah dilatih untuk mengelompokkan pelanggan menjadi empat segmen berdasarkan transaksi selesai. Hasil baru tidak menghapus riwayat sebelumnya.</p></div>
+
     <Field label="Jenis analisis"><select className={input} value={form.mode} disabled={task.busy} onChange={e=>set('mode',e.target.value)}>{Object.entries(MODE_LABELS).filter(([key])=>key!=='legacy').map(([key,label])=><option value={key} key={key}>{label}</option>)}</select></Field>
     <Field label="Nama analisis (opsional)"><input maxLength={150} value={form.name} disabled={task.busy} className={input} onChange={e=>set('name',e.target.value)} placeholder="Kosongkan untuk nama otomatis"/></Field>
     {form.mode==='baseline'?<div className="bg-surface-container-low rounded-xl p-3 text-sm"><b>Periode dasar penelitian</b><p>{BASELINE.startDate} – {BASELINE.endDate}</p><p className="text-xs mt-1">Menggunakan transaksi historis yang selesai. Analisis sebelumnya tetap tersimpan.</p></div>:<>
       {form.mode==='custom'&&<div className="grid grid-cols-1 sm:grid-cols-2 gap-3"><Field label="Tanggal mulai"><input className={input} type="date" required max={form.endDate||today} disabled={task.busy} value={form.startDate} onChange={e=>set('startDate',e.target.value)}/></Field><Field label="Tanggal akhir"><input className={input} type="date" required min={form.startDate} max={today} value={form.endDate} disabled={task.busy} onChange={e=>setForm(f=>({...f,endDate:e.target.value,referenceDate:e.target.value}))}/></Field></div>}
       <Field label="Tanggal acuan (WIB)"><input className={input} type="date" required max={today} min={form.mode==='custom'?form.endDate:undefined} value={form.referenceDate} disabled={task.busy} onChange={e=>set('referenceDate',e.target.value)}/></Field>
-      <p className="text-xs text-on-surface-variant">{form.mode==='operational'?'Menggunakan transaksi selama 36 bulan hingga tanggal acuan.':'Tanggal acuan digunakan untuk menghitung jarak dari kunjungan terakhir.'}</p>
+
     </>}
     <div className="text-xs font-semibold">Periode: {dates.startDate||'—'} – {dates.endDate||'—'} · Referensi {dates.referenceDate||'—'}</div>
     <ErrorNote error={validation||task.error}/>

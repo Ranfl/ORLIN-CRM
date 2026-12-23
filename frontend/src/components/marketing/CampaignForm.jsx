@@ -26,13 +26,12 @@ export default function CampaignForm({campaign,intent,onClose,onSaved}){
   });};
   const field=(key,label,max,area=false,required=false)=> <Field label={label+(required?' *':' (opsional)')}>{area?<textarea className={input} rows={4} maxLength={max} required={required} value={form[key]} onChange={e=>change(key,e.target.value)}/>:<input className={input} maxLength={max} required={required} value={form[key]} onChange={e=>change(key,e.target.value)}/>}</Field>;
   return <Dialog wide title={campaign?'Edit draft campaign':'Buat campaign'} busy={task.busy} onClose={onClose}><form onSubmit={save} noValidate className="space-y-4">
-    <p className="text-xs text-on-surface-variant">Isi kolom bertanda * untuk menyimpan draft. Promo kasir disetujui Owner setelah draft tersimpan.</p>
+
     <fieldset disabled={task.busy} className="space-y-4">
       <section className="space-y-3"><h3 className="text-base font-bold">Target & strategi</h3>{field('campaignName','Nama campaign',150,false,true)}
         <RunPicker value={form.analysisRunId} onChange={v=>change('analysisRunId',v)} context={context} disabled={task.busy}/>
         <div className="grid sm:grid-cols-2 gap-3"><Field label="Segmen pelanggan *"><select className={input} value={form.segmentCode} onChange={e=>change('segmentCode',e.target.value)}><option value="">Pilih segmen</option>{SEGMENTS.map(s=><option key={s.code} value={s.code}>{s.label}</option>)}</select></Field>
         <Field label="Strategi promosi (opsional)"><select className={input} value={form.promotionStrategyId} onChange={e=>change('promotionStrategyId',e.target.value)} disabled={!form.segmentCode||strategies.status!=='ready'}><option value="">Tanpa strategi</option>{form.promotionStrategyId&&!rows.some(s=>String(s.id)===form.promotionStrategyId)&&<option value={form.promotionStrategyId}>Strategi #{form.promotionStrategyId} (verifikasi)</option>}{rows.map(s=><option key={s.id} value={s.id}>{s.strategyName}</option>)}</select></Field></div>
-        <p className="text-xs text-on-surface-variant">Strategi tidak menentukan jenis atau nilai penawaran. Pilih sesuai kebutuhan bisnis.</p>
         {form.segmentCode&&strategies.status!=='ready'&&<Resource resource={strategies}/>}
         {context.run?.status==='completed'&&<Resource resource={context.summary}>{form.segmentCode&&<p className="text-xs text-on-surface-variant">Jumlah pelanggan dalam segmen: {formatCount(segment?.total??(context.summary.data?.segmentDistribution?0:null))} pelanggan. Target yang memenuhi syarat dihitung setelah draft tersimpan.</p>}</Resource>}
       </section>
@@ -47,7 +46,6 @@ export default function CampaignForm({campaign,intent,onClose,onSaved}){
         <div className="flex flex-wrap gap-4 text-sm font-semibold">{[['whatsappEnabled','WhatsApp'],['emailEnabled','Email']].map(([key,label])=><label key={key} className="flex items-center gap-2"><input type="checkbox" className="accent-primary" checked={form[key]} onChange={e=>change(key,e.target.checked)}/>{label}</label>)}</div>
         {form.whatsappEnabled&&field('whatsappMessage','Pesan WhatsApp',4096,true,true)}
         {form.emailEnabled&&<>{field('emailSubject','Subjek email',255,false,true)}{field('emailBody','Isi email',10000,true,true)}</>}
-        <p className="text-xs text-on-surface-variant">Simpan draft tidak mengirim pesan. Pengiriman dapat dijadwalkan ketika layanan siap. Promo kasir disetujui terpisah.</p>
       </section>
     </fieldset>
     <div className="sticky bottom-0 bg-surface-container-lowest border-t border-outline-variant/25 pt-3 space-y-2">
