@@ -84,7 +84,7 @@ export function TopServicesPanel({report,master,scope,onScope,onOpen}) {
     <div className="flex justify-between flex-wrap gap-2 items-center"><Title icon="spa">Layanan Terlaris</Title>
       <select aria-label="Periode layanan terlaris" value={scope} onChange={e=>onScope(e.target.value)} className="text-xs font-semibold text-primary bg-surface-container-low rounded-lg py-2 px-2 border border-outline-variant/25"><option value="30">30 hari</option><option value="all">Semua riwayat</option></select>
     </div>
-    <p className="text-xs text-on-surface-variant">Urutan jumlah layanan · nilai sebelum promo</p>
+
     <Resource resource={report} empty={!rows.length} message="Tidak ada transaksi selesai pada periode ini.">
       {rows.slice(0,4).map((s,i)=>{const share=contribution(s.revenue,denominator),m=byId.get(String(s.id));return <article key={s.id} className="rounded-xl bg-surface-container-low/70 border border-outline-variant/15 p-3 space-y-2">
         <div className="flex gap-2 items-start justify-between"><div className="flex gap-2 items-start min-w-0"><span className={'rounded-full w-6 h-6 text-xs shrink-0 flex justify-center items-center font-bold '+(i===0?'bg-primary text-white':'bg-primary-fixed text-primary')}>{i+1}</span><div className="min-w-0"><b className="block text-sm wrap-break-word">{s.serviceName}</b><span className="text-[11px] text-on-surface-variant">{s.serviceCode}</span></div></div><div className="text-right shrink-0"><b className="block text-sm text-primary tabular-nums">{m?money(m.price):'—'}</b><span className="text-[10px] text-on-surface-variant">Harga master</span></div></div>
@@ -144,7 +144,6 @@ export function CampaignPanel({dashboard,owner,onCreate,onOpen,onDetail}) {
   };
   return <section className={card+' min-w-0 flex flex-col gap-3'}>
     <div className="flex justify-between items-center gap-2"><Title icon="campaign">Campaign</Title>{owner&&<button type="button" onClick={onCreate} aria-label="Buat campaign" title="Buat campaign" className="inline-flex rounded-lg bg-primary text-white p-2.5"><span className="material-symbols-outlined text-xl">add</span></button>}</div>
-    <p className="text-xs text-on-surface-variant">Status campaign saat ini</p>
     <div className="grid grid-cols-2 gap-2 text-center">{[['active','Aktif'],['scheduled','Terjadwal']].map(([id,label])=><div key={id} className="rounded-lg bg-surface-container-low p-2"><p className="text-[11px] text-on-surface-variant">{label}</p><b className="text-lg">{numberText(counts?.[id])}</b></div>)}</div>
     <h3 className="text-xs font-bold text-primary">Campaign aktif</h3>
     {activeRows.length?activeRows.map(renderActive):<p className="text-xs text-on-surface-variant rounded-xl bg-surface-container-low/70 p-3">Tidak ada campaign aktif.</p>}

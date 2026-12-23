@@ -81,7 +81,7 @@ export default function CustomersPage({user,onShowToast,action=null,onConsumeAct
   const save=body=>task.run(async(signal)=>{const r=await coreApi.saveCustomer(modal.id,body);if(signal.aborted)return;setModal(null);refresh();onShowToast(r.message||'Pelanggan tersimpan.','check_circle');});
   const changeStatus=()=>task.run(async(signal)=>{const r=await coreApi.customerStatus(modal.id,!active(detail.data.customer));if(signal.aborted)return;setModal(null);refresh();onShowToast(r.message||'Status diperbarui.','check_circle');});
   const exportAll=()=>exporting.run(async(signal)=>{const rows=await collectPages((page,limit,signal)=>coreApi.customers({...query,page,limit},signal),'customers',signal);if(signal.aborted)return;downloadCsv('pelanggan-orlin.csv',columns,rows);onShowToast('CSV pelanggan disiapkan.','check_circle');});
-  return <div className="space-y-6"><Header title="Pelanggan"><Button icon="download" disabled={exporting.busy||search!==term} onClick={exportAll}>{exporting.busy?'Mengekspor...':'Ekspor CSV'}</Button><Button icon="person_add" primary onClick={()=>open('create')}>Tambah pelanggan</Button></Header>
+  return <div className="space-y-6"><Header title="Pelanggan"><Button icon="person_add" primary onClick={()=>open('create')}>Tambah pelanggan</Button></Header>
     <ErrorNote error={exporting.error}/>
     <Resource resource={dash}><SummaryStrip items={[
       {icon:'groups',label:'Total pelanggan',value:numberText(kpi?.totalCustomers)},

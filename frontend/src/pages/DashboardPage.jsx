@@ -47,7 +47,6 @@ export default function DashboardPage({user,onNavigate,onShowToast,onOpenCampaig
         <Button type="submit" primary>Terapkan</Button>
       </form>
       <Button icon="refresh" onClick={refresh}>Refresh</Button>
-      <Button icon="download" disabled={!d} onClick={exportDashboard}>Ekspor CSV</Button>
     </Header>
     <Resource resource={dash}>{d&&<>
       <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">

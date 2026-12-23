@@ -195,15 +195,7 @@ export default function ServicesPage({
       <Header
         title="Layanan"
       >
-        {view === "master" && (
-          <Button
-            icon="download"
-            disabled={exporting.busy || search !== term}
-            onClick={exportList}
-          >
-            Ekspor CSV
-          </Button>
-        )}
+
         {view === "performance" && (
           <Button icon="download" disabled={exporting.busy||performance.status!=="ready"||!rankedServices.length} onClick={exportPerformance}>Ekspor CSV</Button>
         )}

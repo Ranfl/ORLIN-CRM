@@ -45,7 +45,7 @@ export function TechnicalRunMetadata({run}){
       {[['Analysis run ID',run.id],['Model',run.modelVersion],['Preprocessing',run.preprocessing],['K model',formatCount(run.kValue)],['Mulai eksekusi',showDate(run.created_at)],['Selesai',showDate(run.completedAt)]].map(([label,value])=><div key={label}><dt className="text-on-surface-variant">{label}</dt><dd className="font-semibold wrap-break-word">{value??'—'}</dd></div>)}
     </dl>
     <p className="rounded-xl bg-surface-container-low p-3">{run.comparabilityNote||'Gunakan konteks periode analisis ketika menafsirkan hasil.'}</p>
-    <dl className="space-y-1"><dt>Input SHA-256</dt><dd className="break-all">{run.inputSha256||'Belum tercatat'}</dd><dt>Artifact SHA-256</dt><dd className="break-all">{run.artifactSha256||'Belum tercatat'}</dd></dl>
+
   </div>;
 }
 export function Metrics({metrics}){
@@ -61,7 +61,7 @@ export function SelectedAnalysis({run,children}){
     <div className="flex min-w-0 flex-1 items-start gap-3">
       <span className="material-symbols-outlined rounded-xl bg-primary-fixed/60 text-primary p-2.5 shrink-0">analytics</span>
       <div className="min-w-0">
-        <p className="text-xs font-semibold text-on-surface-variant">Analisis terpilih · {modeLabel(run)}</p>
+        <p className="text-xs font-semibold text-on-surface-variant"> {modeLabel(run)}</p>
         <h2 className="mt-0.5 text-base font-bold wrap-break-word">{run.name}</h2>
       </div>
     </div>

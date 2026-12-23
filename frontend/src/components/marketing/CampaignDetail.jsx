@@ -63,7 +63,14 @@ const ACTIONS = {
   ],
 };
 
-function CampaignRecords({ id, version, tab, owner, legacy = false, freezeAction }) {
+function CampaignRecords({
+  id,
+  version,
+  tab,
+  owner,
+  legacy = false,
+  freezeAction,
+}) {
   const [page, setPage] = useState(1),
     [channel, setChannel] = useState("all"),
     [status, setStatus] = useState("all");
@@ -96,7 +103,9 @@ function CampaignRecords({ id, version, tab, owner, legacy = false, freezeAction
   const targetMode = logs ? null : resource.data?.targetMode;
   const candidatePreview = targetMode === "preview";
   const showDeliveryStatus = !logs && !legacy && !!targetMode;
-  const readyChannels = row => (row.deliveryChannels || []).map(ch => CHANNELS[ch] || ch).join(", ") || "Belum siap";
+  const readyChannels = (row) =>
+    (row.deliveryChannels || []).map((ch) => CHANNELS[ch] || ch).join(", ") ||
+    "Belum siap";
 
   const columns = logs
     ? [
@@ -122,7 +131,9 @@ function CampaignRecords({ id, version, tab, owner, legacy = false, freezeAction
         ],
         ...(showDeliveryStatus ? [["Pengiriman", readyChannels]] : []),
         ...(showTechnical ? [["Analysis ID", (r) => r.analysisRunId]] : []),
-        ...(!candidatePreview ? [["Dikunci", (r) => showDate(r.created_at)]] : []),
+        ...(!candidatePreview
+          ? [["Dikunci", (r) => showDate(r.created_at)]]
+          : []),
       ];
 
   function exportRows() {
@@ -130,10 +141,21 @@ function CampaignRecords({ id, version, tab, owner, legacy = false, freezeAction
       const rows = await collectPages(
         async (page, limit, signal) => {
           if (logs) return api.logs(id, { ...query, page, limit }, signal);
-          const result = await api.targets(id, { ...query, page, limit }, signal);
-          if (result.targetMode !== targetMode) throw new Error("Status target berubah saat ekspor. Muat ulang.");
+          const result = await api.targets(
+            id,
+            { ...query, page, limit },
+            signal,
+          );
+          if (result.targetMode !== targetMode)
+            throw new Error("Status target berubah saat ekspor. Muat ulang.");
           return candidatePreview
-            ? {...result, targets: result.targets.map(row => ({...row, id: row.customerId}))}
+            ? {
+                ...result,
+                targets: result.targets.map((row) => ({
+                  ...row,
+                  id: row.customerId,
+                })),
+              }
             : result;
         },
         logs ? "logs" : "targets",
@@ -160,11 +182,21 @@ function CampaignRecords({ id, version, tab, owner, legacy = false, freezeAction
       {/* Judul dan tombol aksi */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-bold">
-          {logs ? "Riwayat pengiriman" : candidatePreview ? "Calon pelanggan sasaran" : "Daftar pelanggan sasaran"}
+          {logs
+            ? "Riwayat pengiriman"
+            : candidatePreview
+              ? "Calon pelanggan sasaran"
+              : "Daftar pelanggan sasaran"}
         </h2>
 
         <div className="flex flex-wrap items-center gap-2 ml-auto">
-          <Button icon="refresh" onClick={() => { setPage(1); resource.reload(); }}>
+          <Button
+            icon="refresh"
+            onClick={() => {
+              setPage(1);
+              resource.reload();
+            }}
+          >
             Muat ulang
           </Button>
 
@@ -181,12 +213,8 @@ function CampaignRecords({ id, version, tab, owner, legacy = false, freezeAction
 
       {candidatePreview && (
         <p className="text-sm text-on-surface-variant">
-          {formatCount(resource.data?.pagination?.totalData)} calon pelanggan · belum dikunci. Periksa daftar sebelum mengunci target.
-        </p>
-      )}
-      {showDeliveryStatus && (
-        <p className="text-xs text-on-surface-variant">
-          Kolom Pengiriman menunjukkan channel yang dapat digunakan berdasarkan data pelanggan saat ini. Cukup satu penerima yang siap untuk menjadwalkan campaign.
+          {formatCount(resource.data?.pagination?.totalData)} calon pelanggan ·
+          belum dikunci. Periksa daftar sebelum mengunci target.
         </p>
       )}
 
@@ -210,26 +238,6 @@ function CampaignRecords({ id, version, tab, owner, legacy = false, freezeAction
               </option>
             ))}
           </select>
-
-          <select
-            className={input + " w-auto!"}
-            aria-label="Status log"
-            value={status}
-            onChange={(e) => {
-              setStatus(e.target.value);
-              setPage(1);
-            }}
-          >
-            <option value="all">Semua status</option>
-
-            {Object.entries(LOG_STATES)
-              .filter(([key]) => legacy || key !== "simulated")
-              .map(([k, v]) => (
-                <option key={k} value={k}>
-                  {v}
-                </option>
-              ))}
-          </select>
         </div>
       )}
 
@@ -249,7 +257,7 @@ function CampaignRecords({ id, version, tab, owner, legacy = false, freezeAction
               }
             }}
           />
-          Tampilkan detail teknis (termasuk CSV)
+          Tampilkan detail teknis
         </label>
       )}
 
@@ -259,7 +267,9 @@ function CampaignRecords({ id, version, tab, owner, legacy = false, freezeAction
         message={
           logs
             ? "Belum ada riwayat pengiriman sesuai filter."
-            : candidatePreview ? "Tidak ada calon pelanggan yang sesuai." : "Belum ada target yang dikunci."
+            : candidatePreview
+              ? "Tidak ada calon pelanggan yang sesuai."
+              : "Belum ada target yang dikunci."
         }
       >
         <Table
@@ -305,7 +315,10 @@ function CampaignRecords({ id, version, tab, owner, legacy = false, freezeAction
           onSort={onSort}
         >
           {records.map((r) => (
-            <tr key={candidatePreview ? r.customerId : r.id} className="hover:bg-surface-container-low/50">
+            <tr
+              key={candidatePreview ? r.customerId : r.id}
+              className="hover:bg-surface-container-low/50"
+            >
               {logs ? (
                 <>
                   <Cell>
@@ -362,7 +375,13 @@ function CampaignRecords({ id, version, tab, owner, legacy = false, freezeAction
 
                   {showDeliveryStatus && (
                     <Cell>
-                      <span className={r.deliveryChannels?.length ? "text-emerald-700 font-semibold" : "text-on-surface-variant"}>
+                      <span
+                        className={
+                          r.deliveryChannels?.length
+                            ? "text-emerald-700 font-semibold"
+                            : "text-on-surface-variant"
+                        }
+                      >
                         {readyChannels(r)}
                       </span>
                     </Cell>
@@ -661,10 +680,7 @@ export default function CampaignDetail({
 
   return (
     <div className="space-y-5">
-      <Header
-        title={c?.campaignName || "Detail Campaign"}
-        description={c ? "Detail campaign" : undefined}
-      >
+      <Header title={c?.campaignName || "Detail Campaign"}>
         <Button icon="arrow_back" onClick={onBack}>
           Daftar campaign
         </Button>
@@ -845,11 +861,6 @@ export default function CampaignDetail({
                               )
                               .join(" · ")}
                           </p>
-
-                          <p className="text-xs text-on-surface-variant">
-                            Kelayakan penerima diperiksa kembali saat pengiriman. Target promo
-                            transaksi tetap terpisah.
-                          </p>
                         </>
                       )}
                     </Resource>
@@ -930,12 +941,20 @@ export default function CampaignDetail({
               <section className={card}>
                 <CampaignRecords
                   owner={owner}
-                  key={tab + ":" + (tab === "targets" ? detail.data.targetFrozen : "")}
+                  key={
+                    tab +
+                    ":" +
+                    (tab === "targets" ? detail.data.targetFrozen : "")
+                  }
                   id={id}
                   version={version}
                   tab={tab}
                   legacy={c.deliveryMode !== "live"}
-                  freezeAction={tab === "targets" && owner && allowed.freeze ? actionButton("freeze") : null}
+                  freezeAction={
+                    tab === "targets" && owner && allowed.freeze
+                      ? actionButton("freeze")
+                      : null
+                  }
                 />
               </section>
             )}

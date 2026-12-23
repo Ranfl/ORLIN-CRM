@@ -149,7 +149,6 @@ export default function TransaksiPage({user,onShowToast,action=null,onConsumeAct
           {TRANSACTION_PERIODS.map(([id,label])=><option key={id} value={id}>{label}</option>)}
         </select>
       </label>
-      <Button icon="download" disabled={exporting.busy||!validRange||search!==term} onClick={exportList}>Ekspor CSV</Button>
       <Button primary icon="add_circle" onClick={()=>open('create')}>Catat transaksi</Button>
     </Header>
     <ErrorNote error={exporting.error}/>
