@@ -409,13 +409,16 @@ export default function LandingPage({ onNavigate }) {
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-surface-container-low/80 border-b border-outline-variant/25 text-xs font-bold uppercase tracking-wider text-on-surface-variant">
-                    <th className="py-4 px-6">Nama Layanan</th>
-                    <th className="py-4 px-6">Kategori</th>
-                    <th scope="col" className="py-4 px-6 text-right">
+                    <th className="py-4 px-4 sm:px-6">Nama Layanan</th>
+
+                    <th className="hidden sm:table-cell py-4 px-6">Kategori</th>
+
+                    <th scope="col" className="py-4 px-4 sm:px-6 text-right">
                       Harga
                     </th>
                   </tr>
                 </thead>
+
                 <tbody className="divide-y divide-outline-variant/15 text-sm">
                   {(!ready || !filteredServices.length) && (
                     <tr>
@@ -431,28 +434,42 @@ export default function LandingPage({ onNavigate }) {
                       </td>
                     </tr>
                   )}
+
                   {ready &&
                     filteredServices.map((srv) => (
                       <tr
                         key={srv.serviceName}
                         className="hover:bg-surface-container-low/40 transition-colors"
                       >
-                        <td className="py-4 px-6 font-semibold text-on-surface">
-                          {srv.serviceName}
+                        {/* Nama layanan */}
+                        <td className="py-4 px-4 sm:px-6 font-semibold text-on-surface">
+                          <div className="wrap-break-word">
+                            {srv.serviceName}
+                          </div>
+
+                          {/* Kategori khusus mobile */}
+                          <div className="sm:hidden mt-1 text-xs font-normal text-on-surface-variant">
+                            {CATEGORIES.find((c) => c.id === srv.cat)?.label}
+                          </div>
                         </td>
-                        <td className="py-4 px-6">
+
+                        {/* Kategori khusus desktop */}
+                        <td className="hidden sm:table-cell py-4 px-6">
                           <span className="inline-flex px-3 py-1 rounded-full bg-surface-container text-on-surface-variant text-xs font-medium">
                             {CATEGORIES.find((c) => c.id === srv.cat)?.label}
                           </span>
                         </td>
+
+                        {/* Harga */}
                         <td className="py-4 px-4 sm:px-6 text-right font-bold text-primary whitespace-nowrap tabular-nums">
                           <span
-                            className="inline-grid w-36 grid-cols-[auto_1fr] gap-3"
+                            className="inline-flex items-baseline gap-1 sm:inline-grid sm:w-36 sm:grid-cols-[auto_1fr] sm:gap-3"
                             aria-label={money(srv.price)}
                           >
                             <span className="text-left" aria-hidden="true">
                               Rp
                             </span>
+
                             <span aria-hidden="true">
                               {money(srv.price).replace(/^Rp /, "")}
                             </span>
@@ -761,18 +778,19 @@ export default function LandingPage({ onNavigate }) {
                 jadwal kunjungan.
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-col sm:flex-row flex-wrap items-center justify-center lg:justify-end gap-3 w-full lg:w-auto">
               <a
                 href={SALON.whatsappHref}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="px-6 py-3.5 rounded-full bg-terracotta text-white font-semibold text-sm hover:bg-terracotta-light transition-colors"
+                className="w-full max-w-52 sm:w-auto sm:max-w-none text-center px-6 py-3.5 rounded-full bg-terracotta text-white font-semibold text-sm hover:bg-terracotta-light transition-colors border border-transparent"
               >
                 Hubungi Kami
               </a>
+
               <a
                 href="#paket-dan-harga"
-                className="px-6 py-3.5 rounded-full border border-cream/30 text-cream font-semibold text-sm hover:bg-white/10 transition-colors"
+                className="w-full max-w-52 sm:w-auto sm:max-w-none text-center px-6 py-3.5 rounded-full border border-cream/30 text-cream font-semibold text-sm hover:bg-white/10 transition-colors"
               >
                 Lihat Daftar Harga
               </a>
