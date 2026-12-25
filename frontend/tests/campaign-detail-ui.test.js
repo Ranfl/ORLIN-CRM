@@ -15,7 +15,7 @@ test('campaign overview keeps separate dashboard-style usage KPIs and business i
   assert.match(detail,/tab\s*===\s*(['\"])overview\1\s*&&\s*\(?\s*<CheckoutApproval[^>]*>\s*<CampaignInfo/);
   assert.match(detail,/Informasi campaign/);
   assert.match(detail,/onOpenAnalysis\(c\.analysisRunId,\s*c\.segment\?\.code\)/);
-  assert.match(checkout,/Persetujuan promo kasir/);
+  assert.match(checkout,/Promo transaksi/);
   assert.match(checkout,/grid gap-5/);
 });
 
@@ -35,15 +35,13 @@ test('provider diagnostics and internal lifecycle metadata are collapsed for Own
   assert.doesNotMatch(shared,/font-serif/);
 });
 
-test('approval controls keep status and business eligibility independent of message delivery',()=>{
-  assert.match(checkout,/owner&&!ended&&c\.promotionType!=='cashback'/);
-  assert.match(checkout,/marketingApi\.approveCheckout\(c\.id,body\)/);
-  assert.match(checkout,/marketingApi\.revokeCheckout\(c\.id\)/);
-  assert.match(checkout,/maxUsesPerCustomer:Number\(limit\)/);
-  assert.match(checkout,/body\.bundleItems=items\.map/);
-  assert.match(checkout,/body\.bundlePrice=price/);
-  assert.match(checkout,/showDate\(c\.checkoutRevokedAt\)/);
-  assert.doesNotMatch(checkout,/readiness|deliveryMode|targetFrozen/);
+test('new checkout is automatic, no approval controls, historical bundle remains readable',()=>{
+  assert.doesNotMatch(checkout,/approveCheckout|revokeCheckout|Setujui promo/);
+  assert.match(checkout,/c.status==='active'/);
+  assert.match(checkout,/c.checkoutOffer\?\.maxUsesPerCustomer/);
+  assert.match(checkout,/c.voucherCode/);
+  assert.match(checkout,/campaign informasi/i);
+  assert.match(checkout,/Harga paket \(riwayat\)/);
 });
 
 test('empty usage is not invented; missing customer status is shown as unknown',()=>{

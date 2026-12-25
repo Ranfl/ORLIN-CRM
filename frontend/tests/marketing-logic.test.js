@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import {campaignPayload,initialCampaign,actionPolicy,operationalActionPolicy,campaignDatetime,dateFilterError,maskRecipient} from '../src/utils/marketingLogic.js';
 const now=Date.parse('2026-12-19T09:00:00+07:00');
 const opt={now,run:{id:4,status:'completed'},strategies:[{id:3,isActive:true,segment:{code:'AT_RISK'}}]};
-const f={...initialCampaign(null,{analysisRunId:4,segmentCode:'AT_RISK',strategyId:3},now),campaignName:'Comeback',promotionValue:'15.25',whatsappMessage:'Halo',startDatetime:'2026-12-19T10:00',endDatetime:'2026-12-26T23:59'};
+const f={...initialCampaign(null,{analysisRunId:4,segmentCode:'AT_RISK',strategyId:3},now),campaignName:'Comeback',promotionValue:'15.25',whatsappEnabled:true,emailEnabled:false,whatsappMessage:'Halo',startDatetime:'2026-12-19T10:00',endDatetime:'2026-12-26T23:59'};
 const payload=patch=>campaignPayload({...f,...patch},opt);
 test('explicit WIB datetime, exact promotion and selected references',()=>{
-  const p=payload({});assert.deepEqual(p,{campaignName:'Comeback',analysisRunId:'4',segmentCode:'AT_RISK',promotionStrategyId:'3',promotionType:'discount',promotionValue:'15.25',promotionUnit:'percent',offerDescription:null,startDatetime:'2026-12-19T10:00:00+07:00',endDatetime:'2026-12-26T23:59:00+07:00',whatsappEnabled:true,emailEnabled:false,whatsappMessage:'Halo',emailSubject:null,emailBody:null,deliveryMode:'live'});
+  const p=payload({});assert.deepEqual(p,{campaignName:'Comeback',analysisRunId:'4',segmentCode:'AT_RISK',promotionStrategyId:'3',promotionType:'discount',promotionValue:'15.25',promotionUnit:'percent',maxUsesPerCustomer:1,offerDescription:null,startDatetime:'2026-12-19T10:00:00+07:00',endDatetime:'2026-12-26T23:59:00+07:00',whatsappEnabled:true,emailEnabled:false,whatsappEnabled:true,emailEnabled:false,whatsappMessage:'Halo',emailSubject:null,emailBody:null,deliveryMode:'live'});
 });
 test('reject incomplete or mismatched analysis and promotion strategy',()=>{
   assert.throws(()=>payload({analysisRunId:'5'}),/hasil analisis/);
@@ -16,17 +16,19 @@ test('reject incomplete or mismatched analysis and promotion strategy',()=>{
 });
 test('reject malformed/expired dates, non-WIB values and invalid filter ranges',()=>{
   for(const d of ['2026-02-30T12:00','2026-12-19T25:00','2026-12-19T10:00Z','2026-12-19T10:00:60'])assert.throws(()=>campaignDatetime(d),/tidak valid/);
-  assert.throws(()=>payload({startDatetime:'2026-12-19T09:00'}),/masa depan/);
+  assert.equal(payload({startDatetime:'2026-12-19T09:00'}).startDatetime,'2026-12-19T09:00:00+07:00');
+  assert.throws(()=>payload({startDatetime:'2026-12-19T08:59'}),/menit sekarang/);
   assert.throws(()=>payload({endDatetime:'2027-12-22T10:00'}),/366 hari/);
   assert.ok(dateFilterError('2026-12-20','2026-12-19'));
   assert.equal(dateFilterError('2026-12-20',''),'');
 });
-test('validate exact decimal and require offer for non-numeric promotion',()=>{
+test('validate exact decimal, require voucher value, exclude obsolete types',()=>{
   for(const value of ['0','100.01','1.001','1e2','-1','1,5','10000000000000'])assert.throws(()=>payload({promotionValue:value}));
   assert.throws(()=>payload({promotionValue:''}),/nominal/);
-  assert.throws(()=>payload({promotionType:'voucher',promotionValue:''}),/Deskripsi/);
-  assert.equal(payload({promotionType:'voucher',promotionValue:'',offerDescription:'Voucher hadiah'}).promotionUnit,null);
-  assert.equal(payload({promotionType:'bundling',promotionValue:'',offerDescription:'Paket perawatan'}).promotionUnit,null);
+  assert.throws(()=>payload({promotionType:'voucher',promotionValue:''}),/nominal/);
+  assert.equal(payload({promotionType:'voucher',promotionValue:'10'}).promotionValue,'10');
+  assert.throws(()=>payload({promotionType:'bundling'}),/Jenis promosi/);
+  assert.equal(payload({promotionType:'none'}).promotionUnit,null);
   assert.equal(payload({promotionValue:'9999999999999.99',promotionUnit:'amount'}).promotionValue,'9999999999999.99');
 });
 test('channels require their messages and unused channel content is omitted',()=>{

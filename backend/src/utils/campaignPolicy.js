@@ -1,9 +1,9 @@
 const {httpError,checkBody}=require("./account");
-const {id,text,cents,decimal,option,phone,email}=require("./coreValidation");
+const {id,text,cents,decimal,option,phone,email,integer}=require("./coreValidation");
 const {dateOnly}=require("./businessDate");
 const CODES=["VVIP","LOYAL","AT_RISK","INACTIVE"];
 const STATES=["draft","scheduled","active","completed","cancelled"];
-const FIELDS=["campaignName","analysisRunId","segmentCode","promotionStrategyId","promotionType","promotionValue","promotionUnit","offerDescription","startDatetime","endDatetime","whatsappEnabled","emailEnabled","whatsappMessage","emailSubject","emailBody","deliveryMode"];
+const FIELDS=["campaignName","analysisRunId","segmentCode","promotionStrategyId","promotionType","promotionValue","promotionUnit","offerDescription","startDatetime","endDatetime","whatsappEnabled","emailEnabled","whatsappMessage","emailSubject","emailBody","deliveryMode","maxUsesPerCustomer","emailImage"];
 function datetime(value) {
   const match=typeof value==="string"&&/^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?(Z|[+-]\d{2}:\d{2})?$/.exec(value);
   if(!match) throw httpError(400,"Tanggal campaign harus ISO datetime; default WIB.");
@@ -24,21 +24,32 @@ function flag(v,label) {if(v===undefined)return false;if(typeof v!=="boolean")th
 function campaignBody(body,now=new Date()){
   checkBody(body,FIELDS,["campaignName","analysisRunId","segmentCode","promotionType","startDatetime","endDatetime"]);
   const deliveryMode=option(body.deliveryMode,["simulation","test","live"],"live","Delivery mode");
-  const promotionType=option(body.promotionType,["discount","voucher","bundling","other"],null,"Tipe promosi");
+  const promotionType=option(body.promotionType,["discount","voucher","none"],null,"Tipe promosi");
   const segmentCode=option(body.segmentCode,CODES,null,"Segment");
   const startDatetime=datetime(body.startDatetime),endDatetime=datetime(body.endDatetime);
-  if(startDatetime<=now||endDatetime<=startDatetime)throw httpError(400,"Mulai campaign harus di masa depan, selesai setelah mulai.");
+  const currentMinute=Math.floor(+now/60000)*60000;
+  const startsTooEarly=deliveryMode==="live"?+startDatetime<currentMinute:startDatetime<=now;
+  if(startsTooEarly||endDatetime<=startDatetime||endDatetime<=now)throw httpError(400,"Waktu mulai minimal menit sekarang (WIB); waktu selesai harus setelah mulai dan waktu sekarang.");
   if(endDatetime-startDatetime>366*86400000)throw httpError(400,"Periode campaign maksimal 366 hari.");
   const whatsappEnabled=flag(body.whatsappEnabled,"WhatsApp"),emailEnabled=flag(body.emailEnabled,"Email");
   if(!whatsappEnabled&&!emailEnabled)throw httpError(400,"Minimal satu channel campaign aktif.");
   const promotionUnit=body.promotionUnit==null?null:option(body.promotionUnit,["percent","amount"],null,"Unit promosi");
   const value=body.promotionValue==null?null:cents(body.promotionValue);
-  if((value===null)!==(promotionUnit===null)||(promotionType==="discount"&&value===null))throw httpError(400,"Nominal dan unit promosi wajib berpasangan.");
+  if((value===null)!==(promotionUnit===null)||(promotionType!=="none"&&value===null))throw httpError(400,"Nominal dan unit promosi wajib berpasangan.");
   if(value!==null&&(value===0n||(promotionUnit==="percent"&&value>10000n)))throw httpError(400,"Nominal promosi harus positif, persen maksimal 100.");
-  const offerDescription=bodyText(body.offerDescription,5000,"Deskripsi penawaran",["bundling","other","voucher"].includes(promotionType)&&value===null);
+  const offerDescription=bodyText(body.offerDescription,5000,"Deskripsi penawaran");
+  const promo=promotionType!=="none";
+  if(!promo&&(value!==null||promotionUnit!==null||offerDescription!==null||body.maxUsesPerCustomer!=null))throw httpError(400,"Campaign tanpa promo tidak boleh memiliki potongan atau aturan promo.");
+  const maxUsesPerCustomer=promo?integer(body.maxUsesPerCustomer??1,1,10000,"Batas penggunaan per pelanggan"):null;
+  let image;
+  if(Object.hasOwn(body,"emailImage")){
+    if(!emailEnabled&&body.emailImage!==null)throw httpError(400,"Aktifkan email untuk menyertakan foto.");
+    image=require("./campaignImage").imageData(body.emailImage);
+    if(image&&!require("./campaignImage").publicOrigin())throw httpError(400,"Atur URL publik HTTPS sebelum menambahkan foto email.");
+  }
   return {campaignName:text(body.campaignName,150,"Nama campaign"),analysisRunId:id(body.analysisRunId),segmentCode,
     promotionStrategyId:body.promotionStrategyId==null?null:id(body.promotionStrategyId),promotionType,promotionUnit,
-    promotionValue:value===null?null:decimal(value),offerDescription,startDatetime,endDatetime,whatsappEnabled,emailEnabled,
+    promotionValue:value===null?null:decimal(value),offerDescription,maxUsesPerCustomer,...(image!==undefined?{emailImage:image}:{}),startDatetime,endDatetime,whatsappEnabled,emailEnabled,
     whatsappMessage:bodyText(body.whatsappMessage,4096,"Pesan WhatsApp",whatsappEnabled),
     emailSubject:emailEnabled?text(body.emailSubject,255,"Subject email"):(body.emailSubject==null?null:text(body.emailSubject,255,"Subject email")),
     emailBody:bodyText(body.emailBody,10000,"Isi email",emailEnabled),deliveryMode};

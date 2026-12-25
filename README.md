@@ -11,3 +11,7 @@ frontend run
 cd .\frontend\
 npm run build
 npm run dev
+
+ngrok
+cd .\backend\
+ngrok http 3000 

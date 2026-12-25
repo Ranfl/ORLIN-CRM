@@ -4,9 +4,10 @@ const {channels}=require("../utils/campaignPolicy");
 const {settings}=require("../utils/liveDeliveryPolicy");
 function deliveryReadiness(campaign,env=process.env){
   const cfg=settings(env),selected=channels(campaign);
+  if(campaign.emailImageKey&&!require("../utils/campaignImage").publicOrigin(env))cfg.email=false;
   const byChannel=Object.fromEntries(selected.map(channel=>[channel,{
     testReady:false,liveReady:cfg[channel]===true,
-    reason:cfg[channel]?"Konfigurasi tersedia":"Aktifkan scheduler, izin pengiriman aktual dan konfigurasi provider."
+    reason:cfg[channel]?"Konfigurasi tersedia; kredensial dan pengiriman diperiksa saat dispatch.":"Aktifkan scheduler, izin pengiriman aktual dan konfigurasi provider."
   }]));
   const liveReady=campaign.deliveryMode==="live"&&selected.length>0&&selected.every(ch=>cfg[ch]);
   return {mode:campaign.deliveryMode,canPrepare:campaign.status==="draft",testReady:false,liveReady,actualDeliveryEnabled:liveReady,channels:byChannel,
@@ -19,6 +20,6 @@ function assertScheduleReady(campaign){
 }
 function automationModes(env=process.env){
   const cfg=settings(env);
-  return [...(developerToolsEnabled(env)?["simulation"]:[]),...(cfg.enabled?["live"]:[])];
+  return [...(developerToolsEnabled(env)?["simulation"]:[]),...(env.CRM_SCHEDULER_ENABLED==="true"?["live"]:[])];
 }
 module.exports={deliveryReadiness,assertScheduleReady,automationModes};

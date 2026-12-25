@@ -74,15 +74,16 @@ test("frontend draft payload passes backend policy and creates a draft through c
   t.mock.method(AnalysisRun,"findByPk",async()=>({status:"completed"}));
   t.mock.method(Segment,"findOne",async()=>({id:3}));
   t.mock.method(PromotionStrategy,"findOne",async()=>({id:4}));
-  t.mock.method(Campaign,"create",async values=>({id:15,...values}));
+  t.mock.method(Campaign,"create",async values=>({get:()=>({id:15,...values})}));
   const now=Date.now();
-  for(const promotionType of ["discount","voucher","bundling","other"]){
-    const form={...initialCampaign(null,{analysisRunId:7,segmentCode:"AT_RISK"},now),campaignName:"Promo uji",promotionType,promotionValue:promotionType==="discount"?"15":"",offerDescription:"Ketentuan promo",whatsappMessage:"Pesan uji"};
+  for(const promotionType of ["discount","voucher","none"]){
+    const form={...initialCampaign(null,{analysisRunId:7,segmentCode:"AT_RISK"},now),campaignName:"Promo uji",promotionType,promotionValue:promotionType==="none"?"":"15",offerDescription:"Ketentuan promo",whatsappEnabled:true,emailEnabled:false,whatsappMessage:"Pesan uji"};
     const body=campaignPayload(form,{run:{id:7,status:"completed"},strategies:[],now});
     const {data,status}=await invoke(controller.createCampaign,{body,user:{id:1}});
     assert.equal(status,201);assert.equal(data.campaign.id,15);
     assert.equal(data.campaign.status,"draft");assert.equal(data.campaign.promotionType,promotionType);assert.equal(data.campaign.createdBy,1);
-    assert.equal(data.campaign.segmentId,3);assert.equal(data.campaign.promotionValue,promotionType==="discount"?"15.00":null);
+    assert.equal(data.campaign.policyVersion,2);assert.equal(!!data.campaign.checkoutApprovedAt,promotionType!=="none");assert.equal(!!data.campaign.voucherCode,promotionType==="voucher");
+    assert.equal(data.campaign.segmentId,3);assert.equal(data.campaign.promotionValue,promotionType==="none"?null:"15.00");
   }
 });
 test("OpenAPI documents exact sort whitelists",()=>{

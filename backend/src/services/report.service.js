@@ -625,7 +625,7 @@ const getCampaignReport = async (startDate, endDate) => {
           c.campaign_name
             AS campaignName,
 
-          c.status,
+          c.status, c.deleted_at AS deletedAt,
 
           c.delivery_mode
             AS deliveryMode,
@@ -732,6 +732,7 @@ const getCampaignReport = async (startDate, endDate) => {
     campaignName: row.campaignName,
 
     status: row.status,
+    deletedAt:row.deletedAt??null,
 
     deliveryMode: row.deliveryMode,
 

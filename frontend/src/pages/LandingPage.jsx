@@ -14,6 +14,158 @@ import {
 } from "../utils/publicCatalogLogic.js";
 import { money } from "../utils/coreLogic.js";
 import BrandWordmark from "../components/BrandWordmark.jsx";
+import orlinLogo from "../assets/orlin/logo.webp";
+import kursiStyling from "../assets/orlin/kursi-styling.webp";
+import tampakDepan from "../assets/orlin/tampak-depan.webp";
+import areaStyling from "../assets/orlin/area-styling.webp";
+import ruangTunggu from "../assets/orlin/ruang-tunggu.webp";
+import produkPerawatan from "../assets/orlin/produk-perawatan.webp";
+import "../styles/facility-gallery.css";
+
+const FACILITIES = [
+  {
+    image: tampakDepan,
+    title: "Tampak Depan Salon",
+    alt: "Pintu kaca dan logo ORLIN Salon",
+    position: "50% 55%",
+  },
+  {
+    image: areaStyling,
+    title: "Area Styling",
+    alt: "Deretan kursi styling dan cermin di dalam ORLIN Salon",
+    position: "50% 72%",
+  },
+  {
+    image: kursiStyling,
+    title: "Kursi Styling",
+    alt: "Kursi perawatan rambut dan cermin",
+    position: "50% 72%",
+  },
+  {
+    image: produkPerawatan,
+    title: "Produk Perawatan",
+    alt: "Botol sampo dan kondisioner berlabel ORLIN Salon",
+    position: "50% 50%",
+  },
+  {
+    image: ruangTunggu,
+    title: "Ruang Tunggu",
+    alt: "Sofa dan area tunggu di bagian depan salon",
+    position: "50% 72%",
+  },
+];
+
+function FacilityGallery() {
+  const [active, setActive] = useState(1);
+  const count = FACILITIES.length;
+
+  const move = (direction) => {
+    setActive((current) => (current + direction + count) % count);
+  };
+
+  return (
+    <div
+      className="orlin-facility-gallery"
+      role="region"
+      aria-label="Galeri fasilitas ORLIN Salon"
+      onKeyDown={(event) => {
+        if (event.key === "ArrowLeft") {
+          event.preventDefault();
+          move(-1);
+        } else if (event.key === "ArrowRight") {
+          event.preventDefault();
+          move(1);
+        }
+      }}
+    >
+      <div className="orlin-facility-stage">
+        {FACILITIES.map((facility, index) => {
+          // Five cards, arranged as two on either side of the active card.
+          const offset = ((index - active + 2 + count) % count) - 2;
+          const distance = Math.abs(offset);
+          const isActive = distance === 0;
+
+          return (
+            <button
+              key={facility.title}
+              type="button"
+              onClick={() => setActive(index)}
+              aria-label={facility.title}
+              aria-pressed={isActive}
+              data-active={isActive}
+              data-distance={distance}
+              className="orlin-facility-card block text-left bg-surface-container-lowest text-on-surface rounded-3xl p-2.5 sm:p-3 border border-outline-variant/30 shadow-lg cursor-pointer"
+              style={{
+                "--card-offset": offset,
+                "--card-drop": distance ? distance * 13 + "px" : "-8px",
+                "--card-angle": offset * 5.5 + "deg",
+                "--card-scale": 1 - distance * 0.085,
+                "--card-layer": count - distance,
+              }}
+            >
+              <img
+                src={facility.image}
+                alt={facility.alt}
+                loading="lazy"
+                decoding="async"
+                className="orlin-facility-photo rounded-2xl bg-surface-container-low"
+                style={{ objectPosition: facility.position }}
+              />
+              <span className="block px-1 pt-3 pb-2 text-center text-sm sm:text-base font-bold">
+                {facility.title}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="flex items-center justify-center gap-4 sm:gap-6 mt-3">
+        <button
+          type="button"
+          aria-label="Foto sebelumnya"
+          onClick={() => move(-1)}
+          className="w-11 h-11 shrink-0 inline-flex items-center justify-center rounded-full border border-outline-variant/40 bg-surface-container-lowest text-primary hover:bg-primary hover:text-white transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        >
+          <span aria-hidden="true" className="material-symbols-outlined text-xl">
+            arrow_back
+          </span>
+        </button>
+
+        <div className="flex items-center gap-1" role="group" aria-label="Pilih foto fasilitas">
+          {FACILITIES.map((facility, index) => (
+            <button
+              key={facility.title}
+              type="button"
+              aria-label={"Tampilkan " + facility.title}
+              aria-pressed={active === index}
+              onClick={() => setActive(index)}
+              className="inline-flex items-center justify-center w-7 h-10 rounded-full cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+            >
+              <span
+                aria-hidden="true"
+                className={`block h-2 rounded-full transition-all motion-reduce:transition-none ${active === index ? "w-6 bg-primary" : "w-2 bg-outline-variant/70"}`}
+              />
+            </button>
+          ))}
+        </div>
+
+        <button
+          type="button"
+          aria-label="Foto berikutnya"
+          onClick={() => move(1)}
+          className="w-11 h-11 shrink-0 inline-flex items-center justify-center rounded-full bg-primary text-white hover:bg-primary-container transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        >
+          <span aria-hidden="true" className="material-symbols-outlined text-xl">
+            arrow_forward
+          </span>
+        </button>
+      </div>
+      <p className="sr-only" aria-live="polite">
+        {FACILITIES[active].title}, foto {active + 1} dari {count}
+      </p>
+    </div>
+  );
+}
 
 // Decorative text, positioned behind the existing heading.
 function HeadingWatermark({
@@ -86,7 +238,15 @@ export default function LandingPage({ onNavigate }) {
       {/* Fixed Floating Pill Header */}
       <header className="fixed top-4 inset-x-0 z-50 px-4">
         <div className="max-w-7xl mx-auto h-16 px-4 sm:px-space-lg flex items-center justify-between gap-3 lg:gap-gutter rounded-full bg-surface-container-lowest/55 backdrop-blur-xl shadow-md border border-outline-variant/30">
-          <a href="#beranda" className="flex items-center gap-2.5 group">
+          <a href="#beranda" className="flex items-center gap-2 sm:gap-2.5 group shrink-0">
+            <span className="w-9 h-9 sm:w-11 sm:h-11 shrink-0 rounded-full bg-white border border-outline-variant/20 overflow-hidden flex items-center justify-center">
+              <img
+                src={orlinLogo}
+                alt=""
+                aria-hidden="true"
+                className="w-full h-full object-contain scale-125"
+              />
+            </span>
             <BrandWordmark className="text-xl text-on-surface" />
           </a>
 
@@ -496,67 +656,7 @@ export default function LandingPage({ onNavigate }) {
               </h2>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch pt-4">
-              {/* Fanned Card 1 */}
-              <div className="bg-surface-container-lowest rounded-2xl p-4 shadow-sm border border-outline-variant/30">
-                <img
-                  src={IMAGES.facilityTherapist}
-                  alt="Ilustrasi perawatan salon"
-                  className="w-full h-52 object-cover rounded-2xl mb-4"
-                />
-                <h3 className="font-serif text-lg font-bold text-on-surface">
-                  Perawatan Salon
-                </h3>
-                <p className="text-xs text-on-surface-variant mt-1">
-                  Ilustrasi ruang dan layanan perawatan.
-                </p>
-              </div>
-
-              {/* Illustration card 2 */}
-              <div className="bg-surface-container-lowest rounded-2xl p-4 shadow-sm border border-outline-variant/30">
-                <img
-                  src={IMAGES.facilitySuite}
-                  alt="Ilustrasi ruang perawatan salon"
-                  className="w-full h-52 object-cover rounded-2xl mb-4"
-                />
-                <h3 className="font-serif text-lg font-bold text-on-surface">
-                  Ruang Perawatan
-                </h3>
-                <p className="text-xs text-on-surface-variant mt-1">
-                  Suasana salon yang disebut nyaman dalam ulasan pelanggan.
-                </p>
-              </div>
-
-              {/* Fanned Card 3 */}
-              <div className="bg-surface-container-lowest rounded-2xl p-4 shadow-sm border border-outline-variant/30">
-                <img
-                  src={IMAGES.facilityIngredients}
-                  alt="Ilustrasi produk perawatan"
-                  className="w-full h-52 object-cover rounded-2xl mb-4"
-                />
-                <h3 className="font-serif text-lg font-bold text-on-surface">
-                  Produk Perawatan
-                </h3>
-                <p className="text-xs text-on-surface-variant mt-1">
-                  Tanyakan pilihan produk dan perawatan langsung kepada salon.
-                </p>
-              </div>
-
-              {/* Fanned Card 4 */}
-              <div className="bg-surface-container-lowest rounded-2xl p-4 shadow-sm border border-outline-variant/30">
-                <img
-                  src={IMAGES.facilityBooking}
-                  alt="Ilustrasi kunjungan perawatan salon"
-                  className="w-full h-52 object-cover rounded-2xl mb-4"
-                />
-                <h3 className="font-serif text-lg font-bold text-on-surface">
-                  Kunjungan Salon
-                </h3>
-                <p className="text-xs text-on-surface-variant mt-1">
-                  Hubungi salon untuk menanyakan ketersediaan jadwal.
-                </p>
-              </div>
-            </div>
+            <FacilityGallery />
           </div>
         </section>
 

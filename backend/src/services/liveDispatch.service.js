@@ -23,7 +23,7 @@ async function authorizeQueue(c,transaction){
   if(!jobs.some(j=>j.status==="pending"))throw httpError(409,"Belum ada target dengan persetujuan promosi dan kontak unik.");
   await Log.bulkCreate(jobs,{transaction,validate:true,logging:false});
 }
-const canSend=(c,now=new Date())=>c?.deliveryMode==="live"&&!!c.liveAuthorizedAt&&c.status==="active"&&now>=new Date(c.startDatetime)&&now<new Date(c.endDatetime);
+const canSend=(c,now=new Date())=>!c?.deletedAt&&c?.deliveryMode==="live"&&!!c.liveAuthorizedAt&&c.status==="active"&&now>=new Date(c.startDatetime)&&now<new Date(c.endDatetime);
 async function claim(campaignId,channel,now){
   return sequelize.transaction(async transaction=>{
     const c=await Campaign.findByPk(campaignId,{transaction,lock:transaction.LOCK.UPDATE,logging:false});
@@ -80,7 +80,7 @@ async function tick(now=new Date()){
   // A crashed claim is never retried automatically. No duplicate send after ambiguous HTTP.
   await Log.update({status:"unknown",errorMessage:"Proses pengiriman terhenti; verifikasi di provider."},{where:{status:"sending",claimedAt:{[Op.lt]:new Date(+now-3600000)}},logging:false});
   const cfg=settings();if(!cfg.enabled)return;
-  const campaigns=await Campaign.findAll({where:{deliveryMode:"live",liveAuthorizedAt:{[Op.ne]:null},status:"active",startDatetime:{[Op.lte]:now},endDatetime:{[Op.gt]:now}},attributes:["id"],order:[["id","ASC"]],limit:100,logging:false});
+  const campaigns=await Campaign.findAll({where:{deletedAt:null,deliveryMode:"live",liveAuthorizedAt:{[Op.ne]:null},status:"active",startDatetime:{[Op.lte]:now},endDatetime:{[Op.gt]:now}},attributes:["id"],order:[["id","ASC"]],limit:100,logging:false});
   // bounded WhatsApp calls, one Brevo batch per polling tick.
   for(const c of campaigns){
     if(cfg.whatsapp){for(let i=0;i<5;i++){const b=await claim(c.id,"whatsapp",new Date());if(!b)break;await dispatch(b,"whatsapp");}}

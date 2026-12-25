@@ -93,7 +93,6 @@ export default function StrategiPromosiPage({user,onCreateCampaign,onNavigate,se
         <p className="text-sm whitespace-pre-wrap wrap-break-word">{s.description||'—'}</p>
         {s.segment?.description&&<p className="text-xs text-on-surface-variant">Karakter segmen: {s.segment.description}</p>}
         <StrategyProfile {...profileProps} code={s.segment?.code} expanded/>
-        <p className="text-xs text-on-surface-variant">Status strategi: {s.isActive?'Aktif':'Nonaktif'} · Tidak otomatis membuat promo atau mengirim campaign.</p>
         {user.role==='owner'&&<Button primary disabled={!canCreate(s)} onClick={()=>{start(s);setSelected(null);}}>Gunakan strategi</Button>}
       </div>;
     })()}</Resource></Dialog>}

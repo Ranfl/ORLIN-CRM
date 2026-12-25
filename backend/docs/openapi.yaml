@@ -2322,6 +2322,10 @@ paths:
                   format: int64
                   minimum: 1
                   nullable: true
+                voucherCode:
+                  type: string
+                  maxLength: 32
+                  description: Required for a new version-2 voucher redemption.
                 expectedTotalAmount:
                   type: string
                   pattern: ^\d{1,13}(\.\d{1,2})?$
@@ -4495,8 +4499,7 @@ paths:
       - campaigns
       summary: Daftar campaign
       description: 'Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif;
-        schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Gunakan tanggal campaign masa
-        depan. Campaign baru default live; pengiriman aktual membutuhkan konfigurasi provider dan persetujuan pelanggan. Mode pengujian hanya developer opt-in di luar production.'
+        schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Untuk campaign live baru, waktu mulai minimal menit WIB saat ini; waktu selesai harus setelah mulai dan waktu sekarang. Campaign baru default live; pengiriman aktual membutuhkan konfigurasi provider dan persetujuan pelanggan. Mode pengujian hanya developer opt-in di luar production.'
       operationId: get_campaigns
       responses:
         '200':
@@ -4765,8 +4768,7 @@ paths:
       - campaigns
       summary: Buat campaign
       description: 'Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output
-        capture E2E.  Gunakan tanggal campaign masa depan. Campaign baru default live; pengiriman aktual membutuhkan konfigurasi provider dan persetujuan pelanggan. Mode pengujian hanya developer opt-in di luar production. Cashback tidak tersedia untuk campaign baru. Persetujuan kasir melalui
-        endpoint checkout-approval.'
+        capture E2E.  Untuk campaign live baru, waktu mulai minimal menit WIB saat ini; waktu selesai harus setelah mulai dan waktu sekarang. Campaign baru default live; pengiriman aktual membutuhkan konfigurasi provider dan persetujuan pelanggan. Mode pengujian hanya developer opt-in di luar production. Jenis campaign baru hanya discount, voucher, atau none (tanpa promo). Promo kasir otomatis berlaku saat campaign aktif; voucher membutuhkan kode. Gambar email opsional berupa JPEG base64.'
       operationId: post_campaigns
       responses:
         '201':
@@ -4959,8 +4961,17 @@ paths:
                   enum:
                   - discount
                   - voucher
-                  - bundling
-                  - other
+                  - none
+                maxUsesPerCustomer:
+                  type: integer
+                  minimum: 1
+                  maximum: 10000
+                  nullable: true
+                emailImage:
+                  type: string
+                  format: byte
+                  nullable: true
+                  description: JPEG base64 maksimal 1 MiB decoded; null menghapus foto. Omit saat tidak berubah.
                 promotionValue:
                   type: number
                   nullable: true
@@ -5023,8 +5034,7 @@ paths:
       - campaigns
       summary: Detail campaign
       description: 'Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif;
-        schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Gunakan tanggal campaign masa
-        depan. Campaign baru default live; pengiriman aktual membutuhkan konfigurasi provider dan persetujuan pelanggan. Mode pengujian hanya developer opt-in di luar production.'
+        schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Untuk campaign live baru, waktu mulai minimal menit WIB saat ini; waktu selesai harus setelah mulai dan waktu sekarang. Campaign baru default live; pengiriman aktual membutuhkan konfigurasi provider dan persetujuan pelanggan. Mode pengujian hanya developer opt-in di luar production.'
       operationId: get_campaigns_id
       responses:
         '200':
@@ -5246,8 +5256,7 @@ paths:
       - campaigns
       summary: PUT /campaigns/{id}
       description: 'Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output
-        capture E2E.  Gunakan tanggal campaign masa depan. Campaign baru default live; pengiriman aktual membutuhkan konfigurasi provider dan persetujuan pelanggan. Mode pengujian hanya developer opt-in di luar production. Cashback tidak tersedia untuk campaign baru. Persetujuan kasir melalui
-        endpoint checkout-approval.'
+        capture E2E.  Untuk campaign live baru, waktu mulai minimal menit WIB saat ini; waktu selesai harus setelah mulai dan waktu sekarang. Campaign baru default live; pengiriman aktual membutuhkan konfigurasi provider dan persetujuan pelanggan. Mode pengujian hanya developer opt-in di luar production. Jenis campaign baru hanya discount, voucher, atau none (tanpa promo). Promo kasir otomatis berlaku saat campaign aktif; voucher membutuhkan kode. Gambar email opsional berupa JPEG base64.'
       operationId: put_campaigns_id
       responses:
         '200':
@@ -5436,8 +5445,17 @@ paths:
                   enum:
                   - discount
                   - voucher
-                  - bundling
-                  - other
+                  - none
+                maxUsesPerCustomer:
+                  type: integer
+                  minimum: 1
+                  maximum: 10000
+                  nullable: true
+                emailImage:
+                  type: string
+                  format: byte
+                  nullable: true
+                  description: JPEG base64 maksimal 1 MiB decoded; null menghapus foto. Omit saat tidak berubah.
                 promotionValue:
                   type: number
                   nullable: true
@@ -5481,6 +5499,26 @@ paths:
           type: integer
           minimum: 1
         example: 1
+    delete:
+      tags:
+      - campaigns
+      summary: Hapus campaign dari daftar
+      description: Owner only. Draft, cancelled, or completed only. Historical transactions and logs are preserved.
+      x-role: Owner
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          minimum: 1
+      responses:
+        '200':
+          description: Campaign archived
+        '409':
+          description: Cancel active or scheduled campaign first
+        '404':
+          description: Campaign not found
   /api/campaigns/{id}/delivery-logs:
     get:
       tags:
@@ -5488,8 +5526,7 @@ paths:
       x-delivery-states: "pending = antrean, sending = proses, accepted = diterima provider, sent = Fonnte melaporkan terkirim, delivered = Brevo melaporkan delivery, unknown = perlu verifikasi, skipped = dilewati. Tidak ada retry otomatis setelah ketidakpastian."
       summary: Daftar delivery log campaign
       description: 'Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif;
-        schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Gunakan tanggal campaign masa
-        depan. Campaign baru default live; pengiriman aktual membutuhkan konfigurasi provider dan persetujuan pelanggan. Mode pengujian hanya developer opt-in di luar production.'
+        schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Untuk campaign live baru, waktu mulai minimal menit WIB saat ini; waktu selesai harus setelah mulai dan waktu sekarang. Campaign baru default live; pengiriman aktual membutuhkan konfigurasi provider dan persetujuan pelanggan. Mode pengujian hanya developer opt-in di luar production.'
       operationId: get_campaigns_id_delivery_logs
       responses:
         '200':
@@ -5689,8 +5726,7 @@ paths:
       - campaigns
       summary: GET /campaigns/{id}/delivery-readiness
       description: 'Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif;
-        schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Gunakan tanggal campaign masa
-        depan. Campaign baru default live; pengiriman aktual membutuhkan konfigurasi provider dan persetujuan pelanggan. Mode pengujian hanya developer opt-in di luar production.'
+        schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Untuk campaign live baru, waktu mulai minimal menit WIB saat ini; waktu selesai harus setelah mulai dan waktu sekarang. Campaign baru default live; pengiriman aktual membutuhkan konfigurasi provider dan persetujuan pelanggan. Mode pengujian hanya developer opt-in di luar production.'
       operationId: get_campaigns_id_delivery_readiness
       responses:
         '200':
@@ -5817,8 +5853,7 @@ paths:
       - campaigns
       summary: Summary delivery campaign
       description: 'Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif;
-        schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Gunakan tanggal campaign masa
-        depan. Campaign baru default live; pengiriman aktual membutuhkan konfigurasi provider dan persetujuan pelanggan. Mode pengujian hanya developer opt-in di luar production.'
+        schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Untuk campaign live baru, waktu mulai minimal menit WIB saat ini; waktu selesai harus setelah mulai dan waktu sekarang. Campaign baru default live; pengiriman aktual membutuhkan konfigurasi provider dan persetujuan pelanggan. Mode pengujian hanya developer opt-in di luar production.'
       operationId: get_campaigns_id_delivery_summary
       responses:
         '200':
@@ -5991,8 +6026,7 @@ paths:
       - campaigns
       summary: GET /campaigns/{id}/target-preview
       description: 'Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif;
-        schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Gunakan tanggal campaign masa
-        depan. Campaign baru default live; pengiriman aktual membutuhkan konfigurasi provider dan persetujuan pelanggan. Mode pengujian hanya developer opt-in di luar production.'
+        schema respons menggambarkan bentuk contoh dan bukan output capture E2E.  Untuk campaign live baru, waktu mulai minimal menit WIB saat ini; waktu selesai harus setelah mulai dan waktu sekarang. Campaign baru default live; pengiriman aktual membutuhkan konfigurasi provider dan persetujuan pelanggan. Mode pengujian hanya developer opt-in di luar production.'
       operationId: get_campaigns_id_target_preview
       responses:
         '200':
@@ -6132,8 +6166,7 @@ paths:
       - campaigns
       summary: GET /campaigns/{id}/targets
       description: 'Akses: Owner / Staff (sesi akun yang bersangkutan untuk chat/notifikasi). Contoh ilustratif;
-        schema respons menggambarkan bentuk contoh dan bukan output capture E2E. view=auto menampilkan calon target draft live secara read-only sebelum dikunci; setelah dikunci menampilkan snapshot. Tanpa view, hanya target terkunci. Gunakan tanggal campaign masa
-        depan. Campaign baru default live; pengiriman aktual membutuhkan konfigurasi provider dan persetujuan pelanggan. Mode pengujian hanya developer opt-in di luar production.'
+        schema respons menggambarkan bentuk contoh dan bukan output capture E2E. view=auto menampilkan calon target draft live secara read-only sebelum dikunci; setelah dikunci menampilkan snapshot. Tanpa view, hanya target terkunci. Untuk campaign live baru, waktu mulai minimal menit WIB saat ini; waktu selesai harus setelah mulai dan waktu sekarang. Campaign baru default live; pengiriman aktual membutuhkan konfigurasi provider dan persetujuan pelanggan. Mode pengujian hanya developer opt-in di luar production.'
       operationId: get_campaigns_id_targets
       responses:
         '200':
@@ -9918,6 +9951,10 @@ paths:
                   format: int64
                   minimum: 1
                   nullable: true
+                voucherCode:
+                  type: string
+                  maxLength: 32
+                  description: Required for a new version-2 voucher redemption.
                 expectedTotalAmount:
                   type: string
                   pattern: ^\d{1,13}(\.\d{1,2})?$
@@ -10402,7 +10439,7 @@ paths:
       - campaigns
       summary: Batalkan campaign
       description: 'Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output
-        capture E2E.  Gunakan tanggal campaign masa depan. Campaign baru default live; pengiriman aktual membutuhkan konfigurasi provider dan persetujuan pelanggan. Mode pengujian hanya developer opt-in di luar production.'
+        capture E2E.  Untuk campaign live baru, waktu mulai minimal menit WIB saat ini; waktu selesai harus setelah mulai dan waktu sekarang. Campaign baru default live; pengiriman aktual membutuhkan konfigurasi provider dan persetujuan pelanggan. Mode pengujian hanya developer opt-in di luar production.'
       operationId: patch_campaigns_id_cancel
       responses:
         '200':
@@ -10546,7 +10583,7 @@ paths:
       - campaigns
       summary: Selesaikan campaign
       description: 'Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output
-        capture E2E.  Gunakan tanggal campaign masa depan. Campaign baru default live; pengiriman aktual membutuhkan konfigurasi provider dan persetujuan pelanggan. Mode pengujian hanya developer opt-in di luar production.'
+        capture E2E.  Untuk campaign live baru, waktu mulai minimal menit WIB saat ini; waktu selesai harus setelah mulai dan waktu sekarang. Campaign baru default live; pengiriman aktual membutuhkan konfigurasi provider dan persetujuan pelanggan. Mode pengujian hanya developer opt-in di luar production.'
       operationId: patch_campaigns_id_complete
       responses:
         '200':
@@ -10690,7 +10727,7 @@ paths:
       - campaigns
       summary: Jadwalkan campaign
       description: 'Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output
-        capture E2E.  Gunakan tanggal campaign masa depan. Campaign baru default live; pengiriman aktual membutuhkan konfigurasi provider dan persetujuan pelanggan. Mode pengujian hanya developer opt-in di luar production.'
+        capture E2E.  Campaign live dapat dijadwalkan sebelum mulai atau saat periode berlangsung sampai sebelum waktu selesai. Konfirmasi Owner tetap diperlukan. Campaign baru default live; pengiriman aktual membutuhkan konfigurasi provider dan persetujuan pelanggan. Mode pengujian hanya developer opt-in di luar production.'
       operationId: patch_campaigns_id_schedule
       responses:
         '200':
@@ -10848,7 +10885,7 @@ paths:
       - campaigns
       summary: Mulai campaign
       description: 'Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output
-        capture E2E.  Gunakan tanggal campaign masa depan. Campaign baru default live; pengiriman aktual membutuhkan konfigurasi provider dan persetujuan pelanggan. Mode pengujian hanya developer opt-in di luar production.'
+        capture E2E.  Untuk campaign live baru, waktu mulai minimal menit WIB saat ini; waktu selesai harus setelah mulai dan waktu sekarang. Campaign baru default live; pengiriman aktual membutuhkan konfigurasi provider dan persetujuan pelanggan. Mode pengujian hanya developer opt-in di luar production.'
       operationId: patch_campaigns_id_start
       responses:
         '200':
@@ -12981,7 +13018,7 @@ paths:
       - campaigns
       summary: Generate dan freeze target campaign
       description: 'Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output
-        capture E2E.  Gunakan tanggal campaign masa depan. Campaign baru default live; pengiriman aktual membutuhkan konfigurasi provider dan persetujuan pelanggan. Mode pengujian hanya developer opt-in di luar production.'
+        capture E2E.  Untuk campaign live baru, waktu mulai minimal menit WIB saat ini; waktu selesai harus setelah mulai dan waktu sekarang. Campaign baru default live; pengiriman aktual membutuhkan konfigurasi provider dan persetujuan pelanggan. Mode pengujian hanya developer opt-in di luar production.'
       operationId: post_campaigns_id_generate_targets
       responses:
         '201':
@@ -13145,7 +13182,7 @@ paths:
       - campaigns
       summary: Simulasikan delivery campaign
       description: 'Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output
-        capture E2E.  Gunakan tanggal campaign masa depan. Campaign baru default live; pengiriman aktual membutuhkan konfigurasi provider dan persetujuan pelanggan. Mode pengujian hanya developer opt-in di luar production.'
+        capture E2E.  Untuk campaign live baru, waktu mulai minimal menit WIB saat ini; waktu selesai harus setelah mulai dan waktu sekarang. Campaign baru default live; pengiriman aktual membutuhkan konfigurasi provider dan persetujuan pelanggan. Mode pengujian hanya developer opt-in di luar production.'
       operationId: post_campaigns_id_simulate
       responses:
         '201':
@@ -13411,7 +13448,7 @@ paths:
       - campaigns
       summary: Test delivery ke kontak testing
       description: 'Akses: Owner. Contoh ilustratif; schema respons menggambarkan bentuk contoh dan bukan output
-        capture E2E. Pengiriman aktual memerlukan konfigurasi. Gunakan tanggal campaign masa depan. Campaign baru default live; pengiriman aktual membutuhkan konfigurasi provider dan persetujuan pelanggan. Mode pengujian hanya developer opt-in di luar production.'
+        capture E2E. Pengiriman aktual memerlukan konfigurasi. Untuk campaign live baru, waktu mulai minimal menit WIB saat ini; waktu selesai harus setelah mulai dan waktu sekarang. Campaign baru default live; pengiriman aktual membutuhkan konfigurasi provider dan persetujuan pelanggan. Mode pengujian hanya developer opt-in di luar production.'
       operationId: post_campaigns_id_test_delivery
       responses:
         '403':

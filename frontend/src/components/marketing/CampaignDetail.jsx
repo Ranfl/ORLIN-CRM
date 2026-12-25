@@ -44,7 +44,7 @@ const ACTIONS = {
   schedule: [
     "Jadwalkan",
     "event",
-    "Konfirmasi pengiriman promo aktual otomatis saat periode dimulai. Hanya pelanggan dengan izin dan kontak unik yang masuk antrean.",
+    "Konfirmasi pengiriman promo aktual. Jika waktu mulai sudah tiba, scheduler memproses campaign setelah konfirmasi. Hanya pelanggan dengan izin dan kontak unik yang masuk antrean.",
   ],
   start: [
     "Mulai campaign",
@@ -63,14 +63,7 @@ const ACTIONS = {
   ],
 };
 
-function CampaignRecords({
-  id,
-  version,
-  tab,
-  owner,
-  legacy = false,
-  freezeAction,
-}) {
+function CampaignRecords({ id, version, tab, owner, legacy = false, freezeAction }) {
   const [page, setPage] = useState(1),
     [channel, setChannel] = useState("all"),
     [status, setStatus] = useState("all");
@@ -97,15 +90,14 @@ function CampaignRecords({
     ["campaign-records", id, version, tab, query],
     (signal) =>
       logs ? api.logs(id, query, signal) : api.targets(id, query, signal),
+    {pollMs:logs?10000:0},
   );
 
   const records = resource.data?.[logs ? "logs" : "targets"] || [];
   const targetMode = logs ? null : resource.data?.targetMode;
   const candidatePreview = targetMode === "preview";
   const showDeliveryStatus = !logs && !legacy && !!targetMode;
-  const readyChannels = (row) =>
-    (row.deliveryChannels || []).map((ch) => CHANNELS[ch] || ch).join(", ") ||
-    "Belum siap";
+  const readyChannels = row => (row.deliveryChannels || []).map(ch => CHANNELS[ch] || ch).join(", ") || "Belum siap";
 
   const columns = logs
     ? [
@@ -131,9 +123,7 @@ function CampaignRecords({
         ],
         ...(showDeliveryStatus ? [["Pengiriman", readyChannels]] : []),
         ...(showTechnical ? [["Analysis ID", (r) => r.analysisRunId]] : []),
-        ...(!candidatePreview
-          ? [["Dikunci", (r) => showDate(r.created_at)]]
-          : []),
+        ...(!candidatePreview ? [["Dikunci", (r) => showDate(r.created_at)]] : []),
       ];
 
   function exportRows() {
@@ -141,21 +131,10 @@ function CampaignRecords({
       const rows = await collectPages(
         async (page, limit, signal) => {
           if (logs) return api.logs(id, { ...query, page, limit }, signal);
-          const result = await api.targets(
-            id,
-            { ...query, page, limit },
-            signal,
-          );
-          if (result.targetMode !== targetMode)
-            throw new Error("Status target berubah saat ekspor. Muat ulang.");
+          const result = await api.targets(id, { ...query, page, limit }, signal);
+          if (result.targetMode !== targetMode) throw new Error("Status target berubah saat ekspor. Muat ulang.");
           return candidatePreview
-            ? {
-                ...result,
-                targets: result.targets.map((row) => ({
-                  ...row,
-                  id: row.customerId,
-                })),
-              }
+            ? {...result, targets: result.targets.map(row => ({...row, id: row.customerId}))}
             : result;
         },
         logs ? "logs" : "targets",
@@ -182,21 +161,11 @@ function CampaignRecords({
       {/* Judul dan tombol aksi */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-bold">
-          {logs
-            ? "Riwayat pengiriman"
-            : candidatePreview
-              ? "Calon pelanggan sasaran"
-              : "Daftar pelanggan sasaran"}
+          {logs ? "Riwayat pengiriman" : candidatePreview ? "Calon pelanggan sasaran" : "Daftar pelanggan sasaran"}
         </h2>
 
         <div className="flex flex-wrap items-center gap-2 ml-auto">
-          <Button
-            icon="refresh"
-            onClick={() => {
-              setPage(1);
-              resource.reload();
-            }}
-          >
+          <Button icon="refresh" onClick={() => { setPage(1); resource.reload(); }}>
             Muat ulang
           </Button>
 
@@ -213,10 +182,10 @@ function CampaignRecords({
 
       {candidatePreview && (
         <p className="text-sm text-on-surface-variant">
-          {formatCount(resource.data?.pagination?.totalData)} calon pelanggan ·
-          belum dikunci. Periksa daftar sebelum mengunci target.
+          {formatCount(resource.data?.pagination?.totalData)} calon pelanggan · belum dikunci. Periksa daftar sebelum mengunci target.
         </p>
       )}
+
 
       {/* Filter riwayat pengiriman */}
       {logs && (
@@ -238,6 +207,26 @@ function CampaignRecords({
               </option>
             ))}
           </select>
+
+          <select
+            className={input + " w-auto!"}
+            aria-label="Status log"
+            value={status}
+            onChange={(e) => {
+              setStatus(e.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="all">Semua status</option>
+
+            {Object.entries(LOG_STATES)
+              .filter(([key]) => legacy || key !== "simulated")
+              .map(([k, v]) => (
+                <option key={k} value={k}>
+                  {v}
+                </option>
+              ))}
+          </select>
         </div>
       )}
 
@@ -257,7 +246,7 @@ function CampaignRecords({
               }
             }}
           />
-          Tampilkan detail teknis
+          Tampilkan detail teknis (termasuk CSV)
         </label>
       )}
 
@@ -267,9 +256,7 @@ function CampaignRecords({
         message={
           logs
             ? "Belum ada riwayat pengiriman sesuai filter."
-            : candidatePreview
-              ? "Tidak ada calon pelanggan yang sesuai."
-              : "Belum ada target yang dikunci."
+            : candidatePreview ? "Tidak ada calon pelanggan yang sesuai." : "Belum ada target yang dikunci."
         }
       >
         <Table
@@ -315,10 +302,7 @@ function CampaignRecords({
           onSort={onSort}
         >
           {records.map((r) => (
-            <tr
-              key={candidatePreview ? r.customerId : r.id}
-              className="hover:bg-surface-container-low/50"
-            >
+            <tr key={candidatePreview ? r.customerId : r.id} className="hover:bg-surface-container-low/50">
               {logs ? (
                 <>
                   <Cell>
@@ -375,13 +359,7 @@ function CampaignRecords({
 
                   {showDeliveryStatus && (
                     <Cell>
-                      <span
-                        className={
-                          r.deliveryChannels?.length
-                            ? "text-emerald-700 font-semibold"
-                            : "text-on-surface-variant"
-                        }
-                      >
+                      <span className={r.deliveryChannels?.length ? "text-emerald-700 font-semibold" : "text-on-surface-variant"}>
                         {readyChannels(r)}
                       </span>
                     </Cell>
@@ -552,10 +530,12 @@ export default function CampaignDetail({
 
   const detail = useResource(["campaign", id, version], (signal) =>
     api.campaign(id, signal),
+    {pollMs:10000},
   );
 
   const readiness = useResource(["campaign-ready", id, version], (signal) =>
     api.readiness(id, signal),
+    {pollMs:10000},
   );
 
   const preview = useResource(["campaign-preview", id, version], (signal) =>
@@ -564,6 +544,7 @@ export default function CampaignDetail({
 
   const summary = useResource(["campaign-summary", id, version], (signal) =>
     api.summary(id, signal),
+    {pollMs:10000},
   );
 
   const task = useTask(),
@@ -651,7 +632,7 @@ export default function CampaignDetail({
     return () => clearInterval(timer);
   }, []);
 
-  // Explicit refresh avoids interrupting confirmations or editing.
+  // Background polling retains the displayed data during refresh.
   // Backend scheduler is authoritative.
   function execute() {
     const action = confirm;
@@ -680,7 +661,10 @@ export default function CampaignDetail({
 
   return (
     <div className="space-y-5">
-      <Header title={c?.campaignName || "Detail Campaign"}>
+      <Header
+        title={c?.campaignName || "Detail Campaign"}
+        description={c ? "Detail campaign" : undefined}
+      >
         <Button icon="arrow_back" onClick={onBack}>
           Daftar campaign
         </Button>
@@ -713,7 +697,7 @@ export default function CampaignDetail({
                 value={tab}
                 onChange={setTab}
                 options={[
-                  ["overview", "Promo transaksi"],
+                  ["overview", "Ringkasan"],
                   ["delivery", "Pengiriman"],
                   ["targets", "Pelanggan sasaran"],
                   ["logs", "Riwayat pengiriman"],
@@ -725,6 +709,7 @@ export default function CampaignDetail({
                 <SegmentBadge code={c.segment?.code} name={c.segment?.name} />
 
                 <Status value={c.status} />
+                {c.deletedAt&&<span className="rounded-full bg-surface-container-high px-2.5 py-1 text-xs font-semibold">Arsip</span>}
 
                 {c.deliveryMode !== "live" && (
                   <ModeBadge mode={c.deliveryMode} />
@@ -740,7 +725,7 @@ export default function CampaignDetail({
                 onOpenDelivery={() => setTab("delivery")}
                 onOpenTargets={() => setTab("targets")}
                 onOpenCustomers={onOpenCustomers}
-                actions={groups.ready.map(actionButton)}
+                actions={groups.ready.filter(a=>a!=="start"&&a!=="complete").map(actionButton)}
               />
             )}
 
@@ -861,6 +846,11 @@ export default function CampaignDetail({
                               )
                               .join(" · ")}
                           </p>
+
+                          <p className="text-xs text-on-surface-variant">
+                            Kelayakan penerima diperiksa kembali saat pengiriman. Target promo
+                            transaksi tetap terpisah.
+                          </p>
                         </>
                       )}
                     </Resource>
@@ -941,20 +931,12 @@ export default function CampaignDetail({
               <section className={card}>
                 <CampaignRecords
                   owner={owner}
-                  key={
-                    tab +
-                    ":" +
-                    (tab === "targets" ? detail.data.targetFrozen : "")
-                  }
+                  key={tab + ":" + (tab === "targets" ? detail.data.targetFrozen : "")}
                   id={id}
                   version={version}
                   tab={tab}
                   legacy={c.deliveryMode !== "live"}
-                  freezeAction={
-                    tab === "targets" && owner && allowed.freeze
-                      ? actionButton("freeze")
-                      : null
-                  }
+                  freezeAction={tab === "targets" && owner && allowed.freeze ? actionButton("freeze") : null}
                 />
               </section>
             )}
@@ -971,6 +953,8 @@ export default function CampaignDetail({
                       <p className="text-sm whitespace-pre-wrap wrap-break-word mt-2">
                         {c.whatsappMessage || "Belum ada pesan."}
                       </p>
+                      {c.policyVersion===2&&c.promotionType!=="none"&&<p className="mt-2 text-sm font-semibold">{promotionText(c)} · Maksimal {c.checkoutOffer?.maxUsesPerCustomer}x per pelanggan</p>}
+                      {c.voucherCode&&<p className="mt-2 text-sm font-semibold">Kode voucher: {c.voucherCode}</p>}
                     </div>
                   )}
 
@@ -985,6 +969,9 @@ export default function CampaignDetail({
                       <p className="text-sm whitespace-pre-wrap wrap-break-word mt-2">
                         {c.emailBody || "Belum ada pesan."}
                       </p>
+                      {c.emailImageKey&&<img src={"/api/public/campaign-images/"+c.emailImageKey} className="mt-3 max-h-72 max-w-full rounded-xl object-contain" alt="Foto email campaign"/>}
+                      {c.policyVersion===2&&c.promotionType!=="none"&&<p className="mt-2 text-sm font-semibold">{promotionText(c)} · Maksimal {c.checkoutOffer?.maxUsesPerCustomer}x per pelanggan</p>}
+                      {c.voucherCode&&<p className="mt-2 text-sm font-semibold">Kode voucher: {c.voucherCode}</p>}
                     </div>
                   )}
 

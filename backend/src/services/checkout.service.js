@@ -1,6 +1,6 @@
 const {Op,Transaction:SequelizeTransaction}=require("sequelize");
 const sequelize=require("../config/database");
-const {Campaign,ClusterResult,Customer,Service,Transaction,AnalysisRun,Segment}=require("../models");
+const {Campaign,CampaignTarget,ClusterResult,Customer,Service,Transaction,AnalysisRun,Segment}=require("../models");
 const {httpError}=require("../utils/account");
 const P=require("../utils/checkoutOfferPolicy");
 const options={isolationLevel:SequelizeTransaction.ISOLATION_LEVELS.READ_COMMITTED};
@@ -14,7 +14,8 @@ async function lockCampaigns(ids,transaction){
 async function approval(campaignId,body,actorId){
   return sequelize.transaction(options,async transaction=>{
     const c=await Campaign.findByPk(campaignId,{transaction,lock:transaction.LOCK.UPDATE});
-    if(!c)throw httpError(404,"Campaign tidak ditemukan.");
+    if(!c||c.deletedAt)throw httpError(404,"Campaign tidak ditemukan.");
+    if(c.policyVersion===2)throw httpError(409,"Promo baru berlaku otomatis sesuai periode campaign.");
     if(c.checkoutApprovedAt)throw httpError(409,"Aturan promo yang sudah disetujui tidak dapat diubah. Buat campaign baru.");
     const now=new Date();
     if(["cancelled","completed"].includes(c.status)||new Date(c.endDatetime)<=now)throw httpError(409,"Periode campaign sudah berakhir.");
@@ -39,7 +40,8 @@ async function approval(campaignId,body,actorId){
 async function revoke(campaignId,actorId){
   return sequelize.transaction(options,async transaction=>{
     const c=await Campaign.findByPk(campaignId,{transaction,lock:transaction.LOCK.UPDATE});
-    if(!c)throw httpError(404,"Campaign tidak ditemukan.");
+    if(!c||c.deletedAt)throw httpError(404,"Campaign tidak ditemukan.");
+    if(c.policyVersion===2)throw httpError(409,"Promo baru berlaku otomatis sesuai periode campaign.");
     if(!c.checkoutApprovedAt)throw httpError(409,"Promo belum disetujui.");
     if(!c.checkoutRevokedAt)await c.update({checkoutRevokedAt:new Date(),checkoutOffer:{...c.checkoutOffer,revokedBy:String(actorId)}},{transaction});
     return c;
@@ -47,7 +49,7 @@ async function revoke(campaignId,actorId){
 }
 // A checkout offer uses the immutable membership of its analysis run.
 async function remainingUses(c,customerId,excludeId,transaction){
-  if(!await ClusterResult.count({where:{analysisRunId:c.analysisRunId,segmentId:c.segmentId,customerId},transaction}))return 0;
+  if(!await (c.policyVersion===2?CampaignTarget.count({where:{campaignId:c.id,customerId},transaction}):ClusterResult.count({where:{analysisRunId:c.analysisRunId,segmentId:c.segmentId,customerId},transaction})))return 0;
   const where={promoCampaignId:c.id,customerId,status:"completed"};
   if(excludeId)where.id={[Op.ne]:excludeId};
   const used=await Transaction.count({where,transaction});
@@ -63,7 +65,7 @@ async function eligible(customerId,transactionDate,originalId){
   }
   const now=new Date();
   const campaigns=await Campaign.findAll({where:{
-    checkoutApprovedAt:{[Op.ne]:null},checkoutRevokedAt:null,
+    deletedAt:null,checkoutApprovedAt:{[Op.ne]:null},checkoutRevokedAt:null,
     status:{[Op.notIn]:["cancelled","completed"]},
     startDatetime:{[Op.lte]:transactionDate},endDatetime:{[Op.gt]:transactionDate},
   },order:[["endDatetime","ASC"],["id","ASC"]]});
@@ -86,9 +88,10 @@ async function resolveForWrite({body,row,details,campaigns,transaction}){
       if(!policy)throw httpError(409,"Snapshot promo transaksi tidak tersedia.");
     }else{
       const c=campaigns.get(String(promoId));
-      if(!c||!P.withinOffer(c,body.transactionDate))throw httpError(409,"Promo belum disetujui, sudah berakhir, atau tidak berlaku pada tanggal transaksi.");
+      if(!c||!P.withinOffer(c,body.transactionDate))throw httpError(409,"Promo belum aktif, sudah berakhir, atau tidak berlaku pada tanggal transaksi.");
       const customer=await Customer.findByPk(body.customerId,{transaction,attributes:["id","isActive"]});
       if(!customer?.isActive||!await remainingUses(c,body.customerId,row?.id,transaction))throw httpError(409,"Pelanggan tidak memenuhi syarat promo atau kuota telah habis.");
+      if(c.policyVersion===2&&c.promotionType==="voucher"&&(!c.voucherCode||body.voucherCode!==c.voucherCode))throw httpError(400,"Kode voucher tidak sesuai.");
       policy=P.policyFromCampaign(c);
     }
   }

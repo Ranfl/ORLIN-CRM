@@ -28,7 +28,6 @@ function MarketingConsent({customer,owner,onChanged}){
   });
   return <section className="rounded-xl border border-outline-variant/25 p-4 space-y-3">
     <h3 className="font-bold">Izin menerima promosi</h3>
-    <p className="text-xs text-on-surface-variant">Catat izin yang benar-benar diberikan pelanggan. Perubahan kontak atau penonaktifan membatalkan izin terkait.</p>
     {[['whatsapp','WhatsApp'],['email','Email']].map(([ch,label])=>{
       const granted=!!customer[ch+'ConsentAt'];
       return <div key={ch} className="flex flex-wrap gap-2 items-center justify-between text-sm">

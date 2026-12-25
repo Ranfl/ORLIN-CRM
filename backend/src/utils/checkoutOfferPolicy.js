@@ -67,9 +67,11 @@ function policyFromCampaign(c){
     description:c.offerDescription??null,
     maxUsesPerCustomer:c.checkoutOffer.maxUsesPerCustomer,
     bundleItems:c.checkoutOffer.bundleItems??null,bundlePrice:c.checkoutOffer.bundlePrice??null,
+    requiresVoucherCode:c.policyVersion===2&&c.promotionType==="voucher",
     approvedAt:new Date(c.checkoutApprovedAt).toISOString()};
 }
 function withinOffer(c,transactionDate,now=new Date()){
+  if(c.deletedAt||c.policyVersion===2&&(c.deliveryMode!=="live"||c.status!=="active"||!["discount","voucher"].includes(c.promotionType)))return false;
   if(!c.checkoutOffer||!c.checkoutApprovedAt||c.checkoutRevokedAt||["cancelled","completed"].includes(c.status)||!TYPES.includes(c.promotionType))return false;
   const start=+new Date(c.startDatetime),end=+new Date(c.endDatetime),approved=+new Date(c.checkoutApprovedAt);
   // Second precision matches persisted transaction_datetime. Never approve redemptions before approval or after expiration.

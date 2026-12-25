@@ -5,9 +5,9 @@ const {httpError}=require("../utils/account");
 const {assertOperationalMode}=require("../utils/operationalPolicy");
 const {randomCode,retryCode}=require("../utils/coreCodes");
 const {validatedContact,channels}=require("../utils/campaignPolicy");
-async function getCampaign(id,transaction,lock=false){
+async function getCampaign(id,transaction,lock=false,allowDeleted=false){
   const row=await Campaign.findByPk(id,{transaction,...(lock?{lock:transaction.LOCK.UPDATE}:{})});
-  if(!row)throw httpError(404,"Campaign tidak ditemukan.");return row;
+  if(!row||row.deletedAt&&!allowDeleted)throw httpError(404,"Campaign tidak ditemukan.");return row;
 }
 async function references(body,transaction){
   const run=await AnalysisRun.findByPk(body.analysisRunId,{transaction});
@@ -15,23 +15,43 @@ async function references(body,transaction){
   const segment=await Segment.findOne({where:{code:body.segmentCode,isActive:true},transaction});
   if(!segment)throw httpError(404,"Segment aktif tidak ditemukan.");
   if(body.promotionStrategyId!==null&&!await PromotionStrategy.findOne({where:{id:body.promotionStrategyId,segmentId:segment.id,isActive:true},transaction}))throw httpError(400,"Strategi promosi tidak sesuai dengan segment.");
-  const {segmentCode,...fields}=body;
+  const {segmentCode,maxUsesPerCustomer,emailImage,...fields}=body;
   return {...fields,segmentId:segment.id};
+}
+function newOffer(body,actor,previous=null){
+  const promo=body.promotionType!=="none";
+  const {imageKey}=require("../utils/campaignImage");
+  const image=Object.hasOwn(body,"emailImage")?body.emailImage:undefined;
+  return {policyVersion:2,checkoutOffer:promo?{maxUsesPerCustomer:body.maxUsesPerCustomer,approvedBy:String(actor)}:null,
+    checkoutApprovedAt:promo?new Date():null,checkoutRevokedAt:null,
+    voucherCode:body.promotionType==="voucher"?previous?.voucherCode||randomCode("VCH-"):null,
+    ...(!body.emailEnabled||image===null?{emailImageData:null,emailImageKey:null}:image!==undefined?{emailImageData:image,emailImageKey:imageKey()}:{})};
+}
+function withoutImage(row){
+  const plain=row.get({plain:true});delete plain.emailImageData;return plain;
 }
 async function createCampaign(body,actor){
   assertOperationalMode(body.deliveryMode);
   return retryCode(()=>sequelize.transaction(async transaction=>{
     const fields=await references(body,transaction);
-    return Campaign.create({...fields,campaignCode:randomCode("CMP"),status:"draft",createdBy:actor},{transaction});
-  }),["campaign_code","campaignCode"]);
+    return withoutImage(await Campaign.create({...fields,...newOffer(body,actor),campaignCode:randomCode("CMP"),status:"draft",createdBy:actor},{transaction,logging:false}));
+  }),["campaign_code","campaignCode","voucher_code","voucherCode","email_image_key","emailImageKey"]);
 }
-async function editCampaign(id,body){
+async function editCampaign(id,body,actor){
   assertOperationalMode(body.deliveryMode);
   return sequelize.transaction(async transaction=>{
     const c=await getCampaign(id,transaction,true);
     assertOperationalMode(c.deliveryMode);
-    if(c.status!=="draft"||c.checkoutApprovedAt||await CampaignTarget.count({where:{campaignId:id},transaction})||await CampaignDeliveryLog.count({where:{campaignId:id},transaction}))throw httpError(409,"Campaign hanya boleh diedit sebelum target dibekukan.");
-    return c.update(await references(body,transaction),{transaction});
+    if(c.status!=="draft"||(c.checkoutApprovedAt&&c.policyVersion!==2)||c.targetsFrozenAt||await CampaignTarget.count({where:{campaignId:id},transaction})||await CampaignDeliveryLog.count({where:{campaignId:id},transaction}))throw httpError(409,"Campaign hanya boleh diedit sebelum target dibekukan.");
+    return withoutImage(await c.update({...await references(body,transaction),...newOffer(body,actor,c)},{transaction,logging:false}));
+  });
+}
+async function deleteCampaign(id){
+  return sequelize.transaction(async transaction=>{
+    const c=await getCampaign(id,transaction,true);
+    if(!["draft","cancelled","completed"].includes(c.status))throw httpError(409,"Batalkan campaign terjadwal atau aktif sebelum menghapus.");
+    await c.update({deletedAt:new Date()},{transaction});
+    return {campaignId:c.id,deleted:true};
   });
 }
 async function candidates(c,transaction,lock=false){
@@ -47,8 +67,9 @@ async function candidates(c,transaction,lock=false){
 }
 const {allowedContact}=require("../utils/liveDeliveryPolicy");
 async function previewTargets(id){
-  const c=await getCampaign(id);
+  const c=await getCampaign(id,undefined,false,true);
   const frozenCount=await CampaignTarget.count({where:{campaignId:id}});
+  if(c.deletedAt)return {campaignId:c.id,eligibleTargets:0,frozenCount,targetFrozen:!!c.targetsFrozenAt,deliveryMode:c.deliveryMode,consentedTargets:0,consentedChannelCounts:{},note:"Campaign dihapus dari daftar; riwayat target tetap tersedia."};
   const {eligible,...stats}=await candidates(c);
   const all=await Customer.findAll({attributes:["id","isActive","whatsapp","email","whatsappConsentAt","emailConsentAt"]});
   const ids=frozenCount?new Set((await CampaignTarget.findAll({where:{campaignId:id},attributes:["customerId"]})).map(x=>String(x.customerId))):new Set(eligible.map(x=>String(x.id)));
@@ -97,4 +118,4 @@ async function freezeTargets(id){
     return {campaignId:c.id,totalTargets:eligible.length,alreadyFrozen:false};
   });
 }
-module.exports={getCampaign,createCampaign,editCampaign,previewTargets,freezeTargets,previewTargetPage,withDeliveryChannels};
+module.exports={newOffer,deleteCampaign,getCampaign,createCampaign,editCampaign,previewTargets,freezeTargets,previewTargetPage,withDeliveryChannels};

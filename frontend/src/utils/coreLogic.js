@@ -44,6 +44,7 @@ export function transactionPayload(form, original = null, estimate = null) {
   return { customerId: id, transactionDate: date + '+07:00', items,
     ...(fee!==undefined?{otherFee:fee}:{}),
     ...(promo!==undefined?{promoCampaignId:promo||null}:{}),
+    ...(promo&&form.voucherCode?.trim()?{voucherCode:form.voucherCode.trim().toUpperCase()}:{}),
     ...(estimate ? { expectedTotalAmount: String(estimate.totalAmount) } : {}),
     ...(original ? { revision: Number(original.revision) } : {}) };
 }

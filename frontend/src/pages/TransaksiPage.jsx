@@ -17,7 +17,7 @@ function CustomerPicker({ value, selected, onChange, disabled, allStatuses=false
 }
 function TransactionForm({ original, onSave, busy, error, initialCustomer }) {
   const [selected,setSelected]=useState(original?.customer||initialCustomer||null);
-  const [form,setForm]=useState({customerId:String(original?.customerId||initialCustomer?.id||''),transactionDate:original?wibLocal(original.transactionDate):wibLocal(),items:original?.items?.map(x=>({serviceId:String(x.serviceId),quantity:String(x.quantity)}))||[{serviceId:'',quantity:'1'}],otherFee:String(original?.otherFee??''),promoCampaignId:String(original?.promoCampaignId??'')});
+  const [form,setForm]=useState({customerId:String(original?.customerId||initialCustomer?.id||''),transactionDate:original?wibLocal(original.transactionDate):wibLocal(),items:original?.items?.map(x=>({serviceId:String(x.serviceId),quantity:String(x.quantity)}))||[{serviceId:'',quantity:'1'}],otherFee:String(original?.otherFee??''),promoCampaignId:String(original?.promoCampaignId??''),voucherCode:''});
   const [localError,setLocalError]=useState(null);
   const services=useResource('transaction-service-options',signal=>coreApi.services({status:'active'},signal));
   const masters=services.data?.services||[];
@@ -29,14 +29,15 @@ function TransactionForm({ original, onSave, busy, error, initialCustomer }) {
   const sameOriginal=!!original&&String(original.customerId)===form.customerId&&wibLocal(original.transactionDate)===normalizeLocalTime(form.transactionDate);
   const offers=checkoutChoices(promos.data?.offers,original,sameOriginal);
   const chosen=offers.find(p=>p.campaignId===form.promoCampaignId);
+  const needsVoucher=chosen?.requiresVoucherCode===true&&!(sameOriginal&&String(original?.promoCampaignId)===form.promoCampaignId);
   let estimate=null,quoteError=null;
   try{estimate=estimateCheckout(form.items,masters,original,form.otherFee,chosen);}catch(e){quoteError=e;}
   const invalidPromo=!!form.promoCampaignId&&!chosen;
-  const canSubmit=!busy&&services.status==='ready'&&!!estimate&&!!form.customerId&&!!form.transactionDate&&!invalidPromo&&!quoteError;
+  const canSubmit=!busy&&services.status==='ready'&&!!estimate&&!!form.customerId&&!!form.transactionDate&&!invalidPromo&&!quoteError&&(!needsVoucher||/^[A-Z0-9-]{1,32}$/.test(form.voucherCode.trim().toUpperCase()));
   const reloadQuote=()=>{setLocalError(null);services.reload();promos.reload();};
   return <form className="space-y-4" onSubmit={e=>{e.preventDefault();setLocalError(null);if(!canSubmit)return;try{onSave(transactionPayload(form,original,estimate));}catch(err){setLocalError(err);}}}>
-    <CustomerPicker value={form.customerId} selected={selected} disabled={busy} onChange={c=>{setSelected(c);setForm(f=>({...f,customerId:String(c?.id??''),promoCampaignId:String(c?.id??'')===f.customerId?f.promoCampaignId:''}));}}/>
-    <Field label="Tanggal & waktu transaksi (WIB)"><input type="datetime-local" step="1" max={wibLocal()} value={form.transactionDate} onChange={e=>setForm(f=>({...f,transactionDate:e.target.value,promoCampaignId:normalizeLocalTime(e.target.value)===normalizeLocalTime(f.transactionDate)?f.promoCampaignId:''}))} required disabled={busy} className={input}/></Field>
+    <CustomerPicker value={form.customerId} selected={selected} disabled={busy} onChange={c=>{setSelected(c);setForm(f=>({...f,customerId:String(c?.id??''),promoCampaignId:String(c?.id??'')===f.customerId?f.promoCampaignId:'',voucherCode:''}));}}/>
+    <Field label="Tanggal & waktu transaksi (WIB)"><input type="datetime-local" step="1" max={wibLocal()} value={form.transactionDate} onChange={e=>setForm(f=>({...f,transactionDate:e.target.value,promoCampaignId:normalizeLocalTime(e.target.value)===normalizeLocalTime(f.transactionDate)?f.promoCampaignId:'',voucherCode:''}))} required disabled={busy} className={input}/></Field>
     {original&&<p className="text-xs text-on-surface-variant">Layanan yang tetap dipilih menggunakan harga saat transaksi sebelumnya.</p>}
     <Resource resource={services}>
       <div className="space-y-2"><div className="flex justify-between items-center"><h3 className="font-bold">Item layanan</h3><Button icon="add" disabled={busy||form.items.length>=100} onClick={()=>setForm(f=>({...f,items:[...f.items,{serviceId:'',quantity:'1'}]}))}>Tambah item</Button></div>
@@ -44,8 +45,9 @@ function TransactionForm({ original, onSave, busy, error, initialCustomer }) {
     </Resource>
     <div className="grid sm:grid-cols-2 gap-3">
       <Field label="Biaya lainnya (Rp, opsional)"><input className={input} type="number" min="0" max="9999999999999.99" step="0.01" placeholder="0" value={form.otherFee} disabled={busy} onChange={e=>setForm(f=>({...f,otherFee:e.target.value}))}/></Field>
-      <Field label="Promo"><select className={input} value={form.promoCampaignId} disabled={busy||!form.customerId||!form.transactionDate||(!sameOriginal&&promos.status==='loading')} onChange={e=>setForm(f=>({...f,promoCampaignId:e.target.value}))}><option value="">Tanpa promo</option>{invalidPromo&&<option value={form.promoCampaignId}>Promo tidak tersedia</option>}{offers.map(p=><option key={p.campaignId} value={p.campaignId}>{p.campaignName}{p.remainingUses!=null?' · '+p.remainingUses+' tersisa':' · tercatat'}</option>)}</select></Field>
+      <Field label="Promo"><select className={input} value={form.promoCampaignId} disabled={busy||!form.customerId||!form.transactionDate||(!sameOriginal&&promos.status==='loading')} onChange={e=>setForm(f=>({...f,promoCampaignId:e.target.value,voucherCode:''}))}><option value="">Tanpa promo</option>{invalidPromo&&<option value={form.promoCampaignId}>Promo tidak tersedia</option>}{offers.map(p=><option key={p.campaignId} value={p.campaignId}>{p.campaignName}{p.remainingUses!=null?' · '+p.remainingUses+' tersisa':' · tercatat'}</option>)}</select></Field>
     </div>
+    {needsVoucher&&<Field label="Kode voucher *"><input className={input} value={form.voucherCode} maxLength={32} placeholder="Masukkan kode dari pelanggan" disabled={busy} onChange={e=>setForm(f=>({...f,voucherCode:e.target.value.toUpperCase()}))}/></Field>}
     {!form.customerId&&<p className="text-xs text-on-surface-variant">Pilih pelanggan untuk melihat promo yang dapat digunakan.</p>}
     {form.customerId&&promos.status==='ready'&&!offers.length&&<p className="text-xs text-on-surface-variant">Belum ada promo yang berlaku untuk pelanggan ini.</p>}
     {chosen&&chosen.type!=='bundling'&&<p className="text-xs text-on-surface-variant">{chosen.value!=null?(chosen.unit==='percent'?numberText(chosen.value)+'%':money(chosen.value))+' potongan layanan':chosen.description||'Promo tanpa potongan harga'}</p>}
@@ -95,6 +97,7 @@ function TransactionSummary({overview}) {
         {label:'Pelanggan bertransaksi',value:numberText(o.uniqueCustomers),icon:'groups'},
         {label:'Rata-rata transaksi',value:money(o.averageTransactionValue),icon:'analytics'}
       ]}/>
+      <p className="text-xs text-on-surface-variant">Transaksi selesai · {dates}</p>
     </div>;
   })()}</Resource>;
 }

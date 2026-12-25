@@ -36,6 +36,7 @@ router.post("/:id/checkout-approval",authorize("owner"),c.approveCheckout);
 router.patch("/:id/checkout-revoke",authorize("owner"),c.revokeCheckout);
 
 router.put("/:id", authorize("owner"), c.editCampaign);
+router.delete("/:id", authorize("owner"), c.deleteCampaign);
 
 router.post(
   "/:id/generate-targets",

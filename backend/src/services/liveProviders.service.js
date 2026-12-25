@@ -1,12 +1,21 @@
 // Fixed official API destinations. Never log request headers/bodies or raw provider errors.
 const axios=require("axios");
+const {imageUrl}=require("../utils/campaignImage");
 const {safeHtml}=require("../utils/liveDeliveryPolicy");
 const client=axios.create({timeout:12000,maxRedirects:0,validateStatus:()=>true,maxContentLength:1024*1024});
 const result=(status,errorMessage=null,providerMessageId=null)=>({status,errorMessage,providerMessageId});
+function voucherText(c){return c.policyVersion===2&&c.promotionType==="voucher"&&c.voucherCode?"\n\nKode voucher: "+c.voucherCode:"";}
+function promoText(c){
+  if(c.policyVersion!==2||!["discount","voucher"].includes(c.promotionType))return "";
+  const formatter=new Intl.NumberFormat("id-ID",{maximumFractionDigits:2});
+  const value=formatter.format(Number(c.promotionValue));
+  return "\n\n"+(c.promotionType==="voucher"?"Voucher":"Diskon")+": "+(c.promotionUnit==="percent"?value+"%":"Rp "+value)+" untuk subtotal layanan. Maksimal "+c.checkoutOffer.maxUsesPerCustomer+"x per pelanggan."+voucherText(c);
+}
+function emailHtml(c,env){const image=imageUrl(c.emailImageKey,env);return "<html><body><p>"+safeHtml(c.emailBody+promoText(c))+"</p>"+(image?'<p><img src="'+safeHtml(image)+'" alt="Foto campaign" width="600" style="max-width:100%;height:auto;display:block"></p>':"")+'<p><a href="{{ unsubscribe }}">Berhenti menerima email promosi</a></p></body></html>';}
 async function fonnte(campaign,recipient,{http=client,env=process.env}={}){
   try{
     const response=await http.post("https://api.fonnte.com/send",new URLSearchParams({
-      target:recipient,countryCode:"0",message:campaign.whatsappMessage+"\n\nJika tidak ingin menerima promo lagi, balas STOP."
+      target:recipient,countryCode:"0",message:campaign.whatsappMessage+promoText(campaign)+"\n\nJika tidak ingin menerima promo lagi, balas STOP."
     }).toString(),{headers:{Authorization:env.FONNTE_TOKEN,"Content-Type":"application/x-www-form-urlencoded"}});
     const data=response.data;
     if(response.status>=200&&response.status<300&&data?.status===true&&Array.isArray(data.id)&&data.id.length===1&&/^\d+$/.test(String(data.id[0])))
@@ -38,6 +47,7 @@ async function prepareBrevo(campaign,recipients,{http=client,env=process.env,wai
     return lastResponse;
   };
   try{
+    const htmlContent=emailHtml(campaign,env);
     const name="ORLIN "+campaign.campaignCode;
     const listId=positiveId(expect(await call("create-list","POST","/contacts/lists",{folderId:Number(env.BREVO_FOLDER_ID),name}),201).id);
     const included=[],excluded=[];
@@ -79,7 +89,6 @@ async function prepareBrevo(campaign,recipients,{http=client,env=process.env,wai
       if(seen.size===intended.size){verified=true;break;}
     }
     if(!verified)throw Error("Brevo membership could not be verified");
-    const htmlContent="<html><body><p>"+safeHtml(campaign.emailBody)+"</p><p><a href=\"{{ unsubscribe }}\">Berhenti menerima email promosi</a></p></body></html>";
     const created=expect(await call("create-draft","POST","/emailCampaigns",{name,subject:campaign.emailSubject,sender:{name:env.BREVO_SENDER_NAME,email:env.BREVO_SENDER_EMAIL},type:"classic",htmlContent,recipients:{listIds:[listId]}}),201);
     return {included,excluded,campaignId:positiveId(created.id)};
   }catch{
@@ -100,4 +109,4 @@ async function sendBrevo(campaignId,{http=client,env=process.env}={}){
     return result("unknown","Respons Brevo tidak memastikan penerimaan.",String(campaignId));
   }catch{return result("unknown","Koneksi Brevo terputus; periksa dashboard provider.",String(campaignId));}
 }
-module.exports={fonnte,prepareBrevo,sendBrevo};
+module.exports={emailHtml,promoText,voucherText,fonnte,prepareBrevo,sendBrevo};

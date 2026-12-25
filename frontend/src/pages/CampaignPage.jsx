@@ -13,6 +13,8 @@ import {
   SummaryStrip,
   Field,
   ErrorNote,
+  Dialog,
+  useTask,
   card,
   input,
 } from "../components/CoreUI.jsx";
@@ -49,11 +51,13 @@ export default function CampaignPage({
     [endDate, setEnd] = useState(""),
     [selected, setSelected] = useState(null),
     [create, setCreate] = useState(null),
+    [deleting,setDeleting]=useState(null),
     [sort, setSort] = useState({
       sortBy: "created_at",
       sortDirection: "desc",
     });
 
+  const deleteTask=useTask();
   const keyword = useDebounced(search),
     error = dateFilterError(startDate, endDate);
 
@@ -71,7 +75,7 @@ export default function CampaignPage({
   const list = useResource(
     ["campaign-list", query],
     (signal) => api.campaigns(query, signal),
-    { enabled: !selected && !error },
+    { enabled: !selected && !error, pollMs:10000 },
   );
 
   const filtered = Boolean(keyword || status !== "all" || startDate || endDate);
@@ -317,12 +321,12 @@ export default function CampaignPage({
                   </Cell>
 
                   <Cell>
-                    <Button
+                    <div className="flex flex-wrap gap-2"><Button
                       icon="visibility"
                       onClick={() => setSelected(String(c.id))}
                     >
                       Detail
-                    </Button>
+                    </Button>{owner&&<Button icon="delete" disabled={["active","scheduled"].includes(c.status)} title={["active","scheduled"].includes(c.status)?"Batalkan campaign terlebih dahulu":"Hapus campaign"} onClick={()=>{deleteTask.clear();setDeleting(c);}}>Hapus</Button>}</div>
                   </Cell>
                 </tr>
               ))}
@@ -337,6 +341,10 @@ export default function CampaignPage({
         )}
       </section>
 
+      {deleting&&owner&&<Dialog title="Hapus campaign?" busy={deleteTask.busy} onClose={()=>setDeleting(null)}>
+        <div className="space-y-4"><p className="text-sm">Hapus <b>{deleting.campaignName}</b> dari daftar campaign? Riwayat pengiriman dan transaksi tetap tersimpan.</p>
+          <ErrorNote error={deleteTask.error}/><div className="flex justify-end gap-2"><Button disabled={deleteTask.busy} onClick={()=>setDeleting(null)}>Batal</Button><Button primary icon="delete" disabled={deleteTask.busy} onClick={()=>deleteTask.run(async signal=>{await api.remove(deleting.id);if(signal.aborted)return;setDeleting(null);setPage(1);list.reload();onShowToast?.("Campaign dihapus dari daftar.","check_circle");})}>{deleteTask.busy?"Menghapus...":"Hapus campaign"}</Button></div></div>
+      </Dialog>}
       {create && owner && (
         <CampaignForm
           intent={create}

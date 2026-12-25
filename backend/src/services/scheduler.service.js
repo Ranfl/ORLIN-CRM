@@ -82,7 +82,7 @@ async function campaignTick(now = new Date()) {
   if(!modes.length)return;
   const due = await Campaign.findAll({
     where: {
-      deliveryMode: { [Op.in]: modes },
+      deletedAt:null,deliveryMode: { [Op.in]: modes },
       [Op.and]: [{[Op.or]:[{deliveryMode:"simulation"},{liveAuthorizedAt:{[Op.ne]:null}}]}],
       [Op.or]: [
         { status: "scheduled", startDatetime: { [Op.lte]: now } },
@@ -93,7 +93,7 @@ async function campaignTick(now = new Date()) {
   });
   for (const row of due) {
     try { await transition(row.id, null, { automatic: true, now }); }
-    catch (error) { console.error("[Scheduler] Campaign transition failed:", error.code || error.name); }
+    catch (error) { console.error("[Scheduler] Campaign "+row.id+" transition failed:", error.status || error.code || error.name); }
   }
 }
 async function runTick(now = new Date()) {
@@ -103,47 +103,47 @@ async function runTick(now = new Date()) {
     catch(error){console.error("[Scheduler] "+name+" failed:",error.code||error.name);}
   }
 }
-let dispatchRunning=false;
-let timer = null,
-  running = false;
+let dispatchRunning=false, running=false, maintenanceRunning=false;
+let timer=null, maintenanceTimer=null;
+async function runCampaignDeliveryTick({transitionDue=campaignTick,dispatch=live.tick}={}){
+  await transitionDue();
+  // Transitions commit before this tick claims messages. Provider latency must not
+  // block later transition ticks (the dispatch lock is separate).
+  if(dispatchRunning)return;
+  dispatchRunning=true;
+  void Promise.resolve().then(()=>dispatch()).catch(e=>console.error("[Dispatch] Tick failed:",e.code||e.name)).finally(()=>{dispatchRunning=false;});
+}
 function startScheduler() {
-  if (process.env.CRM_SCHEDULER_ENABLED !== "true") {
-    console.log("[Scheduler] Disabled.");
-    return;
-  }
-  if (timer) return;
-  const tick = async () => {
-    if (running) return;
-    running = true;
-    try {
-      await runTick();
-    } catch (error) {
-      console.error("[Scheduler] Tick failed:", error.code || error.name);
-    } finally {
-      running = false;
-    }
+  if(process.env.CRM_SCHEDULER_ENABLED!=="true"){console.log("[Scheduler] Disabled.");return;}
+  if(timer)return;
+  const poll=async()=>{
+    if(running)return;
+    running=true;
+    try{await runCampaignDeliveryTick();}catch(error){console.error("[Scheduler] Campaign tick failed:",error.code||error.name);}
+    finally{running=false;}
   };
-  const poll=()=>{
-    void tick();
-    if(!dispatchRunning){
-      dispatchRunning=true;
-      void live.tick().catch(e=>console.error("[Dispatch] Tick failed:",e.code||e.name)).finally(()=>{dispatchRunning=false;});
-    }
+  const maintenance=async()=>{
+    if(maintenanceRunning)return;
+    maintenanceRunning=true;
+    try{for(const job of [weeklyCatchup,insightLatest])try{await job();}catch(error){console.error("[Scheduler] Maintenance failed:",error.code||error.name);}}
+    finally{maintenanceRunning=false;}
   };
-  timer = setInterval(poll, 30000);
-  timer.unref();
-  poll();
-  console.log("[Scheduler] Enabled: 30s polling; notifications, CRM insights, and gated live dispatch.");
+  timer=setInterval(poll,10000);timer.unref();
+  maintenanceTimer=setInterval(maintenance,30000);maintenanceTimer.unref();
+  void poll();void maintenance();
+  console.log("[Scheduler] Enabled: campaign 10s polling; transitions before dispatch, notification maintenance 30s.");
 }
 function stopScheduler() {
   if (timer) clearInterval(timer);
-  timer = null;
+  if(maintenanceTimer)clearInterval(maintenanceTimer);
+  timer = null;maintenanceTimer=null;
 }
 module.exports = {
   startScheduler,
   stopScheduler,
   runTick,
   campaignTick,
+  runCampaignDeliveryTick,
   weeklyCatchup,
   insightLatest,
 };

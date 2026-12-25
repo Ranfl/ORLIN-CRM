@@ -24,4 +24,14 @@ router.get('/services/featured', async (_req,res,next) => {
   } catch(error) { return next(error); }
 });
 
+// Unguessable, immutable public marketing image. No customer/session data.
+router.get('/campaign-images/:key',async(req,res,next)=>{
+  try{
+    if(!/^[a-f0-9]{48}$/.test(req.params.key))return res.sendStatus(404);
+    const row=await require('../models/Campaign').unscoped().findOne({where:{emailImageKey:req.params.key},attributes:["emailImageData"],logging:false});
+    if(!row?.emailImageData)return res.sendStatus(404);
+    res.set({"Content-Type":"image/jpeg","X-Content-Type-Options":"nosniff","Cross-Origin-Resource-Policy":"cross-origin","Cache-Control":"public, max-age=604800, immutable"});
+    return res.send(row.emailImageData);
+  }catch(e){next(e);}
+});
 module.exports = router;

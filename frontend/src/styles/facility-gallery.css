@@ -1,0 +1,78 @@
+/* Scoped to the ORLIN landing page facility gallery. */
+.orlin-facility-gallery {
+  --orlin-gallery-step: 65%;
+  --orlin-gallery-card: clamp(225px, 25vw, 300px);
+  max-width: 1150px;
+  margin-inline: auto;
+}
+
+.orlin-facility-stage {
+  position: relative;
+  isolation: isolate;
+  height: clamp(370px, 42vw, 470px);
+}
+
+.orlin-facility-card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--orlin-gallery-card);
+  z-index: var(--card-layer);
+  transform:
+    translate(-50%, -50%)
+    translateX(calc(var(--card-offset) * var(--orlin-gallery-step)))
+    translateY(var(--card-drop))
+    rotate(var(--card-angle))
+    scale(var(--card-scale));
+  transform-origin: center;
+  transition: transform 550ms cubic-bezier(.22, .8, .22, 1),
+              opacity 400ms ease, box-shadow 350ms ease,
+              visibility 400ms;
+}
+
+.orlin-facility-card[data-active="true"] {
+  box-shadow: 0 22px 48px rgb(60 35 20 / 18%);
+}
+
+.orlin-facility-card:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+
+.orlin-facility-photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+}
+
+/* Bring the sides closer together on tablets. */
+@media (min-width: 640px) and (max-width: 1023px) {
+  .orlin-facility-gallery {
+    --orlin-gallery-step: 46%;
+  }
+}
+
+/* Three visible cards on narrow screens; all five remain navigable. */
+@media (max-width: 639px) {
+  .orlin-facility-gallery {
+    --orlin-gallery-step: 17%;
+    --orlin-gallery-card: min(76%, 285px);
+  }
+
+  .orlin-facility-stage {
+    height: clamp(310px, 99vw, 420px);
+  }
+
+  .orlin-facility-card[data-distance="2"] {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orlin-facility-card {
+    transition: none;
+  }
+}

@@ -17,6 +17,7 @@ export const marketingApi={
   save:(value,body)=>mutate(value?path(value):'/api/campaigns',value?'PUT':'POST',body),
   approveCheckout:(id,body)=>mutate(path(id,"/checkout-approval"),"POST",body),
   revokeCheckout:id=>mutate(path(id,"/checkout-revoke"),"PATCH"),
+  remove:value=>mutate(path(value),"DELETE"),
   freeze:value=>mutate(path(value,'/generate-targets'),'POST'),
   simulate:value=>mutate(path(value,'/simulate'),'POST'),
   testDelivery:value=>mutate(path(value,'/test-delivery'),'POST'),

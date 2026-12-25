@@ -57,7 +57,7 @@ function serviceBody(body) {
 }
 function transactionBody(body, isUpdate = false) {
   const fields = ["customerId", "transactionDate", "items"];
-  const optional=["otherFee","promoCampaignId","expectedTotalAmount"];
+  const optional=["otherFee","promoCampaignId","expectedTotalAmount","voucherCode"];
   checkBody(body, isUpdate ? [...fields,...optional,"revision"] : [...fields,...optional], isUpdate ? [...fields, "revision"] : fields);
   if (!Array.isArray(body.items) || body.items.length < 1 || body.items.length > 100) {
     throw httpError(400, "Transaksi harus berisi 1-100 jenis layanan.");
@@ -68,8 +68,11 @@ function transactionBody(body, isUpdate = false) {
       quantity: integer(item.quantity === undefined ? 1 : item.quantity, 1, 1000, "Quantity") };
   });
   if (new Set(items.map((x) => x.serviceId)).size !== items.length) throw httpError(400, "Layanan tidak boleh duplikat.");
+  const voucherCode=body.voucherCode==null?null:typeof body.voucherCode==="string"?body.voucherCode.trim().toUpperCase():"";
+  if(voucherCode!==null&&!/^[A-Z0-9-]{1,32}$/.test(voucherCode))throw httpError(400,"Kode voucher tidak valid.");
   return { customerId: id(body.customerId), transactionDate: parseTransactionDate(body.transactionDate),
     items,
+    ...(voucherCode!==null?{voucherCode}:{}),
     ...(Object.hasOwn(body,"otherFee")?{otherFee:decimal(cents(body.otherFee))}:{}),
     ...(Object.hasOwn(body,"promoCampaignId")?{promoCampaignId:body.promoCampaignId===null?null:id(body.promoCampaignId)}:{}),
     ...(Object.hasOwn(body,"expectedTotalAmount")?{expectedTotalAmount:decimal(cents(body.expectedTotalAmount))}:{}),

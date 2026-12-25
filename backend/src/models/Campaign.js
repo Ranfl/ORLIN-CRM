@@ -48,6 +48,7 @@ const Campaign = sequelize.define(
         "voucher",
         "bundling",
         "other",
+        "none",
       ),
       allowNull: false,
       field: "promotion_type",
@@ -176,6 +177,12 @@ const Campaign = sequelize.define(
       field: "last_transition_reason",
     },
 
+    policyVersion: { type: DataTypes.TINYINT.UNSIGNED, allowNull: true, field: "campaign_policy_version" },
+    deletedAt: { type: DataTypes.DATE(3), allowNull: true, field: "deleted_at" },
+    voucherCode: { type: DataTypes.STRING(32), allowNull: true, unique: true, field: "voucher_code" },
+    emailImageKey: { type: DataTypes.STRING(48), allowNull: true, unique: true, field: "email_image_key" },
+    emailImageData: { type: DataTypes.BLOB("medium"), allowNull: true, field: "email_image_data" },
+
     checkoutOffer: { type: DataTypes.JSON, allowNull: true, field: "checkout_offer" },
     checkoutApprovedAt: { type: DataTypes.DATE(3), allowNull: true, field: "checkout_approved_at" },
     checkoutRevokedAt: { type: DataTypes.DATE(3), allowNull: true, field: "checkout_revoked_at" },
@@ -188,6 +195,7 @@ const Campaign = sequelize.define(
   },
   {
     tableName: "campaigns",
+    defaultScope: { attributes: { exclude: ["emailImageData"] } },
 
     timestamps: true,
 

@@ -478,7 +478,7 @@ const getRecentCampaigns = async (activeOnly = false) => {
       (SELECT COUNT(DISTINCT l.customer_id) FROM campaign_delivery_logs l WHERE l.campaign_id=c.id AND l.status='accepted') AS acceptedTargets,
       (SELECT COUNT(*) FROM transactions t WHERE t.promo_campaign_id=c.id AND t.status='completed') AS redeemedTransactions
       FROM campaigns c LEFT JOIN segments s ON c.segment_id=s.id
-      WHERE c.delivery_mode='live' ${activeOnly ? "AND c.status='active'" : ""}
+      WHERE c.deleted_at IS NULL AND c.delivery_mode='live' ${activeOnly ? "AND c.status='active'" : ""}
       ORDER BY c.created_at DESC,c.id DESC LIMIT ${activeOnly ? 2 : 5}`,
     { type: QueryTypes.SELECT }
   );
@@ -581,7 +581,7 @@ const getUnreadNotificationCount = async (userId) => {
 
 async function getCampaignCounts() {
   const rows = await sequelize.query(
-    "SELECT status, COUNT(*) AS total FROM campaigns WHERE delivery_mode='live' GROUP BY status",
+    "SELECT status, COUNT(*) AS total FROM campaigns WHERE deleted_at IS NULL AND delivery_mode='live' GROUP BY status",
     { type: QueryTypes.SELECT },
   );
   const counts = {

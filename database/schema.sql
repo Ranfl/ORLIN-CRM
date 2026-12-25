@@ -374,7 +374,8 @@ CREATE TABLE campaigns (
         'cashback',
         'voucher',
         'bundling',
-        'other'
+        'other',
+        'none'
     ) NOT NULL DEFAULT 'other',
 
     promotion_value DECIMAL(15,2) NULL,
@@ -396,6 +397,13 @@ CREATE TABLE campaigns (
 
     email_subject VARCHAR(255) NULL,
     email_body TEXT NULL,
+    campaign_policy_version TINYINT UNSIGNED NULL,
+    deleted_at DATETIME(3) NULL,
+    voucher_code VARCHAR(32) NULL,
+    email_image_key VARCHAR(48) NULL,
+    email_image_data MEDIUMBLOB NULL,
+    UNIQUE KEY uq_campaign_voucher_code (voucher_code),
+    UNIQUE KEY uq_campaign_email_image_key (email_image_key),
 
     -- simulation = tidak benar-benar dikirim
     -- test       = kirim ke kontak testing

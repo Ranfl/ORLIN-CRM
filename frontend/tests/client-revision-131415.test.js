@@ -5,7 +5,7 @@ import {initialCampaign,campaignPayload} from '../src/utils/marketingLogic.js';
 import {marketingApi} from '../src/api/marketing.js';
 const source=p=>readFileSync(new URL('../src/'+p,import.meta.url),'utf8');
 const now=Date.parse('2026-12-21T12:00:00+07:00');
-const form={...initialCampaign(null,{analysisRunId:7,segmentCode:'LOYAL'},now),campaignName:'Promo Loyal',promotionValue:'10',whatsappMessage:'Promo pelanggan loyal'};
+const form={...initialCampaign(null,{analysisRunId:7,segmentCode:'LOYAL'},now),campaignName:'Promo Loyal',promotionValue:'10',whatsappEnabled:true,emailEnabled:false,whatsappMessage:'Promo pelanggan loyal'};
 const options={run:{id:7,status:'completed'},strategies:[],now};
 
 test('draft validation gives specific feedback; all supported offer types remain available',()=>{
@@ -17,11 +17,11 @@ test('draft validation gives specific feedback; all supported offer types remain
     [{promotionValue:''},/Diskon/],
     [{whatsappMessage:''},/Pesan WhatsApp/],
     [{whatsappEnabled:false,emailEnabled:false},/minimal satu channel/],
-    [{promotionType:'bundling',offerDescription:''},/Deskripsi penawaran/],
+    [{promotionType:'bundling',offerDescription:''},/Jenis promosi/],
     [{promotionType:'cashback'},/Jenis promosi/],
   ])assert.throws(()=>campaignPayload({...form,...patch},options),message);
-  for(const type of ['discount','voucher','bundling','other']){
-    const body=campaignPayload({...form,promotionType:type,promotionValue:type==='discount'?'10':'',offerDescription:'Syarat promo'},options);
+  for(const type of ['discount','voucher','none']){
+    const body=campaignPayload({...form,promotionType:type,promotionValue:type==='none'?'':'10',offerDescription:'Syarat promo'},options);
     assert.equal(body.promotionType,type);assert.equal(body.deliveryMode,'live');
   }
   const jsx=source('components/marketing/CampaignForm.jsx');
@@ -52,8 +52,8 @@ test('checkout and message delivery are separated without losing campaign action
   assert.match(detail,/owner\s*&&\s*c\s*&&\s*allowed\.edit/);
   for(const call of ['freeze','transition','readiness','preview','summary'])assert.match(detail,new RegExp('api\\.'+call+'\\('));
   assert.doesNotMatch(detail,/api\.(?:simulate|testDelivery)\(/);
-  for(const call of ['approveCheckout','revokeCheckout'])assert.match(checkout,new RegExp('marketingApi\\.'+call+'\\('));
-  assert.match(checkout,/owner&&!ended/);
+  for(const call of ['approveCheckout','revokeCheckout'])assert.doesNotMatch(checkout,new RegExp('marketingApi\\.'+call+'\\('));
+  assert.match(checkout,/c.status==='active'/);
   assert.match(checkout,/<SummaryStrip items=/);
 });
 test('assistant and notification UI changes do not remove existing workflows',()=>{

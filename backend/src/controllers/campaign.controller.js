@@ -60,7 +60,7 @@ const createCampaign = handler(async (req, res) =>
 );
 const editCampaign = handler(async (req, res) =>
   ok(res, {
-    campaign: await S.editCampaign(id(req.params.id), campaignBody(req.body)),
+    campaign: await S.editCampaign(id(req.params.id), campaignBody(req.body),req.user.id),
   }),
 );
 const getCampaigns = handler(async (req, res) => {
@@ -75,6 +75,7 @@ const getCampaigns = handler(async (req, res) => {
   const keyword = search(req.query.search),
     { startDate, endDate } = dateFilters(req.query);
   const where = {
+    deletedAt:null,
     ...(status === "all" ? {} : { status }),
     ...(mode === "all" ? {} : { deliveryMode: mode }),
   };
@@ -100,7 +101,7 @@ const getCampaigns = handler(async (req, res) => {
 });
 const getCampaignById = handler(async (req, res) => {
   const campaignId = id(req.params.id);
-  await S.getCampaign(campaignId);
+  await S.getCampaign(campaignId,undefined,false,true);
   const campaign = await Campaign.findByPk(campaignId, { include: includes() });
   const targetCount = await CampaignTarget.count({ where: { campaignId } });
   const usageWhere={promoCampaignId:campaignId,status:"completed"};
@@ -118,7 +119,7 @@ const getCampaignById = handler(async (req, res) => {
   });
 });
 const getReadiness = handler(async (req, res) =>
-  ok(res, deliveryReadiness(await S.getCampaign(id(req.params.id)))),
+  ok(res, deliveryReadiness(await S.getCampaign(id(req.params.id),undefined,false,true))),
 );
 const previewTargets = handler(async (req, res) =>
   ok(res, await S.previewTargets(id(req.params.id))),
@@ -148,15 +149,15 @@ const getTargets = handler(async (req, res) => {
   });
   // Preserve the existing frozen-only contract for integrations not requesting auto.
   if (view === "frozen") {
-    await S.getCampaign(campaignId);
+    await S.getCampaign(campaignId,undefined,false,true);
     const { count, rows } = await frozenPage();
     return ok(res, { targets: rows, pagination: pageInfo(count, page, limit) });
   }
   // A single transaction keeps the mode decision and the matching page consistent.
   const data = await sequelize.transaction(async transaction => {
-    const campaign = await S.getCampaign(campaignId, transaction);
+    const campaign = await S.getCampaign(campaignId,transaction,false,true);
     const countFrozen = await CampaignTarget.count({ where: { campaignId }, transaction });
-    const preview = campaign.deliveryMode === "live" && campaign.status === "draft" &&
+    const preview = !campaign.deletedAt && campaign.deliveryMode === "live" && campaign.status === "draft" &&
       !campaign.targetsFrozenAt && Number(countFrozen) === 0;
     const { count, rows } = preview
       ? await S.previewTargetPage(campaign, {sortBy:req.query.sortBy,sortDirection:req.query.sortDirection,offset,limit}, transaction)
@@ -174,7 +175,7 @@ const simulateDelivery = handler(async (req, res) => {
 });
 const testDelivery = handler(async () => D.testCampaignDelivery());
 const getDeliverySummary = handler(async (req, res) => {
-  const campaign = await S.getCampaign(id(req.params.id));
+  const campaign = await S.getCampaign(id(req.params.id),undefined,false,true);
   const logs = await CampaignDeliveryLog.findAll({
     where: { campaignId: campaign.id },
     attributes: ["channel", "status", "customerId"],
@@ -199,7 +200,7 @@ const getDeliverySummary = handler(async (req, res) => {
 });
 const getDeliveryLogs = handler(async (req, res) => {
   const campaignId = id(req.params.id);
-  await S.getCampaign(campaignId);
+  await S.getCampaign(campaignId,undefined,false,true);
   const { page, limit, offset } = pagination(req.query, 20);
   const channel = option(
     req.query.channel,
@@ -234,6 +235,7 @@ const getDeliveryLogs = handler(async (req, res) => {
   ok(res, { logs: rows, pagination: pageInfo(count, page, limit) });
 });
 module.exports = {
+  deleteCampaign:handler(async(req,res)=>ok(res,await S.deleteCampaign(id(req.params.id)))),
   approveCheckout:handler(async(req,res)=>ok(res,{campaign:await checkout.approval(id(req.params.id),req.body,req.user.id)})),
   revokeCheckout:handler(async(req,res)=>ok(res,{campaign:await checkout.revoke(id(req.params.id),req.user.id)})),
   createCampaign,
