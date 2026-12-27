@@ -398,12 +398,16 @@ paths:
                           required:
                           - serviceName
                           - price
+                          - priceMax
                           properties:
                             serviceName:
                               type: string
                             price:
                               type: string
-                              description: Harga master DECIMAL (rupiah)
+                              description: Harga minimum DECIMAL (rupiah).
+                            priceMax:
+                              type: string
+                              description: Harga maksimum DECIMAL (rupiah).
               example:
                 success: true
                 data:
@@ -1268,6 +1272,9 @@ paths:
                             type: string
                           price:
                             type: string
+                          priceMax:
+                            type: string
+                            nullable: true
                           isActive:
                             type: boolean
                           created_at:
@@ -1409,6 +1416,9 @@ paths:
                             type: string
                           price:
                             type: string
+                          priceMax:
+                            type: string
+                            nullable: true
                           isActive:
                             type: boolean
                           created_at:
@@ -1537,6 +1547,9 @@ paths:
                             type: string
                           price:
                             type: string
+                          priceMax:
+                            type: string
+                            nullable: true
                           isActive:
                             type: boolean
                           created_at:
@@ -1642,7 +1655,15 @@ paths:
                 serviceName:
                   type: string
                 price:
-                  type: integer
+                  oneOf:
+                  - type: number
+                  - type: string
+                  description: Harga minimum. Harga tetap jika priceMax sama atau tidak diisi.
+                priceMax:
+                  oneOf:
+                  - type: number
+                  - type: string
+                  description: Harga maksimum, tidak boleh lebih rendah dari price.
               required:
               - serviceName
               - price
@@ -2312,11 +2333,15 @@ paths:
                         type: integer
                       quantity:
                         type: integer
+                      unitPrice:
+                        type: string
+                        description: Harga aktual dalam rentang master. Jika dihilangkan, gunakan snapshot lama atau harga minimum.
                 revision:
                   type: integer
                 otherFee: &id015
                   type: string
                   pattern: ^\d{1,13}(\.\d{1,2})?$
+                  description: Legacy saja. Transaksi baru wajib nol; koreksi hanya boleh mempertahankan biaya tercatat.
                 promoCampaignId:
                   type: integer
                   format: int64
@@ -9235,6 +9260,9 @@ paths:
                               type: string
                             price:
                               type: string
+                            priceMax:
+                              type: string
+                              nullable: true
                             isActive:
                               type: boolean
                             created_at:
@@ -9362,6 +9390,9 @@ paths:
                             type: string
                           price:
                             type: string
+                          priceMax:
+                            type: string
+                            nullable: true
                           isActive:
                             type: boolean
                           created_at:
@@ -9467,7 +9498,15 @@ paths:
                 serviceName:
                   type: string
                 price:
-                  type: integer
+                  oneOf:
+                  - type: number
+                  - type: string
+                  description: Harga minimum. Harga tetap jika priceMax sama atau tidak diisi.
+                priceMax:
+                  oneOf:
+                  - type: number
+                  - type: string
+                  description: Harga maksimum, tidak boleh lebih rendah dari price.
               required:
               - serviceName
               - price
@@ -9945,6 +9984,9 @@ paths:
                         type: integer
                       quantity:
                         type: integer
+                      unitPrice:
+                        type: string
+                        description: Harga aktual dalam rentang master. Default harga minimum.
                 otherFee: *id015
                 promoCampaignId:
                   type: integer
@@ -9970,7 +10012,7 @@ paths:
               items:
               - serviceId: 1
                 quantity: 1
-              otherFee: '20000.00'
+              otherFee: '0.00'
               promoCampaignId: null
   /api/transactions/{id}/history:
     get:
@@ -11528,6 +11570,9 @@ paths:
                             type: string
                           price:
                             type: string
+                          priceMax:
+                            type: string
+                            nullable: true
                           isActive:
                             type: boolean
                           created_at:
@@ -13973,6 +14018,7 @@ paths:
                   services:
                   - serviceName: Layanan Contoh
                     price: '150000.00'
+                    priceMax: '150000.00'
         '500':
           description: Internal server error.
           content:

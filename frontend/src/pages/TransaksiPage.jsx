@@ -5,7 +5,7 @@ import { checkoutChoices, normalizeLocalTime, sourceLabel, TRANSACTION_PERIODS, 
 import TransactionCharts from '../components/transactions/TransactionCharts.jsx';
 import PagedPicker from '../components/PagedPicker.jsx';
 import { useResource, useDebounced } from '../hooks/useResource.js';
-import { active, money, numberText, todayWib, wibLocal, showDate, editableTransaction, transactionPayload, estimateCheckout, downloadCsv, collectPages } from '../utils/coreLogic.js';
+import { active, money, flexiblePrice, servicePriceLabel, itemUnitPrice, numberText, todayWib, wibLocal, showDate, editableTransaction, transactionPayload, estimateCheckout, downloadCsv, collectPages } from '../utils/coreLogic.js';
 import { Button, IconAction, Header, Disclosure, SummaryStrip, Status, Tabs, Search, Resource, Table, Cell, Pagination, Dialog, Field, ErrorNote, useTask, card, input } from '../components/CoreUI.jsx';
 
 function CustomerPicker({ value, selected, onChange, disabled, allStatuses=false }) {
@@ -17,13 +17,18 @@ function CustomerPicker({ value, selected, onChange, disabled, allStatuses=false
 }
 function TransactionForm({ original, onSave, busy, error, initialCustomer }) {
   const [selected,setSelected]=useState(original?.customer||initialCustomer||null);
-  const [form,setForm]=useState({customerId:String(original?.customerId||initialCustomer?.id||''),transactionDate:original?wibLocal(original.transactionDate):wibLocal(),items:original?.items?.map(x=>({serviceId:String(x.serviceId),quantity:String(x.quantity)}))||[{serviceId:'',quantity:'1'}],otherFee:String(original?.otherFee??''),promoCampaignId:String(original?.promoCampaignId??''),voucherCode:''});
+  const [form,setForm]=useState({customerId:String(original?.customerId||initialCustomer?.id||''),transactionDate:original?wibLocal(original.transactionDate):wibLocal(),items:original?.items?.map(x=>({serviceId:String(x.serviceId),quantity:String(x.quantity)}))||[{serviceId:'',quantity:'1'}],promoCampaignId:String(original?.promoCampaignId??''),voucherCode:''});
   const [localError,setLocalError]=useState(null);
-  const services=useResource('transaction-service-options',signal=>coreApi.services({status:'active'},signal));
+  const services=useResource(['transaction-service-options',!!original],signal=>coreApi.services({status:original?'all':'active'},signal));
   const masters=services.data?.services||[];
-  const choices=new Map(masters.map(s=>[String(s.id),s]));
+  const choices=new Map(masters.filter(s=>active(s)||original?.items?.some(i=>String(i.serviceId)===String(s.id))).map(s=>[String(s.id),s]));
   for(const item of original?.items||[]) if(!choices.has(String(item.serviceId))) choices.set(String(item.serviceId),{id:item.serviceId,serviceName:item.service?.serviceName||'Layanan #'+item.serviceId,price:item.unitPrice,isActive:false});
   const update=(idx,key,value)=>setForm(f=>({...f,items:f.items.map((x,i)=>i===idx?{...x,[key]:value}:x)}));
+  const selectService=(idx,serviceId)=>setForm(f=>({...f,items:f.items.map((x,i)=>{
+    if(i!==idx)return x;
+    const service=choices.get(serviceId), prior=original?.items?.find(item=>String(item.serviceId)===serviceId);
+    return {serviceId,quantity:x.quantity,...(!prior&&flexiblePrice(service)?{unitPrice:String(service.price)}:{})};
+  })}));
   const promoQuery={customerId:form.customerId,transactionDate:form.transactionDate,transactionId:original?.id};
   const promos=useResource(['checkout-promos',promoQuery],signal=>coreApi.eligiblePromos(promoQuery,signal),{enabled:!!form.customerId&&!!form.transactionDate});
   const sameOriginal=!!original&&String(original.customerId)===form.customerId&&wibLocal(original.transactionDate)===normalizeLocalTime(form.transactionDate);
@@ -31,20 +36,40 @@ function TransactionForm({ original, onSave, busy, error, initialCustomer }) {
   const chosen=offers.find(p=>p.campaignId===form.promoCampaignId);
   const needsVoucher=chosen?.requiresVoucherCode===true&&!(sameOriginal&&String(original?.promoCampaignId)===form.promoCampaignId);
   let estimate=null,quoteError=null;
-  try{estimate=estimateCheckout(form.items,masters,original,form.otherFee,chosen);}catch(e){quoteError=e;}
+  try{estimate=estimateCheckout(form.items,masters,original,original?.otherFee??0,chosen);}catch(e){quoteError=e;}
   const invalidPromo=!!form.promoCampaignId&&!chosen;
   const canSubmit=!busy&&services.status==='ready'&&!!estimate&&!!form.customerId&&!!form.transactionDate&&!invalidPromo&&!quoteError&&(!needsVoucher||/^[A-Z0-9-]{1,32}$/.test(form.voucherCode.trim().toUpperCase()));
   const reloadQuote=()=>{setLocalError(null);services.reload();promos.reload();};
   return <form className="space-y-4" onSubmit={e=>{e.preventDefault();setLocalError(null);if(!canSubmit)return;try{onSave(transactionPayload(form,original,estimate));}catch(err){setLocalError(err);}}}>
     <CustomerPicker value={form.customerId} selected={selected} disabled={busy} onChange={c=>{setSelected(c);setForm(f=>({...f,customerId:String(c?.id??''),promoCampaignId:String(c?.id??'')===f.customerId?f.promoCampaignId:'',voucherCode:''}));}}/>
     <Field label="Tanggal & waktu transaksi (WIB)"><input type="datetime-local" step="1" max={wibLocal()} value={form.transactionDate} onChange={e=>setForm(f=>({...f,transactionDate:e.target.value,promoCampaignId:normalizeLocalTime(e.target.value)===normalizeLocalTime(f.transactionDate)?f.promoCampaignId:'',voucherCode:''}))} required disabled={busy} className={input}/></Field>
-    {original&&<p className="text-xs text-on-surface-variant">Layanan yang tetap dipilih menggunakan harga saat transaksi sebelumnya.</p>}
+    {original&&<p className="text-xs text-on-surface-variant">Harga lama tetap dipertahankan. Harga fleksibel dapat dikoreksi dalam rentang saat ini dan perubahan akan dicatat.</p>}
     <Resource resource={services}>
       <div className="space-y-2"><div className="flex justify-between items-center"><h3 className="font-bold">Item layanan</h3><Button icon="add" disabled={busy||form.items.length>=100} onClick={()=>setForm(f=>({...f,items:[...f.items,{serviceId:'',quantity:'1'}]}))}>Tambah item</Button></div>
-      {form.items.map((item,i)=>{const retained=original?.items?.find(x=>String(x.serviceId)===item.serviceId);const s=choices.get(item.serviceId);return <div key={i} className="grid grid-cols-[minmax(0,1fr)_44px] sm:grid-cols-[minmax(0,1fr)_96px_40px] gap-2 items-end bg-surface-container-low p-3 rounded-xl"><div className="col-span-2 sm:col-span-1 min-w-0"><Field label={'Layanan '+(i+1)}><select required disabled={busy} className={input} value={item.serviceId} onChange={e=>update(i,'serviceId',e.target.value)}><option value="">Pilih layanan</option>{[...choices.values()].map(x=><option key={x.id} value={x.id} disabled={form.items.some((y,j)=>j!==i&&y.serviceId===String(x.id))}>{x.serviceName}{!active(x)?' (layanan lama)':''}</option>)}</select></Field></div><Field label="Jumlah"><input type="number" min="1" max="1000" step="1" required disabled={busy} className={input} value={item.quantity} onChange={e=>update(i,'quantity',e.target.value)}/></Field><IconAction icon="delete" title="Hapus item" disabled={busy||form.items.length===1} onClick={()=>setForm(f=>({...f,items:f.items.filter((_,idx)=>idx!==i)}))}/><span className="col-span-full text-xs text-on-surface-variant">Harga satuan {money(retained?.unitPrice??s?.price)}{retained?' · harga saat transaksi':''}</span></div>;})}</div>
+      {form.items.map((item,i)=>{
+        const retained=original?.items?.find(x=>String(x.serviceId)===item.serviceId), s=choices.get(item.serviceId);
+        const range=flexiblePrice(s), price=item.unitPrice??retained?.unitPrice??s?.price??'';
+        const invalid=!!item.serviceId&&itemUnitPrice(item,masters,original)===null;
+        return <div key={i} className="grid grid-cols-[minmax(0,1fr)_44px] sm:grid-cols-[minmax(0,1fr)_96px_40px] gap-3 items-end bg-surface-container-low p-3 rounded-xl">
+          <div className="col-span-2 sm:col-span-1 min-w-0">
+            <Field label={'Layanan '+(i+1)}><select required disabled={busy} className={input} value={item.serviceId} onChange={e=>selectService(i,e.target.value)}>
+              <option value="">Pilih layanan</option>{[...choices.values()].map(x=><option key={x.id} value={x.id} disabled={form.items.some((y,j)=>j!==i&&y.serviceId===String(x.id))}>{x.serviceName}{!active(x)?' (layanan lama)':''}</option>)}
+            </select></Field>
+          </div>
+          <Field label="Jumlah"><input type="number" min="1" max="1000" step="1" required disabled={busy} className={input} value={item.quantity} onChange={e=>update(i,'quantity',e.target.value)}/></Field>
+          <IconAction icon="delete" title="Hapus item" disabled={busy||form.items.length===1} onClick={()=>setForm(f=>({...f,items:f.items.filter((_,idx)=>idx!==i)}))}/>
+          {item.serviceId&&<div className="col-span-full grid sm:grid-cols-2 gap-2 items-end">
+            <Field label="Harga satuan (Rp)"><input type="number" step="0.01" required disabled={busy||!range} className={input} value={price} aria-invalid={invalid}
+              onChange={e=>update(i,'unitPrice',e.target.value)}/></Field>
+            <div className="text-xs text-on-surface-variant pb-2">
+              {range?<>Rentang: {servicePriceLabel(s)}{retained&&<div>Harga tercatat: {money(retained.unitPrice)}</div>}</>:retained?'Harga saat transaksi sebelumnya':'Harga tetap'}
+            </div>
+            {invalid&&<div className="col-span-full"><ErrorNote error="Masukkan harga satuan sesuai rentang layanan (atau pertahankan harga lama)."/></div>}
+          </div>}
+        </div>;
+      })}</div>
     </Resource>
-    <div className="grid sm:grid-cols-2 gap-3">
-      <Field label="Biaya lainnya (Rp, opsional)"><input className={input} type="number" min="0" max="9999999999999.99" step="0.01" placeholder="0" value={form.otherFee} disabled={busy} onChange={e=>setForm(f=>({...f,otherFee:e.target.value}))}/></Field>
+    <div>
       <Field label="Promo"><select className={input} value={form.promoCampaignId} disabled={busy||!form.customerId||!form.transactionDate||(!sameOriginal&&promos.status==='loading')} onChange={e=>setForm(f=>({...f,promoCampaignId:e.target.value,voucherCode:''}))}><option value="">Tanpa promo</option>{invalidPromo&&<option value={form.promoCampaignId}>Promo tidak tersedia</option>}{offers.map(p=><option key={p.campaignId} value={p.campaignId}>{p.campaignName}{p.remainingUses!=null?' · '+p.remainingUses+' tersisa':' · tercatat'}</option>)}</select></Field>
     </div>
     {needsVoucher&&<Field label="Kode voucher *"><input className={input} value={form.voucherCode} maxLength={32} placeholder="Masukkan kode dari pelanggan" disabled={busy} onChange={e=>setForm(f=>({...f,voucherCode:e.target.value.toUpperCase()}))}/></Field>}
@@ -57,7 +82,7 @@ function TransactionForm({ original, onSave, busy, error, initialCustomer }) {
     <ErrorNote error={quoteError}/>
     <div className="space-y-2 border-t border-outline-variant/20 pt-4 text-sm">
       <div className="flex justify-between"><span>Subtotal layanan</span><b>{money(estimate?.subtotal)}</b></div>
-      <div className="flex justify-between"><span>Biaya lainnya</span><b>{money(estimate?.otherFee)}</b></div>
+      {Number(original?.otherFee??0)>0&&<div className="flex justify-between"><span>Biaya lainnya (tercatat sebelumnya)</span><b>{money(original.otherFee)}</b></div>}
       <div className="flex justify-between"><span>Potongan promo</span><b>{money(estimate?.promotionDiscount)}</b></div>
       <div className="flex justify-between gap-4 pt-3 border-t border-outline-variant/20 items-center"><b>Total pembayaran (estimasi)</b><b className="text-primary text-2xl">{money(estimate?.totalAmount)}</b></div>
     </div>
@@ -81,8 +106,8 @@ function TransactionDetail({tx}) {
     {tx.source==='historical_import'&&<p className="rounded-xl p-3 bg-surface-container-low text-xs">Data lama tidak dapat dikoreksi atau dibatalkan agar riwayat transaksi tetap utuh.</p>}
     {tx.status==='cancelled'&&<div className="rounded-xl bg-surface-container-low p-3 text-xs"><b>Alasan pembatalan:</b> {tx.cancellationReason||'—'}<p>{showDate(tx.cancelledAt)}</p></div>}
     <Table headers={['Layanan','Jumlah','Harga saat transaksi','Subtotal']} sortKeys={['serviceName','quantity','unitPrice','subtotal']} sort={itemSort} onSort={key=>setItemSort(old=>nextSort(old,key))}>{sortRows(tx.items||[],itemSort,itemSortFields).map(i=><tr key={i.id||i.serviceId}><Cell>{i.service?.serviceName||i.serviceId}</Cell><Cell>{i.quantity}</Cell><Cell>{money(i.unitPrice)}</Cell><Cell>{money(i.subtotal)}</Cell></tr>)}</Table>
-    <div className="space-y-1 text-sm"><div className="flex justify-between"><span>Biaya lainnya</span><b>{money(tx.otherFee??0)}</b></div><div className="flex justify-between"><span>Potongan promo{tx.promotionSnapshot?' · '+tx.promotionSnapshot.campaignName:''}</span><b>{money(tx.promotionDiscount??0)}</b></div></div><div className="flex justify-between font-bold"><span>Total tercatat</span><span className="text-primary">{money(tx.totalAmount)}</span></div><h3 className="text-lg font-bold">Riwayat koreksi & pembatalan</h3>
-    <Resource resource={history} empty={!history.data?.revisions?.length} message="Belum ada perubahan.">{history.data?.revisions?.map(r=><details key={r.id} className="rounded-xl border border-outline-variant/25 p-3 text-xs mb-2"><summary className="cursor-pointer font-bold">Perubahan ke-{r.revision} · {r.action==='corrected'?'Koreksi':'Pembatalan'} · {showDate(r.created_at)}</summary><p className="mt-2 text-on-surface-variant">Petugas: {r.actor?.name||'Nama petugas tidak tersedia'}</p><div className="grid md:grid-cols-2 gap-2 mt-2">{[['Sebelum',r.beforeData],['Sesudah',r.afterData]].map(([label,value])=><div key={label} className="rounded-lg bg-surface-container-low p-3 min-w-0"><b>{label}</b>{value&&typeof value==='object'?<div className="mt-2 space-y-1"><p>Pelanggan: {String(value.customerId)===String(tx.customerId)?tx.customer?.name||'Tidak tersedia':'Pelanggan #'+value.customerId}</p><p>{showDate(value.transactionDate)}</p><p className="flex flex-wrap items-center gap-2"><Status value={value.status}/> · Perubahan ke-{value.revision}</p><p>Biaya lainnya: {money(value.otherFee??0)}</p><p>Potongan: {money(value.promotionDiscount??0)} {value.promotionSnapshot?.campaignName}</p><p className="font-bold">Total: {money(value.totalAmount)}</p>{value.cancellationReason&&<p>Alasan: {value.cancellationReason}</p>}{value.items?.map(item=><div className="border-t border-outline-variant/20 pt-1" key={item.serviceId}>{tx.items?.find(i=>String(i.serviceId)===String(item.serviceId))?.service?.serviceName||'Layanan #'+item.serviceId} × {item.quantity} · {money(item.unitPrice)} = {money(item.subtotal)}</div>)}</div>:<p className="mt-2">{String(value??'—')}</p>}</div>)}</div></details>)}<Pagination p={history.data?.pagination} page={page} onChange={setPage}/></Resource>
+    <div className="space-y-1 text-sm">{Number(tx.otherFee??0)>0&&<div className="flex justify-between"><span>Biaya lainnya</span><b>{money(tx.otherFee)}</b></div>}<div className="flex justify-between"><span>Potongan promo{tx.promotionSnapshot?' · '+tx.promotionSnapshot.campaignName:''}</span><b>{money(tx.promotionDiscount??0)}</b></div></div><div className="flex justify-between font-bold"><span>Total tercatat</span><span className="text-primary">{money(tx.totalAmount)}</span></div><h3 className="text-lg font-bold">Riwayat koreksi & pembatalan</h3>
+    <Resource resource={history} empty={!history.data?.revisions?.length} message="Belum ada perubahan.">{history.data?.revisions?.map(r=><details key={r.id} className="rounded-xl border border-outline-variant/25 p-3 text-xs mb-2"><summary className="cursor-pointer font-bold">Perubahan ke-{r.revision} · {r.action==='corrected'?'Koreksi':'Pembatalan'} · {showDate(r.created_at)}</summary><p className="mt-2 text-on-surface-variant">Petugas: {r.actor?.name||'Nama petugas tidak tersedia'}</p><div className="grid md:grid-cols-2 gap-2 mt-2">{[['Sebelum',r.beforeData],['Sesudah',r.afterData]].map(([label,value])=><div key={label} className="rounded-lg bg-surface-container-low p-3 min-w-0"><b>{label}</b>{value&&typeof value==='object'?<div className="mt-2 space-y-1"><p>Pelanggan: {String(value.customerId)===String(tx.customerId)?tx.customer?.name||'Tidak tersedia':'Pelanggan #'+value.customerId}</p><p>{showDate(value.transactionDate)}</p><p className="flex flex-wrap items-center gap-2"><Status value={value.status}/> · Perubahan ke-{value.revision}</p>{Number(value.otherFee??0)>0&&<p>Biaya lainnya: {money(value.otherFee)}</p>}<p>Potongan: {money(value.promotionDiscount??0)} {value.promotionSnapshot?.campaignName}</p><p className="font-bold">Total: {money(value.totalAmount)}</p>{value.cancellationReason&&<p>Alasan: {value.cancellationReason}</p>}{value.items?.map(item=><div className="border-t border-outline-variant/20 pt-1" key={item.serviceId}>{tx.items?.find(i=>String(i.serviceId)===String(item.serviceId))?.service?.serviceName||'Layanan #'+item.serviceId} × {item.quantity} · {money(item.unitPrice)} = {money(item.subtotal)}</div>)}</div>:<p className="mt-2">{String(value??'—')}</p>}</div>)}</div></details>)}<Pagination p={history.data?.pagination} page={page} onChange={setPage}/></Resource>
   </div>;
 }
 const txColumns=[['Kode',r=>r.transactionCode],['Pelanggan',r=>r.customer?.name],['Waktu WIB',r=>showDate(r.transactionDate)],['Layanan',r=>serviceNames(r.items||[]).map(i=>(i.service?.serviceName||i.serviceId)+' × '+i.quantity).join('; ')],['Biaya lainnya',r=>r.otherFee??0],['Promo',r=>r.promotionSnapshot?.campaignName],['Potongan promo',r=>r.promotionDiscount??0],['Total',r=>r.totalAmount],['Status',r=>r.status],['Sumber',r=>r.source],['Jumlah perubahan',r=>r.revision]];

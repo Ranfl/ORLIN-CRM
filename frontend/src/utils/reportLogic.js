@@ -21,7 +21,7 @@ export function reportSections(tab,data,sorts={}){
     {label:'Pelanggan kunjungan pertama',value:o.newCustomers,format:'number'},
     {label:'Jumlah transaksi',value:o.totalTransactions,format:'number'},
     {label:'Pendapatan bersih transaksi (Rp)',value:o.totalRevenueExact??o.totalRevenue,format:'money'},
-    {label:'Biaya lainnya (Rp)',value:o.totalOtherFees??0,format:'money'},
+    ...(Number(o.totalOtherFees??0)>0?[{label:'Biaya lainnya (Rp)',value:o.totalOtherFees,format:'money'}]:[]),
     {label:'Potongan promo (Rp)',value:o.totalPromotionDiscount??0,format:'money'},
     {label:'Transaksi dengan promo',value:o.transactionsWithPromo,format:'number'},
     {label:'Rata-rata transaksi (Rp)',value:o.averageTransactionValue,format:'money'},

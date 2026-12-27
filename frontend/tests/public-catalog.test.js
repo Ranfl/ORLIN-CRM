@@ -14,7 +14,7 @@ test('public API uses anonymous, uncached, read-only request and preserves exact
     assert.equal(opts.headers['X-ORLIN-CSRF'],undefined);
     return new Response(JSON.stringify({success:true,data:{services:[row]}}),{headers:{'Content-Type':'application/json'}});
   });
-  assert.deepEqual(await publicCatalogApi.list(),[{...row,cat:'hair'}]);
+  assert.deepEqual(await publicCatalogApi.list(),[{...row,priceMax:row.price,cat:'hair'}]);
   assert.equal(money(row.price),'Rp 1.234.567.890.123,45');
 });
 test('master category view preserves unknown services and all counts; minimum is calculated from master prices',()=>{

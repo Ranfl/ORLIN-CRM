@@ -10,6 +10,8 @@ export const money = value => {
   }
   return Number.isFinite(Number(value)) ? 'Rp ' + new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 }).format(Number(value)) : '—';
 };
+export const flexiblePrice = service => !!service && cents(service.price) !== null && cents(service.priceMax ?? service.price) !== null && cents(service.priceMax ?? service.price) > cents(service.price);
+export const servicePriceLabel = service => !service ? "—" : flexiblePrice(service) ? money(service.price)+" – "+money(service.priceMax) : money(service.price);
 export function wibLocal(value = new Date()) {
   const d = new Date(value);
   if (!Number.isFinite(d.getTime())) return '';
@@ -32,17 +34,15 @@ export function transactionPayload(form, original = null, estimate = null) {
   const items = form.items.map(x => {
     if (!/^[1-9]\d*$/.test(String(x.serviceId)) || !/^[1-9]\d*$/.test(String(x.quantity)) || Number(x.quantity) > 1000)
       throw new Error('Pilih layanan dan quantity 1–1000 tiap item.');
-    return { serviceId: String(x.serviceId), quantity: Number(x.quantity) };
+    if (Object.hasOwn(x,"unitPrice") && cents(x.unitPrice)===null) throw new Error("Harga satuan tidak valid.");
+    return { serviceId: String(x.serviceId), quantity: Number(x.quantity), ...(Object.hasOwn(x,"unitPrice")?{unitPrice:String(x.unitPrice)}:{}) };
   });
   if (new Set(items.map(i => i.serviceId)).size !== items.length) throw new Error('Layanan tidak boleh duplikat.');
   if (original && !editableTransaction(original)) throw new Error('Transaksi ini tidak dapat dikoreksi.');
   if (original && (original.revision == null || !Number.isSafeInteger(Number(original.revision)) || Number(original.revision) < 0)) throw new Error('Revision belum tersedia; muat ulang detail.');
-  const fee=Object.hasOwn(form,'otherFee')?String(form.otherFee||'0'):undefined;
-  if(fee!==undefined&&cents(fee)===null)throw new Error('Biaya lainnya harus berupa nominal non-negatif maksimal 13 digit dan 2 desimal.');
   const promo=Object.hasOwn(form,'promoCampaignId')?String(form.promoCampaignId||''):undefined;
   if(promo&& !/^[1-9]\d*$/.test(promo))throw new Error('Promo tidak valid.');
   return { customerId: id, transactionDate: date + '+07:00', items,
-    ...(fee!==undefined?{otherFee:fee}:{}),
     ...(promo!==undefined?{promoCampaignId:promo||null}:{}),
     ...(promo&&form.voucherCode?.trim()?{voucherCode:form.voucherCode.trim().toUpperCase()}:{}),
     ...(estimate ? { expectedTotalAmount: String(estimate.totalAmount) } : {}),
@@ -52,12 +52,23 @@ function cents(price) {
   const m = /^(\d{1,13})(?:\.(\d{1,2}))?$/.exec(String(price));
   return m ? BigInt(m[1]) * 100n + BigInt((m[2] || '').padEnd(2, '0')) : null;
 }
+// Mirror the server price policy; the server independently validates and recomputes.
+export function itemUnitPrice(item, services, original = null) {
+  const key=String(item.serviceId);
+  const service=services.find(s=>String(s.id)===key);
+  const prior=original?.items?.find(i=>String(i.serviceId)===key);
+  if(!service && !prior) return null;
+  const min=cents(service?.price ?? prior?.unitPrice), max=cents(service?.priceMax ?? service?.price ?? prior?.unitPrice);
+  const previous=prior ? cents(prior.unitPrice) : null;
+  const chosen=Object.hasOwn(item,'unitPrice') ? cents(item.unitPrice) : (previous ?? min);
+  if(chosen===null || min===null || max===null || max<min) return null;
+  if(chosen!==previous && (chosen<min || chosen>max || (prior && min===max))) return null;
+  return chosen;
+}
 export function estimatedTotal(items, services, original = null) {
-  const master = new Map(services.map(s => [String(s.id), s.price]));
-  const previous = new Map((original?.items || []).map(i => [String(i.serviceId), i.unitPrice]));
   let total = 0n;
   for (const i of items) {
-    const price = cents(previous.get(String(i.serviceId)) ?? master.get(String(i.serviceId)));
+    const price = itemUnitPrice(i,services,original);
     if (price === null || !/^[1-9]\d*$/.test(String(i.quantity)) || Number(i.quantity) > 1000) return null;
     total += price * BigInt(i.quantity);
   }
@@ -107,13 +118,11 @@ export function estimateCheckout(items,services,original,feeInput,policy){
   let discount=0n;
   if(policy&&!["discount","voucher","bundling","other"].includes(policy.type))throw new Error("Jenis promo tidak valid.");
   if(policy?.type==='bundling'){
-    const prices=new Map(services.map(s=>[String(s.id),s.price]));
-    for(const i of original?.items||[])prices.set(String(i.serviceId),i.unitPrice);
     let packageSubtotal=0n;
     for(const i of policy.bundleItems||[]){
       const row=items.find(x=>String(x.serviceId)===String(i.serviceId));
       if(!row||Number(row.quantity)<Number(i.quantity))throw new Error('Lengkapi layanan dan jumlah pada paket.');
-      const price=cents(prices.get(String(i.serviceId)));if(price===null)throw new Error('Harga paket belum tersedia.');
+      const price=itemUnitPrice(row,services,original);if(price===null)throw new Error('Harga paket belum tersedia.');
       packageSubtotal+=price*BigInt(i.quantity);
     }
     if(!policy.bundleItems?.length)throw new Error("Aturan paket belum tersedia.");

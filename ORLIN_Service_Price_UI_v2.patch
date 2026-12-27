@@ -1,0 +1,1176 @@
+diff --git a/backend/docs/openapi.yaml b/backend/docs/openapi.yaml
+index 9eef01d..435892b 100644
+--- a/backend/docs/openapi.yaml
++++ b/backend/docs/openapi.yaml
+@@ -398,12 +398,16 @@ paths:
+                           required:
+                           - serviceName
+                           - price
++                          - priceMax
+                           properties:
+                             serviceName:
+                               type: string
+                             price:
+                               type: string
+-                              description: Harga master DECIMAL (rupiah)
++                              description: Harga minimum DECIMAL (rupiah).
++                            priceMax:
++                              type: string
++                              description: Harga maksimum DECIMAL (rupiah).
+               example:
+                 success: true
+                 data:
+@@ -1268,6 +1272,9 @@ paths:
+                             type: string
+                           price:
+                             type: string
++                          priceMax:
++                            type: string
++                            nullable: true
+                           isActive:
+                             type: boolean
+                           created_at:
+@@ -1409,6 +1416,9 @@ paths:
+                             type: string
+                           price:
+                             type: string
++                          priceMax:
++                            type: string
++                            nullable: true
+                           isActive:
+                             type: boolean
+                           created_at:
+@@ -1537,6 +1547,9 @@ paths:
+                             type: string
+                           price:
+                             type: string
++                          priceMax:
++                            type: string
++                            nullable: true
+                           isActive:
+                             type: boolean
+                           created_at:
+@@ -1642,7 +1655,15 @@ paths:
+                 serviceName:
+                   type: string
+                 price:
+-                  type: integer
++                  oneOf:
++                  - type: number
++                  - type: string
++                  description: Harga minimum. Harga tetap jika priceMax sama atau tidak diisi.
++                priceMax:
++                  oneOf:
++                  - type: number
++                  - type: string
++                  description: Harga maksimum, tidak boleh lebih rendah dari price.
+               required:
+               - serviceName
+               - price
+@@ -2312,11 +2333,15 @@ paths:
+                         type: integer
+                       quantity:
+                         type: integer
++                      unitPrice:
++                        type: string
++                        description: Harga aktual dalam rentang master. Jika dihilangkan, gunakan snapshot lama atau harga minimum.
+                 revision:
+                   type: integer
+                 otherFee: &id015
+                   type: string
+                   pattern: ^\d{1,13}(\.\d{1,2})?$
++                  description: Legacy saja. Transaksi baru wajib nol; koreksi hanya boleh mempertahankan biaya tercatat.
+                 promoCampaignId:
+                   type: integer
+                   format: int64
+@@ -9235,6 +9260,9 @@ paths:
+                               type: string
+                             price:
+                               type: string
++                            priceMax:
++                              type: string
++                              nullable: true
+                             isActive:
+                               type: boolean
+                             created_at:
+@@ -9362,6 +9390,9 @@ paths:
+                             type: string
+                           price:
+                             type: string
++                          priceMax:
++                            type: string
++                            nullable: true
+                           isActive:
+                             type: boolean
+                           created_at:
+@@ -9467,7 +9498,15 @@ paths:
+                 serviceName:
+                   type: string
+                 price:
+-                  type: integer
++                  oneOf:
++                  - type: number
++                  - type: string
++                  description: Harga minimum. Harga tetap jika priceMax sama atau tidak diisi.
++                priceMax:
++                  oneOf:
++                  - type: number
++                  - type: string
++                  description: Harga maksimum, tidak boleh lebih rendah dari price.
+               required:
+               - serviceName
+               - price
+@@ -9945,6 +9984,9 @@ paths:
+                         type: integer
+                       quantity:
+                         type: integer
++                      unitPrice:
++                        type: string
++                        description: Harga aktual dalam rentang master. Default harga minimum.
+                 otherFee: *id015
+                 promoCampaignId:
+                   type: integer
+@@ -9970,7 +10012,7 @@ paths:
+               items:
+               - serviceId: 1
+                 quantity: 1
+-              otherFee: '20000.00'
++              otherFee: '0.00'
+               promoCampaignId: null
+   /api/transactions/{id}/history:
+     get:
+@@ -11528,6 +11570,9 @@ paths:
+                             type: string
+                           price:
+                             type: string
++                          priceMax:
++                            type: string
++                            nullable: true
+                           isActive:
+                             type: boolean
+                           created_at:
+@@ -13973,6 +14018,7 @@ paths:
+                   services:
+                   - serviceName: Layanan Contoh
+                     price: '150000.00'
++                    priceMax: '150000.00'
+         '500':
+           description: Internal server error.
+           content:
+diff --git a/backend/scripts/import-orlin-dataset.js b/backend/scripts/import-orlin-dataset.js
+index fb8d474..013607d 100644
+--- a/backend/scripts/import-orlin-dataset.js
++++ b/backend/scripts/import-orlin-dataset.js
+@@ -400,6 +400,7 @@ const runImport = async () => {
+             serviceName: name,
+ 
+             price: latestServicePrice.get(name),
++            priceMax: latestServicePrice.get(name),
+ 
+             isActive: true,
+           },
+diff --git a/backend/scripts/install-service-price-ranges.js b/backend/scripts/install-service-price-ranges.js
+new file mode 100644
+index 0000000..f8e2d36
+--- /dev/null
++++ b/backend/scripts/install-service-price-ranges.js
+@@ -0,0 +1,66 @@
++// Dry run by default. Run from backend, with server stopped and DB backed up.
++const TARIFFS = [
++  ["Blow Rambut",15000,15000],["Kramas + Blow",30000,30000],
++  ["Kramas + Catok",60000,60000],["Kepang Rambut",40000,100000],
++  ["Hairdo / Penataan Rambut",75000,250000],["Keriting Rambut",200000,500000],
++  ["Smoothing",250000,500000],["Smoothing Keratin",400000,800000],
++  ["Pewarnaan Rambut",250000,5000000],["Hairmask / Masker Rambut",100000,250000],
++  ["Potong Rambut",30000,30000],["Rapikan Alis",15000,15000],
++  ["Facial",75000,75000],["Facial Organik",100000,100000],
++  ["Eyelash Extension",150000,150000],["Rias Pengantin",500000,500000],
++];
++const normalized = name=>String(name).normalize("NFKC").trim().toLowerCase().replace(/\s+/g," ").replace(/\s*([+/])\s*/g,"$1");
++// Exact normalized mapping. No fuzzy matching, no inserts or deletions.
++function plan(rows) {
++  const tariffs = new Map(TARIFFS.map(([name,min,max])=>[normalized(name),{name,min,max}]));
++  const found=new Set(), updates=[], skipped=[], duplicates=[];
++  for(const row of rows) {
++    const key=normalized(row.service_name), tariff=tariffs.get(key);
++    if(tariff) {
++      if(found.has(key))duplicates.push(tariff.name);
++      found.add(key);
++    }
++    if(row.price_max!=null){skipped.push(row.service_name);continue;}
++    updates.push({id:row.id,name:row.service_name,min:tariff?.min??row.price,max:tariff?.max??row.price});
++  }
++  return {updates,skipped,missing:[...tariffs].filter(([key])=>!found.has(key)).map(([,t])=>t.name),duplicates};
++}
++module.exports={TARIFFS,plan};
++if(require.main===module){
++  require("dotenv").config({quiet:true});
++  const sequelize=require("../src/config/database");
++  const {DataTypes}=require("sequelize");
++  const apply=process.argv.includes("--apply");
++  async function run(){
++    const qi=sequelize.getQueryInterface();
++    const schema=await qi.describeTable("services");
++    if(!schema.id||!schema.service_name||!schema.price)throw Error("Schema services tidak sesuai.");
++    const exists=!!schema.price_max;
++    if(exists&&!/^DECIMAL\(15,\s*2\)$/i.test(String(schema.price_max.type)))throw Error("Kolom price_max tidak sesuai DECIMAL(15,2).");
++    async function rows(transaction,hasColumn=exists){
++      return sequelize.query("SELECT id,service_name,price,"+(hasColumn?"price_max":"NULL AS price_max")+" FROM services ORDER BY id"+(transaction?" FOR UPDATE":""),{type:"SELECT",transaction});
++    }
++    function check(p){
++      if(p.duplicates.length)throw Error("Nama layanan ambigu: "+p.duplicates.join(", "));
++      if(p.updates.length&&p.missing.length)throw Error("Nama tarif client tidak ditemukan: "+p.missing.join(", ")+". Cocokkan nama layanan dahulu; tidak ada harga diubah.");
++    }
++    const current=await rows(), p=plan(current);
++    console.table(p.updates.map(({name,min,max})=>({layanan:name,minimum:min,maksimum:max})));
++    console.log("Tarif sudah diinisialisasi (dilewati):",p.skipped.length);
++    if(p.missing.length)console.log("Nama tarif tidak ditemukan:",p.missing.join(", "));
++    check(p);
++    if(!apply){console.log("DRY RUN: tidak ada perubahan database.");return;}
++    if(!exists)await qi.addColumn("services","price_max",{type:DataTypes.DECIMAL(15,2),allowNull:true,defaultValue:null});
++    // MySQL DDL is not transactional, but every tariff write is atomic.
++    // If the transaction fails, NULL rows can safely be retried.
++    await sequelize.transaction(async transaction=>{
++      const fresh=plan(await rows(transaction,true));check(fresh);
++      for(const {id,min,max} of fresh.updates){
++        await sequelize.query("UPDATE services SET price=:min, price_max=:max WHERE id=:id AND price_max IS NULL",{replacements:{id,min,max},transaction});
++      }
++      console.log("Tarif diinisialisasi:",fresh.updates.length);
++    });
++    console.log("SERVICE PRICE SCHEMA READY. Transaksi, riwayat, campaign dan pelanggan tidak diubah.");
++  }
++  run().catch(e=>{console.error("SERVICE PRICE MIGRATION FAILED:",e.message);process.exitCode=1;}).finally(()=>sequelize.close());
++}
+diff --git a/backend/src/models/Service.js b/backend/src/models/Service.js
+index 5703d7c..22a3396 100644
+--- a/backend/src/models/Service.js
++++ b/backend/src/models/Service.js
+@@ -30,6 +30,13 @@ const Service = sequelize.define(
+       defaultValue: 0,
+     },
+ 
++    // price is the minimum; null maximum is a legacy fixed-price row.
++    priceMax: {
++      type: DataTypes.DECIMAL(15, 2),
++      allowNull: true,
++      field: "price_max",
++    },
++
+     isActive: {
+       type: DataTypes.BOOLEAN,
+       allowNull: false,
+diff --git a/backend/src/services/checkout.service.js b/backend/src/services/checkout.service.js
+index 5b1964f..1ce25af 100644
+--- a/backend/src/services/checkout.service.js
++++ b/backend/src/services/checkout.service.js
+@@ -79,7 +79,11 @@ async function eligible(customerId,transactionDate,originalId){
+ }
+ async function resolveForWrite({body,row,details,campaigns,transaction}){
+   const promoId=Object.hasOwn(body,"promoCampaignId")?body.promoCampaignId:row?.promoCampaignId??null;
+-  const fee=Object.hasOwn(body,"otherFee")?body.otherFee:row?.otherFee??"0.00";
++  // New transactions have no extra fee; correction preserves the recorded legacy fee.
++  const fee=row?.otherFee??"0.00";
++  const {cents}=require("../utils/coreValidation");
++  if(Object.hasOwn(body,"otherFee") && cents(body.otherFee)!==cents(fee))
++    throw httpError(400,"Biaya lainnya tidak dapat ditambahkan atau diubah.");
+   let policy=null;
+   if(promoId!=null){
+     const preserve=row&&same(row.promoCampaignId,promoId)&&same(row.customerId,body.customerId)&&+new Date(row.transactionDate)===+body.transactionDate;
+diff --git a/backend/src/services/publicCatalog.service.js b/backend/src/services/publicCatalog.service.js
+index 9300129..c669cc5 100644
+--- a/backend/src/services/publicCatalog.service.js
++++ b/backend/src/services/publicCatalog.service.js
+@@ -3,18 +3,18 @@
+ async function listPublicServices(Service) {
+   const rows = await Service.findAll({
+     where: { isActive: true },
+-    attributes: ['serviceName', 'price'],
++    attributes: ['serviceName', 'price', 'priceMax'],
+     order: [['serviceName', 'ASC']],
+     raw: true,
+   });
+   return rows.map(row => {
+     const serviceName = row.serviceName;
+-    const price = String(row.price);
++    const price = String(row.price), priceMax = String(row.priceMax ?? row.price);
+     if (typeof serviceName !== 'string' || !serviceName.trim() ||
+-        !/^\d{1,13}(\.\d{1,2})?$/.test(price)) {
++        !/^\d{1,13}(\.\d{1,2})?$/.test(price) || !/^\d{1,13}(\.\d{1,2})?$/.test(priceMax) || Number(priceMax)<Number(price)) {
+       throw new Error('Invalid master service data');
+     }
+-    return { serviceName, price };
++    return { serviceName, price, priceMax };
+   });
+ }
+ 
+@@ -24,21 +24,21 @@ module.exports = { listPublicServices };
+ // Only public master names and current prices leave this function.
+ async function listFeaturedServices(sequelize) {
+   const rows = await sequelize.query(
+-    `SELECT s.service_name AS serviceName, s.price AS price
++    `SELECT s.service_name AS serviceName, s.price AS price, s.price_max AS priceMax
+       FROM services s
+       INNER JOIN transaction_details d ON d.service_id=s.id
+       INNER JOIN transactions t ON t.id=d.transaction_id AND t.status='completed'
+       WHERE s.is_active=1
+-      GROUP BY s.id, s.service_name, s.price
++      GROUP BY s.id, s.service_name, s.price, s.price_max
+       ORDER BY SUM(d.quantity) DESC, COUNT(DISTINCT t.id) DESC, s.id ASC
+       LIMIT 2`,
+     {type: 'SELECT'}
+   );
+   return rows.map(row => {
+-    const serviceName=row.serviceName, price=String(row.price);
+-    if(typeof serviceName!=='string'||!serviceName.trim()||!/^\d{1,13}(\.\d{1,2})?$/.test(price))
++    const serviceName=row.serviceName, price=String(row.price), priceMax=String(row.priceMax ?? row.price);
++    if(typeof serviceName!=='string'||!serviceName.trim()||!/^\d{1,13}(\.\d{1,2})?$/.test(price)||!/^\d{1,13}(\.\d{1,2})?$/.test(priceMax)||Number(priceMax)<Number(price))
+       throw new Error('Invalid master service data');
+-    return {serviceName,price};
++    return {serviceName,price,priceMax};
+   });
+ }
+ module.exports.listFeaturedServices=listFeaturedServices;
+diff --git a/backend/src/services/transaction.service.js b/backend/src/services/transaction.service.js
+index d2bd836..c9bebc7 100644
+--- a/backend/src/services/transaction.service.js
++++ b/backend/src/services/transaction.service.js
+@@ -25,7 +25,7 @@ function assertEditable(row, expectedRevision) {
+   if (Number(row.revision) !== expectedRevision) throw httpError(409, "Transaksi sudah berubah. Muat ulang detail sebelum melanjutkan.");
+ }
+ 
+-// Pure exact-cent calculation. A retained service always uses its prior snapshot.
++// Keep the previous snapshot unless an explicit valid range-price correction is requested.
+ function buildDetails(items, services, previous = []) {
+   const old = new Map(previous.map((i) => [String(i.serviceId), i]));
+   const master = new Map(services.map((s) => [String(s.id), s]));
+@@ -35,7 +35,13 @@ function buildDetails(items, services, previous = []) {
+     const before = old.get(key);
+     const service = master.get(key);
+     if (!service || (!before && !service.isActive)) throw httpError(400, "Layanan baru harus aktif dan tersedia.");
+-    const price = cents(before ? before.unitPrice : service.price);
++    const min = cents(service.price), max = cents(service.priceMax ?? service.price);
++    if (max < min) throw httpError(409, "Rentang harga layanan tidak valid. Periksa master layanan.");
++    const prior = before ? cents(before.unitPrice) : null;
++    const price = Object.hasOwn(item, "unitPrice") ? cents(item.unitPrice) : (prior ?? min);
++    // Unchanged historical prices remain valid even if outside the current master range.
++    if (price !== prior && (price < min || price > max || (before && min === max)))
++      throw httpError(400, "Harga layanan harus sesuai rentang harga master. Harga tetap pada transaksi lama tidak dapat diubah.");
+     const subtotal = price * BigInt(item.quantity);
+     total += subtotal;
+     return { serviceId: item.serviceId, quantity: item.quantity,
+@@ -113,13 +119,13 @@ async function updateTransaction(id, body, actorId) {
+       revision: Number(row.revision) + 1,
+     }, { transaction });
+ 
+-    // Retained rows keep their ID and unit price; remove only deleted operational lines.
++    // Retained rows keep their ID; explicit corrections are captured in the audit snapshot.
+     // Full pre/post state is saved in the same transaction.
+     const newById = new Map(details.map((i) => [String(i.serviceId), i]));
+     const oldIds = new Set(oldItems.map((i) => String(i.serviceId)));
+     for (const old of oldItems) {
+       const item = newById.get(String(old.serviceId));
+-      if (item) await old.update({ quantity: item.quantity, subtotal: item.subtotal }, { transaction });
++      if (item) await old.update({ quantity: item.quantity, unitPrice: item.unitPrice, subtotal: item.subtotal }, { transaction });
+       else await old.destroy({ transaction });
+     }
+     const added = details.filter((i) => !oldIds.has(String(i.serviceId)));
+diff --git a/backend/src/utils/coreValidation.js b/backend/src/utils/coreValidation.js
+index cbaea6e..7ae4a84 100644
+--- a/backend/src/utils/coreValidation.js
++++ b/backend/src/utils/coreValidation.js
+@@ -52,8 +52,10 @@ function customerBody(body) {
+   return { name: text(body.name, 150, "Nama pelanggan"), whatsapp: phone(body.whatsapp), email: email(body.email) };
+ }
+ function serviceBody(body) {
+-  checkBody(body, ["serviceName", "price"], ["serviceName", "price"]);
+-  return { serviceName: text(body.serviceName, 150, "Nama layanan"), price: decimal(cents(body.price)) };
++  checkBody(body, ["serviceName", "price", "priceMax"], ["serviceName", "price"]);
++  const min = cents(body.price), max = cents(body.priceMax === undefined ? body.price : body.priceMax);
++  if (max < min) throw httpError(400, "Harga maksimum tidak boleh lebih rendah dari harga minimum.");
++  return { serviceName: text(body.serviceName, 150, "Nama layanan"), price: decimal(min), priceMax: decimal(max) };
+ }
+ function transactionBody(body, isUpdate = false) {
+   const fields = ["customerId", "transactionDate", "items"];
+@@ -63,9 +65,10 @@ function transactionBody(body, isUpdate = false) {
+     throw httpError(400, "Transaksi harus berisi 1-100 jenis layanan.");
+   }
+   const items = body.items.map((item) => {
+-    checkBody(item, ["serviceId", "quantity"], ["serviceId"]);
++    checkBody(item, ["serviceId", "quantity", "unitPrice"], ["serviceId"]);
+     return { serviceId: id(item.serviceId),
+-      quantity: integer(item.quantity === undefined ? 1 : item.quantity, 1, 1000, "Quantity") };
++      quantity: integer(item.quantity === undefined ? 1 : item.quantity, 1, 1000, "Quantity"),
++      ...(Object.hasOwn(item,"unitPrice") ? { unitPrice: decimal(cents(item.unitPrice)) } : {}) };
+   });
+   if (new Set(items.map((x) => x.serviceId)).size !== items.length) throw httpError(400, "Layanan tidak boleh duplikat.");
+   const voucherCode=body.voucherCode==null?null:typeof body.voucherCode==="string"?body.voucherCode.trim().toUpperCase():"";
+diff --git a/backend/tests/campaign-revisions.test.js b/backend/tests/campaign-revisions.test.js
+index 0f3f44c..a6f4dc2 100644
+--- a/backend/tests/campaign-revisions.test.js
++++ b/backend/tests/campaign-revisions.test.js
+@@ -39,19 +39,19 @@ test("voucher verifies code and locked membership; existing transaction snapshot
+   const target=t.mock.method(CampaignTarget,"count",async opts=>{assert.deepEqual(opts.where,{campaignId:12,customerId:5});return 1;});
+   t.mock.method(Customer,"findByPk",async()=>({isActive:true}));
+   const usage=t.mock.method(Transaction,"count",async()=>0);
+-  const body={customerId:5,transactionDate:now,promoCampaignId:12,otherFee:"20000"};
++  const body={customerId:5,transactionDate:now,promoCampaignId:12,otherFee:"0"};
+   const args={body,details:[{subtotal:"100000"}],campaigns:new Map([["12",c]])};
+   await assert.rejects(checkout.resolveForWrite(args),{status:400});
+   await assert.rejects(checkout.resolveForWrite({...args,body:{...body,voucherCode:"WRONG"}}),{status:400});
+   const result=await checkout.resolveForWrite({...args,body:{...body,voucherCode:c.voucherCode}});
+-  assert.equal(result.totalAmount,"110000.00");
++  assert.equal(result.totalAmount,"90000.00");
+   assert.equal(Object.hasOwn(result.promotionSnapshot,"voucherCode"),false);
+   usage.mock.mockImplementation(async()=>1);
+   await assert.rejects(checkout.resolveForWrite({...args,body:{...body,voucherCode:c.voucherCode}}),{status:409});
+   target.mock.mockImplementation(async()=>0);usage.mock.mockImplementation(async()=>0);
+   await assert.rejects(checkout.resolveForWrite({...args,body:{...body,voucherCode:c.voucherCode}}),{status:409});
+   const row={id:4,customerId:5,transactionDate:now,promoCampaignId:12,promotionSnapshot:result.promotionSnapshot};
+-  assert.equal((await checkout.resolveForWrite({...args,row,campaigns:new Map()})).totalAmount,"110000.00");
++  assert.equal((await checkout.resolveForWrite({...args,row,campaigns:new Map()})).totalAmount,"90000.00");
+ });
+ test("soft deletion under lock allows only closed/draft campaigns and never destroys history",async t=>{
+   const tx={LOCK:{UPDATE:"UPDATE"}},row={id:8,status:"active",update:async fields=>Object.assign(row,fields)};
+diff --git a/backend/tests/checkout-offer.test.js b/backend/tests/checkout-offer.test.js
+index 58e3298..e42a54e 100644
+--- a/backend/tests/checkout-offer.test.js
++++ b/backend/tests/checkout-offer.test.js
+@@ -54,15 +54,15 @@ test("write revalidates actual quota and customer; existing correction retains r
+   t.mock.method(Customer,"findByPk",async()=>({isActive:true}));
+   t.mock.method(ClusterResult,"count",async()=>1);
+   const usage=t.mock.method(Transaction,"count",async()=>1);
+-  const body={customerId:5,transactionDate:date,promoCampaignId:12,otherFee:"20000"};
++  const body={customerId:5,transactionDate:date,promoCampaignId:12,otherFee:"0"};
+   const result=await checkout.resolveForWrite({body,details:items,campaigns,transaction:txObj});
+-  assert.equal(result.totalAmount,"155000.00");
++  assert.equal(result.totalAmount,"135000.00");
+   usage.mock.mockImplementation(async()=>2);
+   await assert.rejects(checkout.resolveForWrite({body,details:items,campaigns,transaction:txObj}),{status:409});
+   const row={id:9,customerId:5,transactionDate:date,promoCampaignId:12,otherFee:"20000",promotionSnapshot:result.promotionSnapshot};
+   assert.equal((await checkout.resolveForWrite({body:{customerId:5,transactionDate:date},row,details:items,campaigns:new Map(),transaction:txObj})).totalAmount,"155000.00");
+-  await assert.rejects(checkout.resolveForWrite({body:{...body,customerId:6},row,details:items,campaigns,transaction:txObj}),{status:409});
+-  assert.equal((await checkout.resolveForWrite({body:{...body,promoCampaignId:null},row,details:items,campaigns,transaction:txObj})).totalAmount,"170000.00");
++  await assert.rejects(checkout.resolveForWrite({body:{...body,otherFee:"20000",customerId:6},row,details:items,campaigns,transaction:txObj}),{status:409});
++  assert.equal((await checkout.resolveForWrite({body:{...body,otherFee:"20000",promoCampaignId:null},row,details:items,campaigns,transaction:txObj})).totalAmount,"170000.00");
+ });
+ test("parent campaign lock ordered, write/cancel quota serialization is READ COMMITTED",async t=>{
+   const fake={LOCK:{UPDATE:"UPDATE"}};
+@@ -81,7 +81,7 @@ test("public featured query ranks all completed active services, emits no counts
+     assert.match(sql,/LIMIT 2/);assert.doesNotMatch(sql,/transaction_date/);assert.equal(opt.type,"SELECT");
+     return [{serviceName:"Hair Spa",price:"100000.00",id:4,count:333}];
+   }});
+-  assert.deepEqual(rows,[{serviceName:"Hair Spa",price:"100000.00"}]);
++  assert.deepEqual(rows,[{serviceName:"Hair Spa",price:"100000.00",priceMax:"100000.00"}]);
+ });
+ 
+ test("bundle supports one service with multiple units, not one ordinary service",()=>{
+diff --git a/backend/tests/public-catalog.test.js b/backend/tests/public-catalog.test.js
+index f548c0f..7deda56 100644
+--- a/backend/tests/public-catalog.test.js
++++ b/backend/tests/public-catalog.test.js
+@@ -4,10 +4,10 @@ const {listPublicServices} = require('../src/services/publicCatalog.service');
+ 
+ test('only active master rows are requested; public projection excludes every other field',async()=>{
+   const Service={findAll:async options=>{
+-    assert.deepEqual(options,{where:{isActive:true},attributes:['serviceName','price'],order:[['serviceName','ASC']],raw:true});
++    assert.deepEqual(options,{where:{isActive:true},attributes:['serviceName','price','priceMax'],order:[['serviceName','ASC']],raw:true});
+     return [{serviceName:'Layanan A',price:'15000.00',id:'1',serviceCode:'PRIVATE',created_at:'x',isActive:true}];
+   }};
+-  assert.deepEqual(await listPublicServices(Service),[{serviceName:'Layanan A',price:'15000.00'}]);
++  assert.deepEqual(await listPublicServices(Service),[{serviceName:'Layanan A',price:'15000.00',priceMax:'15000.00'}]);
+ });
+ test('each call reflects updated master price and empty catalog, no static fallback',async()=>{
+   let rows=[{serviceName:'A',price:'9000.50'}];
+@@ -45,7 +45,7 @@ test('public HTTP route accepts anonymous GET and only exposes catalog, with no-
+   let response=await fetch(endpoint);
+   assert.equal(response.status,200);
+   assert.equal(response.headers.get('Cache-Control'),'no-store');
+-  assert.deepEqual(await response.json(),{success:true,data:{services:[{serviceName:'Layanan Uji',price:'15000.00'}]}});
++  assert.deepEqual(await response.json(),{success:true,data:{services:[{serviceName:'Layanan Uji',price:'15000.00',priceMax:'15000.00'}]}});
+   rows=[{serviceName:'Layanan Uji',price:'17500.00'}];
+   response=await fetch(endpoint);
+   assert.equal((await response.json()).data.services[0].price,'17500.00');
+diff --git a/backend/tests/service-price-ranges.test.js b/backend/tests/service-price-ranges.test.js
+new file mode 100644
+index 0000000..38adbe5
+--- /dev/null
++++ b/backend/tests/service-price-ranges.test.js
+@@ -0,0 +1,71 @@
++const test=require('node:test'),assert=require('node:assert/strict');
++Object.assign(process.env,{DB_NAME:'unit_test',DB_USER:'unit_test',DB_HOST:'127.0.0.1',DB_PORT:'3306',NODE_ENV:'test'});
++const V=require('../src/utils/coreValidation');
++const tx=require('../src/services/transaction.service');
++const checkout=require('../src/services/checkout.service');
++const {plan,TARIFFS}=require('../scripts/install-service-price-ranges');
++const {listPublicServices,listFeaturedServices}=require('../src/services/publicCatalog.service');
++const {Customer,Service,Transaction,TransactionDetail}=require('../src/models');
++const Revision=require('../src/models/TransactionRevision');
++const sequelize=require('../src/config/database');
++const range={id:1,price:'250000.00',priceMax:'500000.00',isActive:true};
++const fixed={id:2,price:'30000.00',priceMax:'30000.00',isActive:true};
++test('master creates fixed or ranged price and rejects inverted or malformed ranges',()=>{
++ assert.deepEqual(V.serviceBody({serviceName:'S',price:100}),{serviceName:'S',price:'100.00',priceMax:'100.00'});
++ assert.equal(V.serviceBody({serviceName:'S',price:'100.01',priceMax:'200.02'}).priceMax,'200.02');
++ for(const priceMax of ['99.99',null,'-1','2e5','100.123'])assert.throws(()=>V.serviceBody({serviceName:'S',price:100,priceMax}),{status:400});
++});
++test('actual price defaults to min, inclusive limits and exact subtotals; fixed override rejected',()=>{
++ for(const unitPrice of ['250000','350000','500000']){
++  assert.equal(tx.buildDetails([{serviceId:1,quantity:2,unitPrice}],[range]).totalAmount,String(+unitPrice*2)+'.00');
++ }
++ assert.equal(tx.buildDetails([{serviceId:1,quantity:1}],[range]).totalAmount,'250000.00');
++ for(const unitPrice of ['249999.99','500000.01'])assert.throws(()=>tx.buildDetails([{serviceId:1,quantity:1,unitPrice}],[range]),{status:400});
++ assert.throws(()=>tx.buildDetails([{serviceId:2,quantity:1,unitPrice:'31000'}],[fixed]),{status:400});
++});
++test('retained snapshots stay unchanged outside current range, explicit flexible correction validated',()=>{
++ const previous=[{serviceId:1,quantity:1,unitPrice:'200000.00'},{serviceId:2,unitPrice:'10000.00'}];
++ assert.equal(tx.buildDetails([{serviceId:1,quantity:2},{serviceId:2,quantity:1}],[range,fixed],previous).totalAmount,'410000.00');
++ assert.equal(tx.buildDetails([{serviceId:1,quantity:1,unitPrice:'450000'}],[range],previous).details[0].unitPrice,'450000.00');
++ assert.throws(()=>tx.buildDetails([{serviceId:2,quantity:1,unitPrice:'30000'}],[fixed],previous),{status:400});
++ assert.throws(()=>tx.buildDetails([{serviceId:1,quantity:1,unitPrice:'600000'}],[range],previous),{status:400});
++});
++test('nonzero extra fee rejected for new transactions and legacy fee immutable',async()=>{
++ const body={customerId:1,transactionDate:new Date(),items:[]},details=[{subtotal:'500000.00'}],campaigns=new Map();
++ assert.equal((await checkout.resolveForWrite({body,details,campaigns})).totalAmount,'500000.00');
++ await assert.rejects(checkout.resolveForWrite({body:{...body,otherFee:'1'},details,campaigns}),{status:400});
++ const row={otherFee:'20000.00'};
++ assert.equal((await checkout.resolveForWrite({body,row,details,campaigns})).totalAmount,'520000.00');
++ await assert.rejects(checkout.resolveForWrite({body:{...body,otherFee:'0'},row,details,campaigns}),{status:400});
++});
++test('correction writes actual unit price and records before/after in same transaction',async t=>{
++ const db={LOCK:{UPDATE:'UPDATE'}},date=new Date('2026-01-01T01:00:00Z');
++ const row={id:9,customerId:1,source:'manual',status:'completed',revision:0,transactionDate:date,totalAmount:'270000.00',otherFee:'20000.00',update:async function(fields,o){assert.equal(o.transaction,db);Object.assign(this,fields);}};
++ const detail={serviceId:1,quantity:1,unitPrice:'250000.00',subtotal:'250000.00',update:async function(fields,o){assert.equal(o.transaction,db);Object.assign(this,fields);}};
++ t.mock.method(sequelize,'transaction',async(_,fn)=>fn(db));
++ t.mock.method(Transaction,'findByPk',async()=>row);
++ t.mock.method(TransactionDetail,'findAll',async()=>[detail]);
++ t.mock.method(Customer,'findByPk',async()=>({id:1,isActive:true}));
++ t.mock.method(Service,'findAll',async()=>[range]);
++ const audit=t.mock.method(Revision,'create',async(record,o)=>{assert.equal(o.transaction,db);assert.equal(record.beforeData.items[0].unitPrice,'250000.00');assert.equal(record.afterData.items[0].unitPrice,'350000.00');assert.equal(record.afterData.otherFee,'20000.00');});
++ await tx.updateTransaction(9,{customerId:1,transactionDate:date,revision:0,items:[{serviceId:1,quantity:1,unitPrice:'350000'}],expectedTotalAmount:'370000'},3);
++ assert.equal(detail.unitPrice,'350000.00');assert.equal(row.totalAmount,'370000.00');assert.equal(audit.mock.callCount(),1);
++});
++test('public projections preserve ranges without internal fields',async()=>{
++ const row={serviceName:'Smoothing',price:'250000.00',priceMax:'500000.00',id:1,secret:'x'};
++ const expected=[{serviceName:row.serviceName,price:row.price,priceMax:row.priceMax}];
++ assert.deepEqual(await listPublicServices({findAll:async()=>[row]}),expected);
++ assert.deepEqual(await listFeaturedServices({query:async()=>[row]}),expected);
++ await assert.rejects(listPublicServices({findAll:async()=>[{...row,priceMax:'1'}]}),/Invalid master/);
++});
++test('migration matches 16 tariffs, preserves initialized prices and other services',()=>{
++ const rows=TARIFFS.map(([service_name],id)=>({id,service_name,price:'1234.00',price_max:null}));
++ rows.push({id:17,service_name:'Other service',price:'1234.00',price_max:null});
++ const p=plan(rows);
++ assert.equal(p.updates.length,17);assert.equal(p.missing.length,0);assert.equal(p.updates.filter(r=>Number(r.min)!==Number(r.max)).length,7);
++ assert.equal(p.updates.find(r=>r.name==='Pewarnaan Rambut').max,5000000);
++ assert.equal(p.updates.find(r=>r.name==='Other service').max,'1234.00');
++ assert.equal(plan(rows.map(r=>({...r,price_max:'9999.00'}))).updates.length,0);
++ assert.equal(plan(rows.slice(1)).missing[0],'Blow Rambut');
++ assert.equal(plan([...rows,{...rows[0],id:999}]).duplicates.length,1);
++});
+diff --git a/database/schema.sql b/database/schema.sql
+index 8f7fa23..87a0b21 100644
+--- a/database/schema.sql
++++ b/database/schema.sql
+@@ -65,6 +65,7 @@ CREATE TABLE services (
+     service_name VARCHAR(150) NOT NULL UNIQUE,
+ 
+     price DECIMAL(15,2) NOT NULL DEFAULT 0,
++    price_max DECIMAL(15,2) NULL DEFAULT NULL,
+     is_active TINYINT(1) NOT NULL DEFAULT 1,
+ 
+     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+diff --git a/frontend/src/components/DashboardLayout.jsx b/frontend/src/components/DashboardLayout.jsx
+index e6fbd97..d4569f2 100644
+--- a/frontend/src/components/DashboardLayout.jsx
++++ b/frontend/src/components/DashboardLayout.jsx
+@@ -1,4 +1,5 @@
+ import BrandWordmark from './BrandWordmark.jsx';
++import logo from '../assets/orlin/logo.webp';
+ import React, { useEffect, useMemo, useRef, useState } from 'react';
+ import { coreApi } from '../api/core.js';
+ import { useResource, useDebounced } from '../hooks/useResource.js';
+@@ -138,7 +139,8 @@ export default function DashboardLayout({
+               onClick={() => handleNavClick('dashboard')}
+               className="flex items-center gap-3 text-left group cursor-pointer"
+             >
+-              <div>
++              <img src={logo} alt="" aria-hidden="true" className="w-9 h-9 object-contain shrink-0" />
++              <div className="min-w-0">
+                 <BrandWordmark className="text-xl text-on-surface" />
+               </div>
+             </button>
+@@ -168,26 +170,26 @@ export default function DashboardLayout({
+                           type="button"
+                           onClick={() => handleNavClick(item.id)}
+                           aria-current={isActive ? 'page' : undefined}
+-                          className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-[13.5px] transition-all cursor-pointer ${
++                          className={`w-full flex items-center justify-between gap-2 text-left px-3.5 py-2.5 rounded-xl text-[13.5px] transition-all cursor-pointer ${
+                             isActive
+                               ? 'bg-linear-to-r from-primary to-primary-container text-white font-semibold shadow-sm'
+                               : 'text-on-surface-variant hover:bg-surface-container-low hover:text-primary font-medium'
+                           }`}
+                         >
+-                          <span className="flex items-center gap-3">
++                          <span className="flex flex-1 min-w-0 items-center gap-3 text-left">
+                             <span
+-                              className={`material-symbols-outlined text-[20px] ${
++                              className={`material-symbols-outlined text-[20px] w-5 shrink-0 ${
+                                 isActive ? 'material-symbols-filled text-white' : ''
+                               }`}
+                             >
+                               {item.icon}
+                             </span>
+-                            <span>{item.label}</span>
++                            <span className="min-w-0 text-left leading-tight wrap-break-word">{item.label}</span>
+                           </span>
+                           {item.showUnread && unreadCount > 0 && (
+                             <span
+                               data-testid="sidebar-unread-badge"
+-                              className={`min-w-5 h-5 px-1.5 rounded-full text-[11px] font-bold flex items-center justify-center ${
++                              className={`shrink-0 min-w-5 h-5 px-1.5 rounded-full text-[11px] font-bold flex items-center justify-center ${
+                                 isActive
+                                   ? 'bg-white text-primary'
+                                   : 'bg-primary text-white'
+@@ -313,6 +315,7 @@ export default function DashboardLayout({
+ 
+           {/* Right Quick Action Bar */}
+           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
++            {!['customers', 'transaksi'].includes(currentPage) && <>
+             <button
+               type="button"
+               onClick={() => onQuickAction?.('new-customer')}
+@@ -337,6 +340,8 @@ export default function DashboardLayout({
+               <span className="hidden xl:inline">Transaksi</span>
+             </button>
+ 
++            </>}
++
+             <button
+               type="button"
+               onClick={() => handleNavClick('notifikasi')}
+diff --git a/frontend/src/components/dashboard/DashboardPanels.jsx b/frontend/src/components/dashboard/DashboardPanels.jsx
+index 1d96654..47bf546 100644
+--- a/frontend/src/components/dashboard/DashboardPanels.jsx
++++ b/frontend/src/components/dashboard/DashboardPanels.jsx
+@@ -1,6 +1,6 @@
+ import React,{useId,useState} from 'react';
+ import {Button,Status,Resource,card} from '../CoreUI.jsx';
+-import {money,numberText,showDate,active} from '../../utils/coreLogic.js';
++import {money,servicePriceLabel,numberText,showDate,active} from '../../utils/coreLogic.js';
+ import {contribution,growth,percentText,dateLabelWib,monthLabel,campaignProgress} from '../../utils/dashboardLogic.js';
+ import {promotionText,campaignChannels,CHANNELS,MODES} from '../../utils/marketingLogic.js';
+ 
+@@ -87,7 +87,7 @@ export function TopServicesPanel({report,master,scope,onScope,onOpen}) {
+ 
+     <Resource resource={report} empty={!rows.length} message="Tidak ada transaksi selesai pada periode ini.">
+       {rows.slice(0,4).map((s,i)=>{const share=contribution(s.revenue,denominator),m=byId.get(String(s.id));return <article key={s.id} className="rounded-xl bg-surface-container-low/70 border border-outline-variant/15 p-3 space-y-2">
+-        <div className="flex gap-2 items-start justify-between"><div className="flex gap-2 items-start min-w-0"><span className={'rounded-full w-6 h-6 text-xs shrink-0 flex justify-center items-center font-bold '+(i===0?'bg-primary text-white':'bg-primary-fixed text-primary')}>{i+1}</span><div className="min-w-0"><b className="block text-sm wrap-break-word">{s.serviceName}</b><span className="text-[11px] text-on-surface-variant">{s.serviceCode}</span></div></div><div className="text-right shrink-0"><b className="block text-sm text-primary tabular-nums">{m?money(m.price):'—'}</b><span className="text-[10px] text-on-surface-variant">Harga master</span></div></div>
++        <div className="flex gap-2 items-start justify-between"><div className="flex gap-2 items-start min-w-0"><span className={'rounded-full w-6 h-6 text-xs shrink-0 flex justify-center items-center font-bold '+(i===0?'bg-primary text-white':'bg-primary-fixed text-primary')}>{i+1}</span><div className="min-w-0"><b className="block text-sm wrap-break-word">{s.serviceName}</b><span className="text-[11px] text-on-surface-variant">{s.serviceCode}</span></div></div><div className="text-right min-w-0 max-w-[58%]"><b className="block text-sm text-primary tabular-nums wrap-break-word">{servicePriceLabel(m)}</b><span className="text-[10px] text-on-surface-variant">Harga master</span></div></div>
+         <Bar value={share}/>
+         <div className="flex flex-wrap justify-between gap-1 text-xs"><span className="text-on-surface-variant">{numberText(s.totalQuantity)} unit · {numberText(s.totalTransactions)} transaksi</span><b className="text-primary">Kontribusi {percentText(share)}</b></div>
+         <p className="text-xs text-on-surface-variant">{money(s.revenue)} nilai layanan</p>
+diff --git a/frontend/src/pages/LandingPage.jsx b/frontend/src/pages/LandingPage.jsx
+index dc89820..5391a46 100644
+--- a/frontend/src/pages/LandingPage.jsx
++++ b/frontend/src/pages/LandingPage.jsx
+@@ -12,7 +12,7 @@ import {
+   categorySummary,
+   filterCatalog,
+ } from "../utils/publicCatalogLogic.js";
+-import { money } from "../utils/coreLogic.js";
++import { money, servicePriceLabel, flexiblePrice } from "../utils/coreLogic.js";
+ import BrandWordmark from "../components/BrandWordmark.jsx";
+ import orlinLogo from "../assets/orlin/logo.webp";
+ import kursiStyling from "../assets/orlin/kursi-styling.webp";
+@@ -512,7 +512,7 @@ export default function LandingPage({ onNavigate }) {
+                       </h4>
+                     </div>
+                     <div className="mt-5 pt-4 border-t border-white/20 text-2xl font-bold tabular-nums">
+-                      {money(s.price)}
++                      {servicePriceLabel(s)}
+                     </div>
+                   </div>
+                 ))}
+@@ -619,18 +619,28 @@ export default function LandingPage({ onNavigate }) {
+ 
+                         {/* Harga */}
+                         <td className="py-4 px-4 sm:px-6 text-right font-bold text-primary whitespace-nowrap tabular-nums">
+-                          <span
+-                            className="inline-flex items-baseline gap-1 sm:inline-grid sm:w-36 sm:grid-cols-[auto_1fr] sm:gap-3"
+-                            aria-label={money(srv.price)}
+-                          >
+-                            <span className="text-left" aria-hidden="true">
+-                              Rp
++                          {flexiblePrice(srv) ? (
++                            <span
++                              className="inline-flex flex-col items-end gap-0.5 leading-tight sm:min-w-36"
++                              aria-label={servicePriceLabel(srv)}
++                            >
++                              <span aria-hidden="true">{money(srv.price)}</span>
++                              <span aria-hidden="true">– {money(srv.priceMax)}</span>
+                             </span>
++                          ) : (
++                            <span
++                              className="inline-flex items-baseline gap-1 sm:inline-grid sm:w-36 sm:grid-cols-[auto_1fr] sm:gap-3"
++                              aria-label={money(srv.price)}
++                            >
++                              <span className="text-left" aria-hidden="true">
++                                Rp
++                              </span>
+ 
+-                            <span aria-hidden="true">
+-                              {money(srv.price).replace(/^Rp /, "")}
++                              <span aria-hidden="true">
++                                {money(srv.price).replace(/^Rp /, "")}
++                              </span>
+                             </span>
+-                          </span>
++                          )}
+                         </td>
+                       </tr>
+                     ))}
+diff --git a/frontend/src/pages/ServicesPage.jsx b/frontend/src/pages/ServicesPage.jsx
+index 9a2fe58..a522708 100644
+--- a/frontend/src/pages/ServicesPage.jsx
++++ b/frontend/src/pages/ServicesPage.jsx
+@@ -6,6 +6,8 @@ import { useResource, useDebounced } from "../hooks/useResource.js";
+ import {
+   active,
+   money,
++  flexiblePrice,
++  servicePriceLabel,
+   numberText,
+   todayWib,
+   monthStart,
+@@ -33,13 +35,16 @@ import {
+ 
+ function ServiceForm({ service, onSave, busy, error }) {
+   const [name, setName] = useState(service?.serviceName || ""),
+-    [price, setPrice] = useState(service?.price ?? "");
++    [price, setPrice] = useState(service?.price ?? ""),
++    [priceMax, setPriceMax] = useState(service?.priceMax ?? service?.price ?? ""),
++    [range, setRange] = useState(flexiblePrice(service));
++  const invalidRange = range && (price === "" || priceMax === "" || Number(priceMax) < Number(price));
+   return (
+     <form
+       className="space-y-4"
+       onSubmit={(e) => {
+         e.preventDefault();
+-        onSave({ serviceName: name.trim(), price: String(price) });
++        if (!invalidRange) onSave({ serviceName: name.trim(), price: String(price), priceMax: String(range ? priceMax : price) });
+       }}
+     >
+       <Field label="Nama layanan">
+@@ -52,7 +57,12 @@ function ServiceForm({ service, onSave, busy, error }) {
+           onChange={(e) => setName(e.target.value)}
+         />
+       </Field>
+-      <Field label="Harga satuan (Rp)">
++      <Field label="Jenis harga">
++        <select className={input} value={range ? "range" : "fixed"} disabled={busy} onChange={e=>{setRange(e.target.value==="range"); if(e.target.value==="range" && (priceMax==="" || Number(priceMax)<Number(price)))setPriceMax(price);}}>
++          <option value="fixed">Harga tetap</option><option value="range">Rentang harga</option>
++        </select>
++      </Field>
++      <Field label={range ? "Harga minimum (Rp)" : "Harga satuan (Rp)"}>
+         <input
+           className={input}
+           type="number"
+@@ -65,8 +75,10 @@ function ServiceForm({ service, onSave, busy, error }) {
+           onChange={(e) => setPrice(e.target.value)}
+         />
+       </Field>
++      {range && <Field label="Harga maksimum (Rp)"><input className={input} type="number" min={price || "0"} max="9999999999999.99" step="0.01" required value={priceMax} disabled={busy} onChange={e=>setPriceMax(e.target.value)}/></Field>}
++      {invalidRange && <ErrorNote error="Isi rentang harga yang valid. Harga maksimum minimal sama dengan harga minimum."/>}
+       <ErrorNote error={error} />
+-      <Button primary type="submit" disabled={busy}>
++      <Button primary type="submit" disabled={busy || invalidRange}>
+         {busy ? "Menyimpan..." : "Simpan"}
+       </Button>
+     </form>
+@@ -113,6 +125,8 @@ export default function ServicesPage({
+     endDate: "",
+   }));
+   const [periodForm, setPeriodForm] = useState(dates);
++  const [activePeriod, setActivePeriod] = useState("all");
++  const applyPeriod = (key,range) => {setActivePeriod(key);setPeriodForm(range);setDates(range);};
+   const performance = useResource(["service-report", dates], (signal) =>
+     coreApi.transactionReport(dates, signal),
+   );
+@@ -128,7 +142,7 @@ export default function ServicesPage({
+   const rankedServices = sortRows(top.map((row,index)=>({...row,rank:index+1})),performanceSort,performanceSortFields);
+   const period = performance.data?.period;
+   const periodLabel = period ? period.startDate+" – "+period.endDate : "Seluruh riwayat";
+-  const validPeriod = !periodForm.startDate || !periodForm.endDate || periodForm.startDate<=periodForm.endDate;
++  const validPeriod = (!periodForm.startDate || periodForm.startDate<=todayWib()) && (!periodForm.endDate || periodForm.endDate<=todayWib()) && (!periodForm.startDate || !periodForm.endDate || periodForm.startDate<=periodForm.endDate);
+   const exportPerformance = () => exporting.run(async signal=>{
+     if(signal.aborted)return;
+     downloadCsv("performa-layanan-orlin.csv",[
+@@ -182,7 +196,8 @@ export default function ServicesPage({
+         [
+           ["Kode", (s) => s.serviceCode],
+           ["Nama", (s) => s.serviceName],
+-          ["Harga", (s) => s.price],
++          ["Harga minimum (Rp)", (s) => s.price],
++          ["Harga maksimum (Rp)", (s) => s.priceMax ?? s.price],
+           ["Jumlah transaksi", (s) => s.totalTransactions],
+           ["Status", (s) => (active(s) ? "Aktif" : "Nonaktif")],
+         ],
+@@ -258,8 +273,8 @@ export default function ServicesPage({
+             className="flex flex-wrap items-end gap-2 text-xs"
+             onSubmit={(e) => {
+               e.preventDefault();
+-              if (!periodForm.startDate || !periodForm.endDate || periodForm.startDate <= periodForm.endDate)
+-                setDates({ ...periodForm });
++              if (validPeriod)
++                applyPeriod("custom", { ...periodForm });
+             }}
+           >
+             <Field label="Performa mulai">
+@@ -285,29 +300,28 @@ export default function ServicesPage({
+                 }
+               />
+             </Field>
+-            <Button type="submit" primary disabled={!validPeriod}>Terapkan</Button>
+-            <Button
++            <Button type="submit" primary={activePeriod==="custom"} aria-pressed={activePeriod==="custom"} disabled={!validPeriod}>Terapkan</Button>
++            <Button primary={activePeriod==="month"} aria-pressed={activePeriod==="month"}
+               onClick={() => {
+                 const current = {
+                   startDate: monthStart(),
+                   endDate: todayWib(),
+                 };
+-                setPeriodForm(current);
+-                setDates(current);
++                applyPeriod("month", current);
+               }}
+             >
+               Bulan ini
+             </Button>
+-            <Button onClick={()=>{const now=todayWib(); const last=new Date(now.slice(0,7)+"-01T00:00:00Z");last.setUTCDate(0);const range={startDate:last.toISOString().slice(0,7)+"-01",endDate:last.toISOString().slice(0,10)};setPeriodForm(range);setDates(range);}}>Bulan lalu</Button>
+-            <Button onClick={()=>{const range={startDate:todayWib().slice(0,4)+"-01-01",endDate:todayWib()};setPeriodForm(range);setDates(range);}}>Tahun ini</Button>
+-            <Button onClick={()=>{const range={startDate:"",endDate:""};setPeriodForm(range);setDates(range);}}>Semua waktu</Button>
++            <Button primary={activePeriod==="last"} aria-pressed={activePeriod==="last"} onClick={()=>{const now=todayWib(); const last=new Date(now.slice(0,7)+"-01T00:00:00Z");last.setUTCDate(0);const range={startDate:last.toISOString().slice(0,7)+"-01",endDate:last.toISOString().slice(0,10)};applyPeriod("last",range);}}>Bulan lalu</Button>
++            <Button primary={activePeriod==="year"} aria-pressed={activePeriod==="year"} onClick={()=>{const range={startDate:todayWib().slice(0,4)+"-01-01",endDate:todayWib()};applyPeriod("year",range);}}>Tahun ini</Button>
++            <Button primary={activePeriod==="all"} aria-pressed={activePeriod==="all"} onClick={()=>{const range={startDate:"",endDate:""};applyPeriod("all",range);}}>Semua waktu</Button>
+           </form>
+-          {!validPeriod&&<ErrorNote error="Tanggal mulai tidak boleh setelah tanggal akhir."/>}
++          {!validPeriod&&<ErrorNote error="Tanggal mulai tidak boleh setelah tanggal akhir atau melewati hari ini."/>}
+           <Resource resource={performance}>
+             {!top.length?<div className="rounded-xl bg-surface-container-low py-8 px-4 text-center space-y-2">
+               <span className="material-symbols-outlined text-primary text-3xl" aria-hidden="true">bar_chart</span>
+               <p className="font-semibold">Belum ada transaksi selesai pada periode ini.</p>
+-              <Button onClick={()=>{const range={startDate:"",endDate:""};setPeriodForm(range);setDates(range);}}>Lihat seluruh riwayat</Button>
++              <Button onClick={()=>{const range={startDate:"",endDate:""};applyPeriod("all",range);}}>Lihat seluruh riwayat</Button>
+             </div>:<>
+             <Table
+               headers={[
+@@ -388,7 +402,7 @@ export default function ServicesPage({
+                     </Cell>
+                     <Cell className="font-mono">{s.serviceCode}</Cell>
+                     <Cell className="font-bold text-primary">
+-                      {money(s.price)}
++                      {servicePriceLabel(s)}
+                     </Cell>
+                     <Cell>{numberText(s.totalTransactions)}</Cell>
+                     <Cell>
+@@ -458,7 +472,7 @@ export default function ServicesPage({
+                     </h3>
+                     <p>{detail.data.service.serviceCode}</p>
+                     <p className="font-bold text-primary">
+-                      {money(detail.data.service.price)}
++                      {servicePriceLabel(detail.data.service)}
+                     </p>
+                     <Status
+                       value={
+diff --git a/frontend/src/pages/TransaksiPage.jsx b/frontend/src/pages/TransaksiPage.jsx
+index c969b40..df9567e 100644
+--- a/frontend/src/pages/TransaksiPage.jsx
++++ b/frontend/src/pages/TransaksiPage.jsx
+@@ -5,7 +5,7 @@ import { checkoutChoices, normalizeLocalTime, sourceLabel, TRANSACTION_PERIODS,
+ import TransactionCharts from '../components/transactions/TransactionCharts.jsx';
+ import PagedPicker from '../components/PagedPicker.jsx';
+ import { useResource, useDebounced } from '../hooks/useResource.js';
+-import { active, money, numberText, todayWib, wibLocal, showDate, editableTransaction, transactionPayload, estimateCheckout, downloadCsv, collectPages } from '../utils/coreLogic.js';
++import { active, money, flexiblePrice, servicePriceLabel, itemUnitPrice, numberText, todayWib, wibLocal, showDate, editableTransaction, transactionPayload, estimateCheckout, downloadCsv, collectPages } from '../utils/coreLogic.js';
+ import { Button, IconAction, Header, Disclosure, SummaryStrip, Status, Tabs, Search, Resource, Table, Cell, Pagination, Dialog, Field, ErrorNote, useTask, card, input } from '../components/CoreUI.jsx';
+ 
+ function CustomerPicker({ value, selected, onChange, disabled, allStatuses=false }) {
+@@ -17,13 +17,18 @@ function CustomerPicker({ value, selected, onChange, disabled, allStatuses=false
+ }
+ function TransactionForm({ original, onSave, busy, error, initialCustomer }) {
+   const [selected,setSelected]=useState(original?.customer||initialCustomer||null);
+-  const [form,setForm]=useState({customerId:String(original?.customerId||initialCustomer?.id||''),transactionDate:original?wibLocal(original.transactionDate):wibLocal(),items:original?.items?.map(x=>({serviceId:String(x.serviceId),quantity:String(x.quantity)}))||[{serviceId:'',quantity:'1'}],otherFee:String(original?.otherFee??''),promoCampaignId:String(original?.promoCampaignId??''),voucherCode:''});
++  const [form,setForm]=useState({customerId:String(original?.customerId||initialCustomer?.id||''),transactionDate:original?wibLocal(original.transactionDate):wibLocal(),items:original?.items?.map(x=>({serviceId:String(x.serviceId),quantity:String(x.quantity)}))||[{serviceId:'',quantity:'1'}],promoCampaignId:String(original?.promoCampaignId??''),voucherCode:''});
+   const [localError,setLocalError]=useState(null);
+-  const services=useResource('transaction-service-options',signal=>coreApi.services({status:'active'},signal));
++  const services=useResource(['transaction-service-options',!!original],signal=>coreApi.services({status:original?'all':'active'},signal));
+   const masters=services.data?.services||[];
+-  const choices=new Map(masters.map(s=>[String(s.id),s]));
++  const choices=new Map(masters.filter(s=>active(s)||original?.items?.some(i=>String(i.serviceId)===String(s.id))).map(s=>[String(s.id),s]));
+   for(const item of original?.items||[]) if(!choices.has(String(item.serviceId))) choices.set(String(item.serviceId),{id:item.serviceId,serviceName:item.service?.serviceName||'Layanan #'+item.serviceId,price:item.unitPrice,isActive:false});
+   const update=(idx,key,value)=>setForm(f=>({...f,items:f.items.map((x,i)=>i===idx?{...x,[key]:value}:x)}));
++  const selectService=(idx,serviceId)=>setForm(f=>({...f,items:f.items.map((x,i)=>{
++    if(i!==idx)return x;
++    const service=choices.get(serviceId), prior=original?.items?.find(item=>String(item.serviceId)===serviceId);
++    return {serviceId,quantity:x.quantity,...(!prior&&flexiblePrice(service)?{unitPrice:String(service.price)}:{})};
++  })}));
+   const promoQuery={customerId:form.customerId,transactionDate:form.transactionDate,transactionId:original?.id};
+   const promos=useResource(['checkout-promos',promoQuery],signal=>coreApi.eligiblePromos(promoQuery,signal),{enabled:!!form.customerId&&!!form.transactionDate});
+   const sameOriginal=!!original&&String(original.customerId)===form.customerId&&wibLocal(original.transactionDate)===normalizeLocalTime(form.transactionDate);
+@@ -31,20 +36,40 @@ function TransactionForm({ original, onSave, busy, error, initialCustomer }) {
+   const chosen=offers.find(p=>p.campaignId===form.promoCampaignId);
+   const needsVoucher=chosen?.requiresVoucherCode===true&&!(sameOriginal&&String(original?.promoCampaignId)===form.promoCampaignId);
+   let estimate=null,quoteError=null;
+-  try{estimate=estimateCheckout(form.items,masters,original,form.otherFee,chosen);}catch(e){quoteError=e;}
++  try{estimate=estimateCheckout(form.items,masters,original,original?.otherFee??0,chosen);}catch(e){quoteError=e;}
+   const invalidPromo=!!form.promoCampaignId&&!chosen;
+   const canSubmit=!busy&&services.status==='ready'&&!!estimate&&!!form.customerId&&!!form.transactionDate&&!invalidPromo&&!quoteError&&(!needsVoucher||/^[A-Z0-9-]{1,32}$/.test(form.voucherCode.trim().toUpperCase()));
+   const reloadQuote=()=>{setLocalError(null);services.reload();promos.reload();};
+   return <form className="space-y-4" onSubmit={e=>{e.preventDefault();setLocalError(null);if(!canSubmit)return;try{onSave(transactionPayload(form,original,estimate));}catch(err){setLocalError(err);}}}>
+     <CustomerPicker value={form.customerId} selected={selected} disabled={busy} onChange={c=>{setSelected(c);setForm(f=>({...f,customerId:String(c?.id??''),promoCampaignId:String(c?.id??'')===f.customerId?f.promoCampaignId:'',voucherCode:''}));}}/>
+     <Field label="Tanggal & waktu transaksi (WIB)"><input type="datetime-local" step="1" max={wibLocal()} value={form.transactionDate} onChange={e=>setForm(f=>({...f,transactionDate:e.target.value,promoCampaignId:normalizeLocalTime(e.target.value)===normalizeLocalTime(f.transactionDate)?f.promoCampaignId:'',voucherCode:''}))} required disabled={busy} className={input}/></Field>
+-    {original&&<p className="text-xs text-on-surface-variant">Layanan yang tetap dipilih menggunakan harga saat transaksi sebelumnya.</p>}
++    {original&&<p className="text-xs text-on-surface-variant">Harga lama tetap dipertahankan. Harga fleksibel dapat dikoreksi dalam rentang saat ini dan perubahan akan dicatat.</p>}
+     <Resource resource={services}>
+       <div className="space-y-2"><div className="flex justify-between items-center"><h3 className="font-bold">Item layanan</h3><Button icon="add" disabled={busy||form.items.length>=100} onClick={()=>setForm(f=>({...f,items:[...f.items,{serviceId:'',quantity:'1'}]}))}>Tambah item</Button></div>
+-      {form.items.map((item,i)=>{const retained=original?.items?.find(x=>String(x.serviceId)===item.serviceId);const s=choices.get(item.serviceId);return <div key={i} className="grid grid-cols-[minmax(0,1fr)_44px] sm:grid-cols-[minmax(0,1fr)_96px_40px] gap-2 items-end bg-surface-container-low p-3 rounded-xl"><div className="col-span-2 sm:col-span-1 min-w-0"><Field label={'Layanan '+(i+1)}><select required disabled={busy} className={input} value={item.serviceId} onChange={e=>update(i,'serviceId',e.target.value)}><option value="">Pilih layanan</option>{[...choices.values()].map(x=><option key={x.id} value={x.id} disabled={form.items.some((y,j)=>j!==i&&y.serviceId===String(x.id))}>{x.serviceName}{!active(x)?' (layanan lama)':''}</option>)}</select></Field></div><Field label="Jumlah"><input type="number" min="1" max="1000" step="1" required disabled={busy} className={input} value={item.quantity} onChange={e=>update(i,'quantity',e.target.value)}/></Field><IconAction icon="delete" title="Hapus item" disabled={busy||form.items.length===1} onClick={()=>setForm(f=>({...f,items:f.items.filter((_,idx)=>idx!==i)}))}/><span className="col-span-full text-xs text-on-surface-variant">Harga satuan {money(retained?.unitPrice??s?.price)}{retained?' · harga saat transaksi':''}</span></div>;})}</div>
++      {form.items.map((item,i)=>{
++        const retained=original?.items?.find(x=>String(x.serviceId)===item.serviceId), s=choices.get(item.serviceId);
++        const range=flexiblePrice(s), price=item.unitPrice??retained?.unitPrice??s?.price??'';
++        const invalid=!!item.serviceId&&itemUnitPrice(item,masters,original)===null;
++        return <div key={i} className="grid grid-cols-[minmax(0,1fr)_44px] sm:grid-cols-[minmax(0,1fr)_96px_40px] gap-3 items-end bg-surface-container-low p-3 rounded-xl">
++          <div className="col-span-2 sm:col-span-1 min-w-0">
++            <Field label={'Layanan '+(i+1)}><select required disabled={busy} className={input} value={item.serviceId} onChange={e=>selectService(i,e.target.value)}>
++              <option value="">Pilih layanan</option>{[...choices.values()].map(x=><option key={x.id} value={x.id} disabled={form.items.some((y,j)=>j!==i&&y.serviceId===String(x.id))}>{x.serviceName}{!active(x)?' (layanan lama)':''}</option>)}
++            </select></Field>
++          </div>
++          <Field label="Jumlah"><input type="number" min="1" max="1000" step="1" required disabled={busy} className={input} value={item.quantity} onChange={e=>update(i,'quantity',e.target.value)}/></Field>
++          <IconAction icon="delete" title="Hapus item" disabled={busy||form.items.length===1} onClick={()=>setForm(f=>({...f,items:f.items.filter((_,idx)=>idx!==i)}))}/>
++          {item.serviceId&&<div className="col-span-full grid sm:grid-cols-2 gap-2 items-end">
++            <Field label="Harga satuan (Rp)"><input type="number" step="0.01" required disabled={busy||!range} className={input} value={price} aria-invalid={invalid}
++              onChange={e=>update(i,'unitPrice',e.target.value)}/></Field>
++            <div className="text-xs text-on-surface-variant pb-2">
++              {range?<>Rentang: {servicePriceLabel(s)}{retained&&<div>Harga tercatat: {money(retained.unitPrice)}</div>}</>:retained?'Harga saat transaksi sebelumnya':'Harga tetap'}
++            </div>
++            {invalid&&<div className="col-span-full"><ErrorNote error="Masukkan harga satuan sesuai rentang layanan (atau pertahankan harga lama)."/></div>}
++          </div>}
++        </div>;
++      })}</div>
+     </Resource>
+-    <div className="grid sm:grid-cols-2 gap-3">
+-      <Field label="Biaya lainnya (Rp, opsional)"><input className={input} type="number" min="0" max="9999999999999.99" step="0.01" placeholder="0" value={form.otherFee} disabled={busy} onChange={e=>setForm(f=>({...f,otherFee:e.target.value}))}/></Field>
++    <div>
+       <Field label="Promo"><select className={input} value={form.promoCampaignId} disabled={busy||!form.customerId||!form.transactionDate||(!sameOriginal&&promos.status==='loading')} onChange={e=>setForm(f=>({...f,promoCampaignId:e.target.value,voucherCode:''}))}><option value="">Tanpa promo</option>{invalidPromo&&<option value={form.promoCampaignId}>Promo tidak tersedia</option>}{offers.map(p=><option key={p.campaignId} value={p.campaignId}>{p.campaignName}{p.remainingUses!=null?' · '+p.remainingUses+' tersisa':' · tercatat'}</option>)}</select></Field>
+     </div>
+     {needsVoucher&&<Field label="Kode voucher *"><input className={input} value={form.voucherCode} maxLength={32} placeholder="Masukkan kode dari pelanggan" disabled={busy} onChange={e=>setForm(f=>({...f,voucherCode:e.target.value.toUpperCase()}))}/></Field>}
+@@ -57,7 +82,7 @@ function TransactionForm({ original, onSave, busy, error, initialCustomer }) {
+     <ErrorNote error={quoteError}/>
+     <div className="space-y-2 border-t border-outline-variant/20 pt-4 text-sm">
+       <div className="flex justify-between"><span>Subtotal layanan</span><b>{money(estimate?.subtotal)}</b></div>
+-      <div className="flex justify-between"><span>Biaya lainnya</span><b>{money(estimate?.otherFee)}</b></div>
++      {Number(original?.otherFee??0)>0&&<div className="flex justify-between"><span>Biaya lainnya (tercatat sebelumnya)</span><b>{money(original.otherFee)}</b></div>}
+       <div className="flex justify-between"><span>Potongan promo</span><b>{money(estimate?.promotionDiscount)}</b></div>
+       <div className="flex justify-between gap-4 pt-3 border-t border-outline-variant/20 items-center"><b>Total pembayaran (estimasi)</b><b className="text-primary text-2xl">{money(estimate?.totalAmount)}</b></div>
+     </div>
+@@ -81,8 +106,8 @@ function TransactionDetail({tx}) {
+     {tx.source==='historical_import'&&<p className="rounded-xl p-3 bg-surface-container-low text-xs">Data lama tidak dapat dikoreksi atau dibatalkan agar riwayat transaksi tetap utuh.</p>}
+     {tx.status==='cancelled'&&<div className="rounded-xl bg-surface-container-low p-3 text-xs"><b>Alasan pembatalan:</b> {tx.cancellationReason||'—'}<p>{showDate(tx.cancelledAt)}</p></div>}
+     <Table headers={['Layanan','Jumlah','Harga saat transaksi','Subtotal']} sortKeys={['serviceName','quantity','unitPrice','subtotal']} sort={itemSort} onSort={key=>setItemSort(old=>nextSort(old,key))}>{sortRows(tx.items||[],itemSort,itemSortFields).map(i=><tr key={i.id||i.serviceId}><Cell>{i.service?.serviceName||i.serviceId}</Cell><Cell>{i.quantity}</Cell><Cell>{money(i.unitPrice)}</Cell><Cell>{money(i.subtotal)}</Cell></tr>)}</Table>
+-    <div className="space-y-1 text-sm"><div className="flex justify-between"><span>Biaya lainnya</span><b>{money(tx.otherFee??0)}</b></div><div className="flex justify-between"><span>Potongan promo{tx.promotionSnapshot?' · '+tx.promotionSnapshot.campaignName:''}</span><b>{money(tx.promotionDiscount??0)}</b></div></div><div className="flex justify-between font-bold"><span>Total tercatat</span><span className="text-primary">{money(tx.totalAmount)}</span></div><h3 className="text-lg font-bold">Riwayat koreksi & pembatalan</h3>
+-    <Resource resource={history} empty={!history.data?.revisions?.length} message="Belum ada perubahan.">{history.data?.revisions?.map(r=><details key={r.id} className="rounded-xl border border-outline-variant/25 p-3 text-xs mb-2"><summary className="cursor-pointer font-bold">Perubahan ke-{r.revision} · {r.action==='corrected'?'Koreksi':'Pembatalan'} · {showDate(r.created_at)}</summary><p className="mt-2 text-on-surface-variant">Petugas: {r.actor?.name||'Nama petugas tidak tersedia'}</p><div className="grid md:grid-cols-2 gap-2 mt-2">{[['Sebelum',r.beforeData],['Sesudah',r.afterData]].map(([label,value])=><div key={label} className="rounded-lg bg-surface-container-low p-3 min-w-0"><b>{label}</b>{value&&typeof value==='object'?<div className="mt-2 space-y-1"><p>Pelanggan: {String(value.customerId)===String(tx.customerId)?tx.customer?.name||'Tidak tersedia':'Pelanggan #'+value.customerId}</p><p>{showDate(value.transactionDate)}</p><p className="flex flex-wrap items-center gap-2"><Status value={value.status}/> · Perubahan ke-{value.revision}</p><p>Biaya lainnya: {money(value.otherFee??0)}</p><p>Potongan: {money(value.promotionDiscount??0)} {value.promotionSnapshot?.campaignName}</p><p className="font-bold">Total: {money(value.totalAmount)}</p>{value.cancellationReason&&<p>Alasan: {value.cancellationReason}</p>}{value.items?.map(item=><div className="border-t border-outline-variant/20 pt-1" key={item.serviceId}>{tx.items?.find(i=>String(i.serviceId)===String(item.serviceId))?.service?.serviceName||'Layanan #'+item.serviceId} × {item.quantity} · {money(item.unitPrice)} = {money(item.subtotal)}</div>)}</div>:<p className="mt-2">{String(value??'—')}</p>}</div>)}</div></details>)}<Pagination p={history.data?.pagination} page={page} onChange={setPage}/></Resource>
++    <div className="space-y-1 text-sm">{Number(tx.otherFee??0)>0&&<div className="flex justify-between"><span>Biaya lainnya</span><b>{money(tx.otherFee)}</b></div>}<div className="flex justify-between"><span>Potongan promo{tx.promotionSnapshot?' · '+tx.promotionSnapshot.campaignName:''}</span><b>{money(tx.promotionDiscount??0)}</b></div></div><div className="flex justify-between font-bold"><span>Total tercatat</span><span className="text-primary">{money(tx.totalAmount)}</span></div><h3 className="text-lg font-bold">Riwayat koreksi & pembatalan</h3>
++    <Resource resource={history} empty={!history.data?.revisions?.length} message="Belum ada perubahan.">{history.data?.revisions?.map(r=><details key={r.id} className="rounded-xl border border-outline-variant/25 p-3 text-xs mb-2"><summary className="cursor-pointer font-bold">Perubahan ke-{r.revision} · {r.action==='corrected'?'Koreksi':'Pembatalan'} · {showDate(r.created_at)}</summary><p className="mt-2 text-on-surface-variant">Petugas: {r.actor?.name||'Nama petugas tidak tersedia'}</p><div className="grid md:grid-cols-2 gap-2 mt-2">{[['Sebelum',r.beforeData],['Sesudah',r.afterData]].map(([label,value])=><div key={label} className="rounded-lg bg-surface-container-low p-3 min-w-0"><b>{label}</b>{value&&typeof value==='object'?<div className="mt-2 space-y-1"><p>Pelanggan: {String(value.customerId)===String(tx.customerId)?tx.customer?.name||'Tidak tersedia':'Pelanggan #'+value.customerId}</p><p>{showDate(value.transactionDate)}</p><p className="flex flex-wrap items-center gap-2"><Status value={value.status}/> · Perubahan ke-{value.revision}</p>{Number(value.otherFee??0)>0&&<p>Biaya lainnya: {money(value.otherFee)}</p>}<p>Potongan: {money(value.promotionDiscount??0)} {value.promotionSnapshot?.campaignName}</p><p className="font-bold">Total: {money(value.totalAmount)}</p>{value.cancellationReason&&<p>Alasan: {value.cancellationReason}</p>}{value.items?.map(item=><div className="border-t border-outline-variant/20 pt-1" key={item.serviceId}>{tx.items?.find(i=>String(i.serviceId)===String(item.serviceId))?.service?.serviceName||'Layanan #'+item.serviceId} × {item.quantity} · {money(item.unitPrice)} = {money(item.subtotal)}</div>)}</div>:<p className="mt-2">{String(value??'—')}</p>}</div>)}</div></details>)}<Pagination p={history.data?.pagination} page={page} onChange={setPage}/></Resource>
+   </div>;
+ }
+ const txColumns=[['Kode',r=>r.transactionCode],['Pelanggan',r=>r.customer?.name],['Waktu WIB',r=>showDate(r.transactionDate)],['Layanan',r=>serviceNames(r.items||[]).map(i=>(i.service?.serviceName||i.serviceId)+' × '+i.quantity).join('; ')],['Biaya lainnya',r=>r.otherFee??0],['Promo',r=>r.promotionSnapshot?.campaignName],['Potongan promo',r=>r.promotionDiscount??0],['Total',r=>r.totalAmount],['Status',r=>r.status],['Sumber',r=>r.source],['Jumlah perubahan',r=>r.revision]];
+diff --git a/frontend/src/utils/coreLogic.js b/frontend/src/utils/coreLogic.js
+index 6cb5d21..09de2b6 100644
+--- a/frontend/src/utils/coreLogic.js
++++ b/frontend/src/utils/coreLogic.js
+@@ -10,6 +10,8 @@ export const money = value => {
+   }
+   return Number.isFinite(Number(value)) ? 'Rp ' + new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 }).format(Number(value)) : '—';
+ };
++export const flexiblePrice = service => !!service && cents(service.price) !== null && cents(service.priceMax ?? service.price) !== null && cents(service.priceMax ?? service.price) > cents(service.price);
++export const servicePriceLabel = service => !service ? "—" : flexiblePrice(service) ? money(service.price)+" – "+money(service.priceMax) : money(service.price);
+ export function wibLocal(value = new Date()) {
+   const d = new Date(value);
+   if (!Number.isFinite(d.getTime())) return '';
+@@ -32,17 +34,15 @@ export function transactionPayload(form, original = null, estimate = null) {
+   const items = form.items.map(x => {
+     if (!/^[1-9]\d*$/.test(String(x.serviceId)) || !/^[1-9]\d*$/.test(String(x.quantity)) || Number(x.quantity) > 1000)
+       throw new Error('Pilih layanan dan quantity 1–1000 tiap item.');
+-    return { serviceId: String(x.serviceId), quantity: Number(x.quantity) };
++    if (Object.hasOwn(x,"unitPrice") && cents(x.unitPrice)===null) throw new Error("Harga satuan tidak valid.");
++    return { serviceId: String(x.serviceId), quantity: Number(x.quantity), ...(Object.hasOwn(x,"unitPrice")?{unitPrice:String(x.unitPrice)}:{}) };
+   });
+   if (new Set(items.map(i => i.serviceId)).size !== items.length) throw new Error('Layanan tidak boleh duplikat.');
+   if (original && !editableTransaction(original)) throw new Error('Transaksi ini tidak dapat dikoreksi.');
+   if (original && (original.revision == null || !Number.isSafeInteger(Number(original.revision)) || Number(original.revision) < 0)) throw new Error('Revision belum tersedia; muat ulang detail.');
+-  const fee=Object.hasOwn(form,'otherFee')?String(form.otherFee||'0'):undefined;
+-  if(fee!==undefined&&cents(fee)===null)throw new Error('Biaya lainnya harus berupa nominal non-negatif maksimal 13 digit dan 2 desimal.');
+   const promo=Object.hasOwn(form,'promoCampaignId')?String(form.promoCampaignId||''):undefined;
+   if(promo&& !/^[1-9]\d*$/.test(promo))throw new Error('Promo tidak valid.');
+   return { customerId: id, transactionDate: date + '+07:00', items,
+-    ...(fee!==undefined?{otherFee:fee}:{}),
+     ...(promo!==undefined?{promoCampaignId:promo||null}:{}),
+     ...(promo&&form.voucherCode?.trim()?{voucherCode:form.voucherCode.trim().toUpperCase()}:{}),
+     ...(estimate ? { expectedTotalAmount: String(estimate.totalAmount) } : {}),
+@@ -52,12 +52,23 @@ function cents(price) {
+   const m = /^(\d{1,13})(?:\.(\d{1,2}))?$/.exec(String(price));
+   return m ? BigInt(m[1]) * 100n + BigInt((m[2] || '').padEnd(2, '0')) : null;
+ }
++// Mirror the server price policy; the server independently validates and recomputes.
++export function itemUnitPrice(item, services, original = null) {
++  const key=String(item.serviceId);
++  const service=services.find(s=>String(s.id)===key);
++  const prior=original?.items?.find(i=>String(i.serviceId)===key);
++  if(!service && !prior) return null;
++  const min=cents(service?.price ?? prior?.unitPrice), max=cents(service?.priceMax ?? service?.price ?? prior?.unitPrice);
++  const previous=prior ? cents(prior.unitPrice) : null;
++  const chosen=Object.hasOwn(item,'unitPrice') ? cents(item.unitPrice) : (previous ?? min);
++  if(chosen===null || min===null || max===null || max<min) return null;
++  if(chosen!==previous && (chosen<min || chosen>max || (prior && min===max))) return null;
++  return chosen;
++}
+ export function estimatedTotal(items, services, original = null) {
+-  const master = new Map(services.map(s => [String(s.id), s.price]));
+-  const previous = new Map((original?.items || []).map(i => [String(i.serviceId), i.unitPrice]));
+   let total = 0n;
+   for (const i of items) {
+-    const price = cents(previous.get(String(i.serviceId)) ?? master.get(String(i.serviceId)));
++    const price = itemUnitPrice(i,services,original);
+     if (price === null || !/^[1-9]\d*$/.test(String(i.quantity)) || Number(i.quantity) > 1000) return null;
+     total += price * BigInt(i.quantity);
+   }
+@@ -107,13 +118,11 @@ export function estimateCheckout(items,services,original,feeInput,policy){
+   let discount=0n;
+   if(policy&&!["discount","voucher","bundling","other"].includes(policy.type))throw new Error("Jenis promo tidak valid.");
+   if(policy?.type==='bundling'){
+-    const prices=new Map(services.map(s=>[String(s.id),s.price]));
+-    for(const i of original?.items||[])prices.set(String(i.serviceId),i.unitPrice);
+     let packageSubtotal=0n;
+     for(const i of policy.bundleItems||[]){
+       const row=items.find(x=>String(x.serviceId)===String(i.serviceId));
+       if(!row||Number(row.quantity)<Number(i.quantity))throw new Error('Lengkapi layanan dan jumlah pada paket.');
+-      const price=cents(prices.get(String(i.serviceId)));if(price===null)throw new Error('Harga paket belum tersedia.');
++      const price=itemUnitPrice(row,services,original);if(price===null)throw new Error('Harga paket belum tersedia.');
+       packageSubtotal+=price*BigInt(i.quantity);
+     }
+     if(!policy.bundleItems?.length)throw new Error("Aturan paket belum tersedia.");
+diff --git a/frontend/src/utils/publicCatalogLogic.js b/frontend/src/utils/publicCatalogLogic.js
+index 244c895..65a71e4 100644
+--- a/frontend/src/utils/publicCatalogLogic.js
++++ b/frontend/src/utils/publicCatalogLogic.js
+@@ -22,8 +22,10 @@ export function validateCatalog(data) {
+     if (typeof item?.serviceName !== 'string' || !item.serviceName.trim() ||
+         typeof item.price !== 'string' || !/^\d{1,13}(\.\d{1,2})?$/.test(item.price) ||
+         names.has(item.serviceName)) throw new Error('Data katalog tidak valid.');
++    const priceMax=item.priceMax ?? item.price;
++    if(typeof priceMax !== "string" || !/^\d{1,13}(\.\d{1,2})?$/.test(priceMax) || cents(priceMax)<cents(item.price)) throw new Error("Rentang harga katalog tidak valid.");
+     names.add(item.serviceName);
+-    return { serviceName:item.serviceName,price:item.price,cat:categoryForName(item.serviceName) };
++    return { serviceName:item.serviceName,price:item.price,priceMax,cat:categoryForName(item.serviceName) };
+   });
+ }
+ export const filterCatalog = (services, category) => category === 'all' ? services : services.filter(s=>s.cat===category);
+diff --git a/frontend/src/utils/reportLogic.js b/frontend/src/utils/reportLogic.js
+index b5b8a02..ab637d3 100644
+--- a/frontend/src/utils/reportLogic.js
++++ b/frontend/src/utils/reportLogic.js
+@@ -21,7 +21,7 @@ export function reportSections(tab,data,sorts={}){
+     {label:'Pelanggan kunjungan pertama',value:o.newCustomers,format:'number'},
+     {label:'Jumlah transaksi',value:o.totalTransactions,format:'number'},
+     {label:'Pendapatan bersih transaksi (Rp)',value:o.totalRevenueExact??o.totalRevenue,format:'money'},
+-    {label:'Biaya lainnya (Rp)',value:o.totalOtherFees??0,format:'money'},
++    ...(Number(o.totalOtherFees??0)>0?[{label:'Biaya lainnya (Rp)',value:o.totalOtherFees,format:'money'}]:[]),
+     {label:'Potongan promo (Rp)',value:o.totalPromotionDiscount??0,format:'money'},
+     {label:'Transaksi dengan promo',value:o.transactionsWithPromo,format:'number'},
+     {label:'Rata-rata transaksi (Rp)',value:o.averageTransactionValue,format:'money'},
+diff --git a/frontend/tests/checkout-offer.test.js b/frontend/tests/checkout-offer.test.js
+index a97a1a3..af926ca 100644
+--- a/frontend/tests/checkout-offer.test.js
++++ b/frontend/tests/checkout-offer.test.js
+@@ -12,9 +12,9 @@ test("frontend estimate matches backend discount/fee and bundle rules",()=>{
+   assert.throws(()=>estimateCheckout(items,services,null,"-1",null));
+   assert.throws(()=>estimateCheckout(items.slice(0,1),services,null,"0",{type:"bundling",bundleItems:[{serviceId:2,quantity:1}],bundlePrice:"10000"}));
+ });
+-test("transaction form sends only fee and promo ID not calculated totals",()=>{
++test("transaction form omits retired fee and calculated totals",()=>{
+   const data=transactionPayload({customerId:1,transactionDate:"2023-01-01T12:00",items,otherFee:"20000",promoCampaignId:"12"});
+-  assert.equal(data.otherFee,"20000");assert.equal(data.promoCampaignId,"12");
++  assert.equal(data.otherFee,undefined);assert.equal(data.promoCampaignId,"12");
+   assert.ok(!Object.hasOwn(data,"totalAmount"));assert.ok(!Object.hasOwn(data,"promotionDiscount"));
+ });
+ test("checkout endpoints use relative requests and CSRF on owner mutations",async t=>{
+diff --git a/frontend/tests/public-catalog.test.js b/frontend/tests/public-catalog.test.js
+index d96d260..9f574f3 100644
+--- a/frontend/tests/public-catalog.test.js
++++ b/frontend/tests/public-catalog.test.js
+@@ -14,7 +14,7 @@ test('public API uses anonymous, uncached, read-only request and preserves exact
+     assert.equal(opts.headers['X-ORLIN-CSRF'],undefined);
+     return new Response(JSON.stringify({success:true,data:{services:[row]}}),{headers:{'Content-Type':'application/json'}});
+   });
+-  assert.deepEqual(await publicCatalogApi.list(),[{...row,cat:'hair'}]);
++  assert.deepEqual(await publicCatalogApi.list(),[{...row,priceMax:row.price,cat:'hair'}]);
+   assert.equal(money(row.price),'Rp 1.234.567.890.123,45');
+ });
+ test('master category view preserves unknown services and all counts; minimum is calculated from master prices',()=>{
+diff --git a/frontend/tests/service-price-ranges.test.js b/frontend/tests/service-price-ranges.test.js
+new file mode 100644
+index 0000000..51b76d9
+--- /dev/null
++++ b/frontend/tests/service-price-ranges.test.js
+@@ -0,0 +1,52 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import {readFileSync} from 'node:fs';
++import {estimatedTotal,estimateCheckout,servicePriceLabel,flexiblePrice,transactionPayload} from '../src/utils/coreLogic.js';
++import {validateCatalog} from '../src/utils/publicCatalogLogic.js';
++const range={id:1,price:'250000.00',priceMax:'500000.00'},fixed={id:2,price:'30000',priceMax:'30000'};
++test('fixed and ranged labels, default minimum, bounds, actual amount and discount',()=>{
++ assert.equal(servicePriceLabel(range),'Rp 250.000 – Rp 500.000');
++ assert.equal(servicePriceLabel(fixed),'Rp 30.000');assert.equal(flexiblePrice(fixed),false);
++ assert.equal(estimatedTotal([{serviceId:1,quantity:1}],[range]),'250000.00');
++ const items=[{serviceId:1,quantity:2,unitPrice:'350000'},{serviceId:2,quantity:1}];
++ assert.equal(estimateCheckout(items,[range,fixed],null,0,{type:'discount',value:'10',unit:'percent'}).totalAmount,'657000.00');
++ for(const unitPrice of ['','249999.99','500000.01'])assert.equal(estimatedTotal([{serviceId:1,quantity:1,unitPrice}],[range]),null);
++});
++test('keeps old snapshot and fee while allowing explicit valid correction, no new extra fee in payload',()=>{
++ const original={source:'manual',status:'completed',revision:0,otherFee:'20000',items:[{serviceId:1,unitPrice:'200000'}]};
++ const item={serviceId:1,quantity:1};
++ assert.equal(estimatedTotal([item],[range],original),'200000.00');
++ const items=[{...item,unitPrice:'400000'}];
++ const estimate=estimateCheckout(items,[range],original,original.otherFee,null);
++ assert.equal(estimate.totalAmount,'420000.00');
++ const p=transactionPayload({customerId:1,transactionDate:'2023-01-01T12:00',items,otherFee:'50000'},original,estimate);
++ assert.equal(p.items[0].unitPrice,'400000');assert.equal(p.expectedTotalAmount,'420000.00');assert.equal(p.otherFee,undefined);
++});
++test('catalog receives and retains range amount, rejects inverted range',()=>{
++ const r={serviceName:'Smoothing',price:range.price,priceMax:range.priceMax};
++ assert.equal(validateCatalog({services:[r]})[0].priceMax,range.priceMax);
++ assert.throws(()=>validateCatalog({services:[{...r,priceMax:'1'}]}));
++});
++test('UI hides global quick actions on both pages, aligns menu left and highlights applied periods',()=>{
++ const layout=readFileSync(new URL('../src/components/DashboardLayout.jsx',import.meta.url),'utf8');
++ const services=readFileSync(new URL('../src/pages/ServicesPage.jsx',import.meta.url),'utf8');
++ const transaction=readFileSync(new URL('../src/pages/TransaksiPage.jsx',import.meta.url),'utf8');
++ assert.match(layout,/assets\/orlin\/logo\.webp/);
++ assert.match(layout,/!\['customers', 'transaksi'\]\.includes\(currentPage\)/);
++ assert.match(layout,/min-w-0 text-left leading-tight/);
++ for(const key of ['all','month','last','year','custom'])assert.ok(services.includes('activePeriod==="'+key+'"'));
++ assert.match(transaction,/unitPrice:String\(service.price\)/);
++ assert.doesNotMatch(transaction,/Biaya lainnya \(Rp, opsional\)/);
++});
++test('dashboard and latest responsive landing show range without losing fixed-price and facility layout',()=>{
++ const dashboard=readFileSync(new URL('../src/components/dashboard/DashboardPanels.jsx',import.meta.url),'utf8');
++ const landing=readFileSync(new URL('../src/pages/LandingPage.jsx',import.meta.url),'utf8');
++ assert.match(dashboard,/\{servicePriceLabel\(m\)\}/);
++ assert.match(landing,/\{servicePriceLabel\(s\)\}/);
++ assert.match(landing,/flexiblePrice\(srv\)\s*\?/);
++ assert.match(landing,/– \{money\(srv.priceMax\)\}/);
++ assert.match(landing,/sm:inline-grid sm:w-36/);
++ assert.match(landing,/sm:hidden mt-1 text-xs/);
++ assert.match(landing,/assets\/orlin\/hero-viz\.webp/);
++ assert.match(landing,/styles\/facility-gallery\.css/);
++});

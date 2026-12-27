@@ -12,9 +12,9 @@ test("frontend estimate matches backend discount/fee and bundle rules",()=>{
   assert.throws(()=>estimateCheckout(items,services,null,"-1",null));
   assert.throws(()=>estimateCheckout(items.slice(0,1),services,null,"0",{type:"bundling",bundleItems:[{serviceId:2,quantity:1}],bundlePrice:"10000"}));
 });
-test("transaction form sends only fee and promo ID not calculated totals",()=>{
+test("transaction form omits retired fee and calculated totals",()=>{
   const data=transactionPayload({customerId:1,transactionDate:"2023-01-01T12:00",items,otherFee:"20000",promoCampaignId:"12"});
-  assert.equal(data.otherFee,"20000");assert.equal(data.promoCampaignId,"12");
+  assert.equal(data.otherFee,undefined);assert.equal(data.promoCampaignId,"12");
   assert.ok(!Object.hasOwn(data,"totalAmount"));assert.ok(!Object.hasOwn(data,"promotionDiscount"));
 });
 test("checkout endpoints use relative requests and CSRF on owner mutations",async t=>{

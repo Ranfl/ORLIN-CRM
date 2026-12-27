@@ -54,15 +54,15 @@ test("write revalidates actual quota and customer; existing correction retains r
   t.mock.method(Customer,"findByPk",async()=>({isActive:true}));
   t.mock.method(ClusterResult,"count",async()=>1);
   const usage=t.mock.method(Transaction,"count",async()=>1);
-  const body={customerId:5,transactionDate:date,promoCampaignId:12,otherFee:"20000"};
+  const body={customerId:5,transactionDate:date,promoCampaignId:12,otherFee:"0"};
   const result=await checkout.resolveForWrite({body,details:items,campaigns,transaction:txObj});
-  assert.equal(result.totalAmount,"155000.00");
+  assert.equal(result.totalAmount,"135000.00");
   usage.mock.mockImplementation(async()=>2);
   await assert.rejects(checkout.resolveForWrite({body,details:items,campaigns,transaction:txObj}),{status:409});
   const row={id:9,customerId:5,transactionDate:date,promoCampaignId:12,otherFee:"20000",promotionSnapshot:result.promotionSnapshot};
   assert.equal((await checkout.resolveForWrite({body:{customerId:5,transactionDate:date},row,details:items,campaigns:new Map(),transaction:txObj})).totalAmount,"155000.00");
-  await assert.rejects(checkout.resolveForWrite({body:{...body,customerId:6},row,details:items,campaigns,transaction:txObj}),{status:409});
-  assert.equal((await checkout.resolveForWrite({body:{...body,promoCampaignId:null},row,details:items,campaigns,transaction:txObj})).totalAmount,"170000.00");
+  await assert.rejects(checkout.resolveForWrite({body:{...body,otherFee:"20000",customerId:6},row,details:items,campaigns,transaction:txObj}),{status:409});
+  assert.equal((await checkout.resolveForWrite({body:{...body,otherFee:"20000",promoCampaignId:null},row,details:items,campaigns,transaction:txObj})).totalAmount,"170000.00");
 });
 test("parent campaign lock ordered, write/cancel quota serialization is READ COMMITTED",async t=>{
   const fake={LOCK:{UPDATE:"UPDATE"}};
@@ -81,7 +81,7 @@ test("public featured query ranks all completed active services, emits no counts
     assert.match(sql,/LIMIT 2/);assert.doesNotMatch(sql,/transaction_date/);assert.equal(opt.type,"SELECT");
     return [{serviceName:"Hair Spa",price:"100000.00",id:4,count:333}];
   }});
-  assert.deepEqual(rows,[{serviceName:"Hair Spa",price:"100000.00"}]);
+  assert.deepEqual(rows,[{serviceName:"Hair Spa",price:"100000.00",priceMax:"100000.00"}]);
 });
 
 test("bundle supports one service with multiple units, not one ordinary service",()=>{

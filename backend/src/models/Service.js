@@ -30,6 +30,13 @@ const Service = sequelize.define(
       defaultValue: 0,
     },
 
+    // price is the minimum; null maximum is a legacy fixed-price row.
+    priceMax: {
+      type: DataTypes.DECIMAL(15, 2),
+      allowNull: true,
+      field: "price_max",
+    },
+
     isActive: {
       type: DataTypes.BOOLEAN,
       allowNull: false,

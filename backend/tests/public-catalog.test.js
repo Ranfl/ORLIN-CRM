@@ -4,10 +4,10 @@ const {listPublicServices} = require('../src/services/publicCatalog.service');
 
 test('only active master rows are requested; public projection excludes every other field',async()=>{
   const Service={findAll:async options=>{
-    assert.deepEqual(options,{where:{isActive:true},attributes:['serviceName','price'],order:[['serviceName','ASC']],raw:true});
+    assert.deepEqual(options,{where:{isActive:true},attributes:['serviceName','price','priceMax'],order:[['serviceName','ASC']],raw:true});
     return [{serviceName:'Layanan A',price:'15000.00',id:'1',serviceCode:'PRIVATE',created_at:'x',isActive:true}];
   }};
-  assert.deepEqual(await listPublicServices(Service),[{serviceName:'Layanan A',price:'15000.00'}]);
+  assert.deepEqual(await listPublicServices(Service),[{serviceName:'Layanan A',price:'15000.00',priceMax:'15000.00'}]);
 });
 test('each call reflects updated master price and empty catalog, no static fallback',async()=>{
   let rows=[{serviceName:'A',price:'9000.50'}];
@@ -45,7 +45,7 @@ test('public HTTP route accepts anonymous GET and only exposes catalog, with no-
   let response=await fetch(endpoint);
   assert.equal(response.status,200);
   assert.equal(response.headers.get('Cache-Control'),'no-store');
-  assert.deepEqual(await response.json(),{success:true,data:{services:[{serviceName:'Layanan Uji',price:'15000.00'}]}});
+  assert.deepEqual(await response.json(),{success:true,data:{services:[{serviceName:'Layanan Uji',price:'15000.00',priceMax:'15000.00'}]}});
   rows=[{serviceName:'Layanan Uji',price:'17500.00'}];
   response=await fetch(endpoint);
   assert.equal((await response.json()).data.services[0].price,'17500.00');

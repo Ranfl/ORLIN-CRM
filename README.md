@@ -14,4 +14,4 @@ npm run dev
 
 ngrok
 cd .\backend\
-ngrok http 3000 
+ngrok http 3000 / 5173

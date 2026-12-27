@@ -1,0 +1,67 @@
+diff --git a/frontend/index.html b/frontend/index.html
+index 41ce7da..648c097 100644
+--- a/frontend/index.html
++++ b/frontend/index.html
+@@ -4,6 +4,7 @@
+     <meta charset="UTF-8" />
+     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+     <title>ORLINA Salon &amp; Beauty</title>
++    <link rel="icon" type="image/webp" href="/src/assets/orlin/logo.webp" />
+     <meta name="description" content="Platform kecantikan modern & sistem manajemen pelanggan ORLINA Salon & Beauty (ORLIN Salon Banjarnegara)." />
+     <link rel="preconnect" href="https://fonts.googleapis.com" />
+     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+diff --git a/frontend/src/pages/LandingPage.jsx b/frontend/src/pages/LandingPage.jsx
+index 5391a46..e3f5623 100644
+--- a/frontend/src/pages/LandingPage.jsx
++++ b/frontend/src/pages/LandingPage.jsx
+@@ -621,25 +621,13 @@ export default function LandingPage({ onNavigate }) {
+                         <td className="py-4 px-4 sm:px-6 text-right font-bold text-primary whitespace-nowrap tabular-nums">
+                           {flexiblePrice(srv) ? (
+                             <span
+-                              className="inline-flex flex-col items-end gap-0.5 leading-tight sm:min-w-36"
+-                              aria-label={servicePriceLabel(srv)}
++                              className="inline-flex flex-col items-end gap-0.5 leading-tight lg:flex-row lg:items-baseline lg:gap-1"
+                             >
+-                              <span aria-hidden="true">{money(srv.price)}</span>
+-                              <span aria-hidden="true">– {money(srv.priceMax)}</span>
++                              <span>{money(srv.price)}</span>
++                              <span>– {money(srv.priceMax)}</span>
+                             </span>
+                           ) : (
+-                            <span
+-                              className="inline-flex items-baseline gap-1 sm:inline-grid sm:w-36 sm:grid-cols-[auto_1fr] sm:gap-3"
+-                              aria-label={money(srv.price)}
+-                            >
+-                              <span className="text-left" aria-hidden="true">
+-                                Rp
+-                              </span>
+-
+-                              <span aria-hidden="true">
+-                                {money(srv.price).replace(/^Rp /, "")}
+-                              </span>
+-                            </span>
++                            <span>{money(srv.price)}</span>
+                           )}
+                         </td>
+                       </tr>
+diff --git a/frontend/tests/service-price-ranges.test.js b/frontend/tests/service-price-ranges.test.js
+index 51b76d9..cce0aef 100644
+--- a/frontend/tests/service-price-ranges.test.js
++++ b/frontend/tests/service-price-ranges.test.js
+@@ -45,8 +45,15 @@ test('dashboard and latest responsive landing show range without losing fixed-pr
+  assert.match(landing,/\{servicePriceLabel\(s\)\}/);
+  assert.match(landing,/flexiblePrice\(srv\)\s*\?/);
+  assert.match(landing,/– \{money\(srv.priceMax\)\}/);
+- assert.match(landing,/sm:inline-grid sm:w-36/);
++ assert.match(landing,/lg:flex-row lg:items-baseline lg:gap-1/);
++ assert.match(landing,/<span>\{money\(srv.price\)\}<\/span>/);
++ assert.doesNotMatch(landing,/sm:inline-grid sm:w-36/);
+  assert.match(landing,/sm:hidden mt-1 text-xs/);
+  assert.match(landing,/assets\/orlin\/hero-viz\.webp/);
+  assert.match(landing,/styles\/facility-gallery\.css/);
+ });
++
++test('browser tab favicon references the existing ORLINA logo asset',()=>{
++ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
++ assert.match(html,/<link rel="icon" type="image\/webp" href="\/src\/assets\/orlin\/logo\.webp" \/>/);
++});

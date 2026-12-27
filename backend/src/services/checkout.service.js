@@ -79,7 +79,11 @@ async function eligible(customerId,transactionDate,originalId){
 }
 async function resolveForWrite({body,row,details,campaigns,transaction}){
   const promoId=Object.hasOwn(body,"promoCampaignId")?body.promoCampaignId:row?.promoCampaignId??null;
-  const fee=Object.hasOwn(body,"otherFee")?body.otherFee:row?.otherFee??"0.00";
+  // New transactions have no extra fee; correction preserves the recorded legacy fee.
+  const fee=row?.otherFee??"0.00";
+  const {cents}=require("../utils/coreValidation");
+  if(Object.hasOwn(body,"otherFee") && cents(body.otherFee)!==cents(fee))
+    throw httpError(400,"Biaya lainnya tidak dapat ditambahkan atau diubah.");
   let policy=null;
   if(promoId!=null){
     const preserve=row&&same(row.promoCampaignId,promoId)&&same(row.customerId,body.customerId)&&+new Date(row.transactionDate)===+body.transactionDate;

@@ -1,6 +1,6 @@
 import React,{useId,useState} from 'react';
 import {Button,Status,Resource,card} from '../CoreUI.jsx';
-import {money,numberText,showDate,active} from '../../utils/coreLogic.js';
+import {money,servicePriceLabel,numberText,showDate,active} from '../../utils/coreLogic.js';
 import {contribution,growth,percentText,dateLabelWib,monthLabel,campaignProgress} from '../../utils/dashboardLogic.js';
 import {promotionText,campaignChannels,CHANNELS,MODES} from '../../utils/marketingLogic.js';
 
@@ -87,7 +87,7 @@ export function TopServicesPanel({report,master,scope,onScope,onOpen}) {
 
     <Resource resource={report} empty={!rows.length} message="Tidak ada transaksi selesai pada periode ini.">
       {rows.slice(0,4).map((s,i)=>{const share=contribution(s.revenue,denominator),m=byId.get(String(s.id));return <article key={s.id} className="rounded-xl bg-surface-container-low/70 border border-outline-variant/15 p-3 space-y-2">
-        <div className="flex gap-2 items-start justify-between"><div className="flex gap-2 items-start min-w-0"><span className={'rounded-full w-6 h-6 text-xs shrink-0 flex justify-center items-center font-bold '+(i===0?'bg-primary text-white':'bg-primary-fixed text-primary')}>{i+1}</span><div className="min-w-0"><b className="block text-sm wrap-break-word">{s.serviceName}</b><span className="text-[11px] text-on-surface-variant">{s.serviceCode}</span></div></div><div className="text-right shrink-0"><b className="block text-sm text-primary tabular-nums">{m?money(m.price):'—'}</b><span className="text-[10px] text-on-surface-variant">Harga master</span></div></div>
+        <div className="flex gap-2 items-start justify-between"><div className="flex gap-2 items-start min-w-0"><span className={'rounded-full w-6 h-6 text-xs shrink-0 flex justify-center items-center font-bold '+(i===0?'bg-primary text-white':'bg-primary-fixed text-primary')}>{i+1}</span><div className="min-w-0"><b className="block text-sm wrap-break-word">{s.serviceName}</b><span className="text-[11px] text-on-surface-variant">{s.serviceCode}</span></div></div><div className="text-right min-w-0 max-w-[58%]"><b className="block text-sm text-primary tabular-nums wrap-break-word">{servicePriceLabel(m)}</b><span className="text-[10px] text-on-surface-variant">Harga master</span></div></div>
         <Bar value={share}/>
         <div className="flex flex-wrap justify-between gap-1 text-xs"><span className="text-on-surface-variant">{numberText(s.totalQuantity)} unit · {numberText(s.totalTransactions)} transaksi</span><b className="text-primary">Kontribusi {percentText(share)}</b></div>
         <p className="text-xs text-on-surface-variant">{money(s.revenue)} nilai layanan</p>

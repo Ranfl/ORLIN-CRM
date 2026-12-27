@@ -400,6 +400,7 @@ const runImport = async () => {
             serviceName: name,
 
             price: latestServicePrice.get(name),
+            priceMax: latestServicePrice.get(name),
 
             isActive: true,
           },

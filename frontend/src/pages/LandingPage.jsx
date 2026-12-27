@@ -12,7 +12,7 @@ import {
   categorySummary,
   filterCatalog,
 } from "../utils/publicCatalogLogic.js";
-import { money } from "../utils/coreLogic.js";
+import { money, servicePriceLabel, flexiblePrice } from "../utils/coreLogic.js";
 import BrandWordmark from "../components/BrandWordmark.jsx";
 import orlinLogo from "../assets/orlin/logo.webp";
 import kursiStyling from "../assets/orlin/kursi-styling.webp";
@@ -20,6 +20,7 @@ import tampakDepan from "../assets/orlin/tampak-depan.webp";
 import areaStyling from "../assets/orlin/area-styling.webp";
 import ruangTunggu from "../assets/orlin/ruang-tunggu.webp";
 import produkPerawatan from "../assets/orlin/produk-perawatan.webp";
+import heroViz from "../assets/orlin/hero-viz.webp";
 import "../styles/facility-gallery.css";
 
 const FACILITIES = [
@@ -238,7 +239,10 @@ export default function LandingPage({ onNavigate }) {
       {/* Fixed Floating Pill Header */}
       <header className="fixed top-4 inset-x-0 z-50 px-4">
         <div className="max-w-7xl mx-auto h-16 px-4 sm:px-space-lg flex items-center justify-between gap-3 lg:gap-gutter rounded-full bg-surface-container-lowest/55 backdrop-blur-xl shadow-md border border-outline-variant/30">
-          <a href="#beranda" className="flex items-center gap-2 sm:gap-2.5 group shrink-0">
+          <a
+            href="#beranda"
+            className="flex items-center gap-2 sm:gap-2.5 group shrink-0"
+          >
             <span className="w-9 h-9 sm:w-11 sm:h-11 shrink-0 rounded-full bg-white border border-outline-variant/20 overflow-hidden flex items-center justify-center">
               <img
                 src={orlinLogo}
@@ -342,7 +346,7 @@ export default function LandingPage({ onNavigate }) {
                 >
                   ORLIN
                 </HeadingWatermark>
-                Selamat datang di <span className="text-primary">ORLIN</span>{" "}
+                Selamat datang di {/* <span className="text-primary">ORLIN</span> */} <span className="text-[#E50956]">ORLIN </span>
                 Salon Banjarnegara
               </h1>
 
@@ -400,10 +404,11 @@ export default function LandingPage({ onNavigate }) {
             <div className="lg:col-span-6 relative flex justify-center items-center py-6">
               <div className="relative w-full max-w-115 aspect-square flex items-center justify-center">
                 <div className="absolute inset-4 rounded-[44%_56%_62%_38%/48%_42%_58%_52%] bg-linear-to-br from-secondary-container via-primary-container to-primary opacity-90 shadow-2xl" />
+
                 <img
-                  src={IMAGES.landingHero}
-                  alt="Foto ilustrasi perawatan rambut"
-                  className="relative z-10 w-[86%] h-[86%] object-cover rounded-[42%_58%_55%_45%/46%_44%_56%_54%] shadow-xl border-4 border-surface-container-lowest"
+                  src={heroViz}
+                  alt="Visualisasi tampak depan ORLIN Salon Banjarnegara"
+                  className="relative z-10 w-[86%] h-[86%] object-cover object-center rounded-[42%_58%_55%_45%/46%_44%_56%_54%] shadow-xl border-4 border-surface-container-lowest"
                 />
               </div>
             </div>
@@ -507,7 +512,7 @@ export default function LandingPage({ onNavigate }) {
                       </h4>
                     </div>
                     <div className="mt-5 pt-4 border-t border-white/20 text-2xl font-bold tabular-nums">
-                      {money(s.price)}
+                      {servicePriceLabel(s)}
                     </div>
                   </div>
                 ))}
@@ -545,15 +550,7 @@ export default function LandingPage({ onNavigate }) {
           <div
             className="flex flex-wrap justify-between gap-3 mb-4 text-sm text-on-surface-variant"
             aria-live="polite"
-          >
-            <button
-              type="button"
-              onClick={catalog.reload}
-              className="text-primary font-semibold underline"
-            >
-              Muat ulang daftar harga
-            </button>
-          </div>
+          ></div>
           {catalog.status === "error" && (
             <p
               role="alert"
@@ -563,9 +560,41 @@ export default function LandingPage({ onNavigate }) {
               salon.
             </p>
           )}
-          {/* Official Pricing Table */}
+          {/* Official Pricing: stacked list on phones, original table on larger screens */}
           <div className="bg-surface-container-lowest rounded-3xl border border-outline-variant/25 shadow-sm overflow-hidden">
-            <div className="overflow-x-auto">
+            <ul
+              className="sm:hidden divide-y divide-outline-variant/15"
+              aria-label="Daftar harga layanan"
+            >
+              {(!ready || !filteredServices.length) && (
+                <li className="py-8 px-4 text-center text-sm text-on-surface-variant">
+                  {ready
+                    ? "Tidak ada layanan pada pilihan ini."
+                    : catalog.status === "error"
+                      ? "Daftar harga tidak tersedia."
+                      : "Memuat harga…"}
+                </li>
+              )}
+
+              {ready &&
+                filteredServices.map((srv) => (
+                  <li
+                    key={srv.serviceName}
+                    className="min-w-0 px-4 py-3.5"
+                  >
+                    <p className="text-sm font-semibold text-on-surface wrap-break-word">
+                      {srv.serviceName}
+                    </p>
+                    <p className="mt-1 text-xs text-on-surface-variant wrap-break-word">
+                      {CATEGORIES.find((c) => c.id === srv.cat)?.label}
+                    </p>
+                    <p className="mt-2 text-sm font-bold text-primary tabular-nums wrap-break-word">
+                      {servicePriceLabel(srv)}
+                    </p>
+                  </li>
+                ))}
+            </ul>
+            <div className="hidden sm:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
                   <tr className="bg-surface-container-low/80 border-b border-outline-variant/25 text-xs font-bold uppercase tracking-wider text-on-surface-variant">
@@ -606,11 +635,6 @@ export default function LandingPage({ onNavigate }) {
                           <div className="wrap-break-word">
                             {srv.serviceName}
                           </div>
-
-                          {/* Kategori khusus mobile */}
-                          <div className="sm:hidden mt-1 text-xs font-normal text-on-surface-variant">
-                            {CATEGORIES.find((c) => c.id === srv.cat)?.label}
-                          </div>
                         </td>
 
                         {/* Kategori khusus desktop */}
@@ -622,18 +646,16 @@ export default function LandingPage({ onNavigate }) {
 
                         {/* Harga */}
                         <td className="py-4 px-4 sm:px-6 text-right font-bold text-primary whitespace-nowrap tabular-nums">
-                          <span
-                            className="inline-flex items-baseline gap-1 sm:inline-grid sm:w-36 sm:grid-cols-[auto_1fr] sm:gap-3"
-                            aria-label={money(srv.price)}
-                          >
-                            <span className="text-left" aria-hidden="true">
-                              Rp
+                          {flexiblePrice(srv) ? (
+                            <span
+                              className="inline-flex flex-col items-end gap-0.5 leading-tight lg:flex-row lg:items-baseline lg:gap-1"
+                            >
+                              <span>{money(srv.price)}</span>
+                              <span>– {money(srv.priceMax)}</span>
                             </span>
-
-                            <span aria-hidden="true">
-                              {money(srv.price).replace(/^Rp /, "")}
-                            </span>
-                          </span>
+                          ) : (
+                            <span>{money(srv.price)}</span>
+                          )}
                         </td>
                       </tr>
                     ))}

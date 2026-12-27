@@ -22,8 +22,10 @@ export function validateCatalog(data) {
     if (typeof item?.serviceName !== 'string' || !item.serviceName.trim() ||
         typeof item.price !== 'string' || !/^\d{1,13}(\.\d{1,2})?$/.test(item.price) ||
         names.has(item.serviceName)) throw new Error('Data katalog tidak valid.');
+    const priceMax=item.priceMax ?? item.price;
+    if(typeof priceMax !== "string" || !/^\d{1,13}(\.\d{1,2})?$/.test(priceMax) || cents(priceMax)<cents(item.price)) throw new Error("Rentang harga katalog tidak valid.");
     names.add(item.serviceName);
-    return { serviceName:item.serviceName,price:item.price,cat:categoryForName(item.serviceName) };
+    return { serviceName:item.serviceName,price:item.price,priceMax,cat:categoryForName(item.serviceName) };
   });
 }
 export const filterCatalog = (services, category) => category === 'all' ? services : services.filter(s=>s.cat===category);

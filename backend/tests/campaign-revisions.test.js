@@ -39,19 +39,19 @@ test("voucher verifies code and locked membership; existing transaction snapshot
   const target=t.mock.method(CampaignTarget,"count",async opts=>{assert.deepEqual(opts.where,{campaignId:12,customerId:5});return 1;});
   t.mock.method(Customer,"findByPk",async()=>({isActive:true}));
   const usage=t.mock.method(Transaction,"count",async()=>0);
-  const body={customerId:5,transactionDate:now,promoCampaignId:12,otherFee:"20000"};
+  const body={customerId:5,transactionDate:now,promoCampaignId:12,otherFee:"0"};
   const args={body,details:[{subtotal:"100000"}],campaigns:new Map([["12",c]])};
   await assert.rejects(checkout.resolveForWrite(args),{status:400});
   await assert.rejects(checkout.resolveForWrite({...args,body:{...body,voucherCode:"WRONG"}}),{status:400});
   const result=await checkout.resolveForWrite({...args,body:{...body,voucherCode:c.voucherCode}});
-  assert.equal(result.totalAmount,"110000.00");
+  assert.equal(result.totalAmount,"90000.00");
   assert.equal(Object.hasOwn(result.promotionSnapshot,"voucherCode"),false);
   usage.mock.mockImplementation(async()=>1);
   await assert.rejects(checkout.resolveForWrite({...args,body:{...body,voucherCode:c.voucherCode}}),{status:409});
   target.mock.mockImplementation(async()=>0);usage.mock.mockImplementation(async()=>0);
   await assert.rejects(checkout.resolveForWrite({...args,body:{...body,voucherCode:c.voucherCode}}),{status:409});
   const row={id:4,customerId:5,transactionDate:now,promoCampaignId:12,promotionSnapshot:result.promotionSnapshot};
-  assert.equal((await checkout.resolveForWrite({...args,row,campaigns:new Map()})).totalAmount,"110000.00");
+  assert.equal((await checkout.resolveForWrite({...args,row,campaigns:new Map()})).totalAmount,"90000.00");
 });
 test("soft deletion under lock allows only closed/draft campaigns and never destroys history",async t=>{
   const tx={LOCK:{UPDATE:"UPDATE"}},row={id:8,status:"active",update:async fields=>Object.assign(row,fields)};

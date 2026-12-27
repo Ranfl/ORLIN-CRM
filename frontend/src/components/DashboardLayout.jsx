@@ -1,4 +1,5 @@
 import BrandWordmark from './BrandWordmark.jsx';
+import logo from '../assets/orlin/logo.webp';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { coreApi } from '../api/core.js';
 import { useResource, useDebounced } from '../hooks/useResource.js';
@@ -138,9 +139,9 @@ export default function DashboardLayout({
               onClick={() => handleNavClick('dashboard')}
               className="flex items-center gap-3 text-left group cursor-pointer"
             >
-              <div>
+              <img src={logo} alt="" aria-hidden="true" className="w-9 h-9 object-contain shrink-0" />
+              <div className="min-w-0">
                 <BrandWordmark className="text-xl text-on-surface" />
-                <div className="text-[11px] font-medium text-on-surface-variant mt-1">Customer Relationship Management</div>
               </div>
             </button>
             <button
@@ -169,26 +170,26 @@ export default function DashboardLayout({
                           type="button"
                           onClick={() => handleNavClick(item.id)}
                           aria-current={isActive ? 'page' : undefined}
-                          className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-[13.5px] transition-all cursor-pointer ${
+                          className={`w-full flex items-center justify-between gap-2 text-left px-3.5 py-2.5 rounded-xl text-[13.5px] transition-all cursor-pointer ${
                             isActive
                               ? 'bg-linear-to-r from-primary to-primary-container text-white font-semibold shadow-sm'
                               : 'text-on-surface-variant hover:bg-surface-container-low hover:text-primary font-medium'
                           }`}
                         >
-                          <span className="flex items-center gap-3">
+                          <span className="flex flex-1 min-w-0 items-center gap-3 text-left">
                             <span
-                              className={`material-symbols-outlined text-[20px] ${
+                              className={`material-symbols-outlined text-[20px] w-5 shrink-0 ${
                                 isActive ? 'material-symbols-filled text-white' : ''
                               }`}
                             >
                               {item.icon}
                             </span>
-                            <span>{item.label}</span>
+                            <span className="min-w-0 text-left leading-tight wrap-break-word">{item.label}</span>
                           </span>
                           {item.showUnread && unreadCount > 0 && (
                             <span
                               data-testid="sidebar-unread-badge"
-                              className={`min-w-5 h-5 px-1.5 rounded-full text-[11px] font-bold flex items-center justify-center ${
+                              className={`shrink-0 min-w-5 h-5 px-1.5 rounded-full text-[11px] font-bold flex items-center justify-center ${
                                 isActive
                                   ? 'bg-white text-primary'
                                   : 'bg-primary text-white'
@@ -314,6 +315,7 @@ export default function DashboardLayout({
 
           {/* Right Quick Action Bar */}
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            {!['customers', 'transaksi'].includes(currentPage) && <>
             <button
               type="button"
               onClick={() => onQuickAction?.('new-customer')}
@@ -337,6 +339,8 @@ export default function DashboardLayout({
               <span className="material-symbols-outlined text-[18px]">add_circle</span>
               <span className="hidden xl:inline">Transaksi</span>
             </button>
+
+            </>}
 
             <button
               type="button"

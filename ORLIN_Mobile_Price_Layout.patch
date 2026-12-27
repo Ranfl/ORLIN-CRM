@@ -1,0 +1,78 @@
+diff --git a/frontend/src/pages/LandingPage.jsx b/frontend/src/pages/LandingPage.jsx
+index e3f5623..af145af 100644
+--- a/frontend/src/pages/LandingPage.jsx
++++ b/frontend/src/pages/LandingPage.jsx
+@@ -560,9 +560,41 @@ export default function LandingPage({ onNavigate }) {
+               salon.
+             </p>
+           )}
+-          {/* Official Pricing Table */}
++          {/* Official Pricing: stacked list on phones, original table on larger screens */}
+           <div className="bg-surface-container-lowest rounded-3xl border border-outline-variant/25 shadow-sm overflow-hidden">
+-            <div className="overflow-x-auto">
++            <ul
++              className="sm:hidden divide-y divide-outline-variant/15"
++              aria-label="Daftar harga layanan"
++            >
++              {(!ready || !filteredServices.length) && (
++                <li className="py-8 px-4 text-center text-sm text-on-surface-variant">
++                  {ready
++                    ? "Tidak ada layanan pada pilihan ini."
++                    : catalog.status === "error"
++                      ? "Daftar harga tidak tersedia."
++                      : "Memuat harga…"}
++                </li>
++              )}
++
++              {ready &&
++                filteredServices.map((srv) => (
++                  <li
++                    key={srv.serviceName}
++                    className="min-w-0 px-4 py-3.5"
++                  >
++                    <p className="text-sm font-semibold text-on-surface wrap-break-word">
++                      {srv.serviceName}
++                    </p>
++                    <p className="mt-1 text-xs text-on-surface-variant wrap-break-word">
++                      {CATEGORIES.find((c) => c.id === srv.cat)?.label}
++                    </p>
++                    <p className="mt-2 text-sm font-bold text-primary tabular-nums wrap-break-word">
++                      {servicePriceLabel(srv)}
++                    </p>
++                  </li>
++                ))}
++            </ul>
++            <div className="hidden sm:block overflow-x-auto">
+               <table className="w-full text-left border-collapse">
+                 <thead>
+                   <tr className="bg-surface-container-low/80 border-b border-outline-variant/25 text-xs font-bold uppercase tracking-wider text-on-surface-variant">
+@@ -603,11 +635,6 @@ export default function LandingPage({ onNavigate }) {
+                           <div className="wrap-break-word">
+                             {srv.serviceName}
+                           </div>
+-
+-                          {/* Kategori khusus mobile */}
+-                          <div className="sm:hidden mt-1 text-xs font-normal text-on-surface-variant">
+-                            {CATEGORIES.find((c) => c.id === srv.cat)?.label}
+-                          </div>
+                         </td>
+ 
+                         {/* Kategori khusus desktop */}
+diff --git a/frontend/tests/service-price-ranges.test.js b/frontend/tests/service-price-ranges.test.js
+index cce0aef..37af2e8 100644
+--- a/frontend/tests/service-price-ranges.test.js
++++ b/frontend/tests/service-price-ranges.test.js
+@@ -48,7 +48,12 @@ test('dashboard and latest responsive landing show range without losing fixed-pr
+  assert.match(landing,/lg:flex-row lg:items-baseline lg:gap-1/);
+  assert.match(landing,/<span>\{money\(srv.price\)\}<\/span>/);
+  assert.doesNotMatch(landing,/sm:inline-grid sm:w-36/);
+- assert.match(landing,/sm:hidden mt-1 text-xs/);
++ assert.match(landing,/sm:hidden divide-y divide-outline-variant/);
++ assert.match(landing,/hidden sm:block overflow-x-auto/);
++ const mobile=landing.slice(landing.indexOf('aria-label="Daftar harga layanan"'),landing.indexOf('hidden sm:block overflow-x-auto'));
++ assert.match(mobile,/filteredServices\.map\(\(srv\)/);
++ assert.match(mobile,/\{servicePriceLabel\(srv\)\}/);
++ assert.doesNotMatch(mobile,/whitespace-nowrap/);
+  assert.match(landing,/assets\/orlin\/hero-viz\.webp/);
+  assert.match(landing,/styles\/facility-gallery\.css/);
+ });

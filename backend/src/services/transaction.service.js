@@ -25,7 +25,7 @@ function assertEditable(row, expectedRevision) {
   if (Number(row.revision) !== expectedRevision) throw httpError(409, "Transaksi sudah berubah. Muat ulang detail sebelum melanjutkan.");
 }
 
-// Pure exact-cent calculation. A retained service always uses its prior snapshot.
+// Keep the previous snapshot unless an explicit valid range-price correction is requested.
 function buildDetails(items, services, previous = []) {
   const old = new Map(previous.map((i) => [String(i.serviceId), i]));
   const master = new Map(services.map((s) => [String(s.id), s]));
@@ -35,7 +35,13 @@ function buildDetails(items, services, previous = []) {
     const before = old.get(key);
     const service = master.get(key);
     if (!service || (!before && !service.isActive)) throw httpError(400, "Layanan baru harus aktif dan tersedia.");
-    const price = cents(before ? before.unitPrice : service.price);
+    const min = cents(service.price), max = cents(service.priceMax ?? service.price);
+    if (max < min) throw httpError(409, "Rentang harga layanan tidak valid. Periksa master layanan.");
+    const prior = before ? cents(before.unitPrice) : null;
+    const price = Object.hasOwn(item, "unitPrice") ? cents(item.unitPrice) : (prior ?? min);
+    // Unchanged historical prices remain valid even if outside the current master range.
+    if (price !== prior && (price < min || price > max || (before && min === max)))
+      throw httpError(400, "Harga layanan harus sesuai rentang harga master. Harga tetap pada transaksi lama tidak dapat diubah.");
     const subtotal = price * BigInt(item.quantity);
     total += subtotal;
     return { serviceId: item.serviceId, quantity: item.quantity,
@@ -113,13 +119,13 @@ async function updateTransaction(id, body, actorId) {
       revision: Number(row.revision) + 1,
     }, { transaction });
 
-    // Retained rows keep their ID and unit price; remove only deleted operational lines.
+    // Retained rows keep their ID; explicit corrections are captured in the audit snapshot.
     // Full pre/post state is saved in the same transaction.
     const newById = new Map(details.map((i) => [String(i.serviceId), i]));
     const oldIds = new Set(oldItems.map((i) => String(i.serviceId)));
     for (const old of oldItems) {
       const item = newById.get(String(old.serviceId));
-      if (item) await old.update({ quantity: item.quantity, subtotal: item.subtotal }, { transaction });
+      if (item) await old.update({ quantity: item.quantity, unitPrice: item.unitPrice, subtotal: item.subtotal }, { transaction });
       else await old.destroy({ transaction });
     }
     const added = details.filter((i) => !oldIds.has(String(i.serviceId)));

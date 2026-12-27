@@ -6,6 +6,8 @@ import { useResource, useDebounced } from "../hooks/useResource.js";
 import {
   active,
   money,
+  flexiblePrice,
+  servicePriceLabel,
   numberText,
   todayWib,
   monthStart,
@@ -33,13 +35,16 @@ import {
 
 function ServiceForm({ service, onSave, busy, error }) {
   const [name, setName] = useState(service?.serviceName || ""),
-    [price, setPrice] = useState(service?.price ?? "");
+    [price, setPrice] = useState(service?.price ?? ""),
+    [priceMax, setPriceMax] = useState(service?.priceMax ?? service?.price ?? ""),
+    [range, setRange] = useState(flexiblePrice(service));
+  const invalidRange = range && (price === "" || priceMax === "" || Number(priceMax) < Number(price));
   return (
     <form
       className="space-y-4"
       onSubmit={(e) => {
         e.preventDefault();
-        onSave({ serviceName: name.trim(), price: String(price) });
+        if (!invalidRange) onSave({ serviceName: name.trim(), price: String(price), priceMax: String(range ? priceMax : price) });
       }}
     >
       <Field label="Nama layanan">
@@ -52,7 +57,12 @@ function ServiceForm({ service, onSave, busy, error }) {
           onChange={(e) => setName(e.target.value)}
         />
       </Field>
-      <Field label="Harga satuan (Rp)">
+      <Field label="Jenis harga">
+        <select className={input} value={range ? "range" : "fixed"} disabled={busy} onChange={e=>{setRange(e.target.value==="range"); if(e.target.value==="range" && (priceMax==="" || Number(priceMax)<Number(price)))setPriceMax(price);}}>
+          <option value="fixed">Harga tetap</option><option value="range">Rentang harga</option>
+        </select>
+      </Field>
+      <Field label={range ? "Harga minimum (Rp)" : "Harga satuan (Rp)"}>
         <input
           className={input}
           type="number"
@@ -65,8 +75,10 @@ function ServiceForm({ service, onSave, busy, error }) {
           onChange={(e) => setPrice(e.target.value)}
         />
       </Field>
+      {range && <Field label="Harga maksimum (Rp)"><input className={input} type="number" min={price || "0"} max="9999999999999.99" step="0.01" required value={priceMax} disabled={busy} onChange={e=>setPriceMax(e.target.value)}/></Field>}
+      {invalidRange && <ErrorNote error="Isi rentang harga yang valid. Harga maksimum minimal sama dengan harga minimum."/>}
       <ErrorNote error={error} />
-      <Button primary type="submit" disabled={busy}>
+      <Button primary type="submit" disabled={busy || invalidRange}>
         {busy ? "Menyimpan..." : "Simpan"}
       </Button>
     </form>
@@ -113,6 +125,8 @@ export default function ServicesPage({
     endDate: "",
   }));
   const [periodForm, setPeriodForm] = useState(dates);
+  const [activePeriod, setActivePeriod] = useState("all");
+  const applyPeriod = (key,range) => {setActivePeriod(key);setPeriodForm(range);setDates(range);};
   const performance = useResource(["service-report", dates], (signal) =>
     coreApi.transactionReport(dates, signal),
   );
@@ -128,7 +142,7 @@ export default function ServicesPage({
   const rankedServices = sortRows(top.map((row,index)=>({...row,rank:index+1})),performanceSort,performanceSortFields);
   const period = performance.data?.period;
   const periodLabel = period ? period.startDate+" – "+period.endDate : "Seluruh riwayat";
-  const validPeriod = !periodForm.startDate || !periodForm.endDate || periodForm.startDate<=periodForm.endDate;
+  const validPeriod = (!periodForm.startDate || periodForm.startDate<=todayWib()) && (!periodForm.endDate || periodForm.endDate<=todayWib()) && (!periodForm.startDate || !periodForm.endDate || periodForm.startDate<=periodForm.endDate);
   const exportPerformance = () => exporting.run(async signal=>{
     if(signal.aborted)return;
     downloadCsv("performa-layanan-orlin.csv",[
@@ -182,7 +196,8 @@ export default function ServicesPage({
         [
           ["Kode", (s) => s.serviceCode],
           ["Nama", (s) => s.serviceName],
-          ["Harga", (s) => s.price],
+          ["Harga minimum (Rp)", (s) => s.price],
+          ["Harga maksimum (Rp)", (s) => s.priceMax ?? s.price],
           ["Jumlah transaksi", (s) => s.totalTransactions],
           ["Status", (s) => (active(s) ? "Aktif" : "Nonaktif")],
         ],
@@ -250,8 +265,8 @@ export default function ServicesPage({
             className="flex flex-wrap items-end gap-2 text-xs"
             onSubmit={(e) => {
               e.preventDefault();
-              if (!periodForm.startDate || !periodForm.endDate || periodForm.startDate <= periodForm.endDate)
-                setDates({ ...periodForm });
+              if (validPeriod)
+                applyPeriod("custom", { ...periodForm });
             }}
           >
             <Field label="Performa mulai">
@@ -277,29 +292,28 @@ export default function ServicesPage({
                 }
               />
             </Field>
-            <Button type="submit" primary disabled={!validPeriod}>Terapkan</Button>
-            <Button
+            <Button type="submit" primary={activePeriod==="custom"} aria-pressed={activePeriod==="custom"} disabled={!validPeriod}>Terapkan</Button>
+            <Button primary={activePeriod==="month"} aria-pressed={activePeriod==="month"}
               onClick={() => {
                 const current = {
                   startDate: monthStart(),
                   endDate: todayWib(),
                 };
-                setPeriodForm(current);
-                setDates(current);
+                applyPeriod("month", current);
               }}
             >
               Bulan ini
             </Button>
-            <Button onClick={()=>{const now=todayWib(); const last=new Date(now.slice(0,7)+"-01T00:00:00Z");last.setUTCDate(0);const range={startDate:last.toISOString().slice(0,7)+"-01",endDate:last.toISOString().slice(0,10)};setPeriodForm(range);setDates(range);}}>Bulan lalu</Button>
-            <Button onClick={()=>{const range={startDate:todayWib().slice(0,4)+"-01-01",endDate:todayWib()};setPeriodForm(range);setDates(range);}}>Tahun ini</Button>
-            <Button onClick={()=>{const range={startDate:"",endDate:""};setPeriodForm(range);setDates(range);}}>Semua waktu</Button>
+            <Button primary={activePeriod==="last"} aria-pressed={activePeriod==="last"} onClick={()=>{const now=todayWib(); const last=new Date(now.slice(0,7)+"-01T00:00:00Z");last.setUTCDate(0);const range={startDate:last.toISOString().slice(0,7)+"-01",endDate:last.toISOString().slice(0,10)};applyPeriod("last",range);}}>Bulan lalu</Button>
+            <Button primary={activePeriod==="year"} aria-pressed={activePeriod==="year"} onClick={()=>{const range={startDate:todayWib().slice(0,4)+"-01-01",endDate:todayWib()};applyPeriod("year",range);}}>Tahun ini</Button>
+            <Button primary={activePeriod==="all"} aria-pressed={activePeriod==="all"} onClick={()=>{const range={startDate:"",endDate:""};applyPeriod("all",range);}}>Semua waktu</Button>
           </form>
-          {!validPeriod&&<ErrorNote error="Tanggal mulai tidak boleh setelah tanggal akhir."/>}
+          {!validPeriod&&<ErrorNote error="Tanggal mulai tidak boleh setelah tanggal akhir atau melewati hari ini."/>}
           <Resource resource={performance}>
             {!top.length?<div className="rounded-xl bg-surface-container-low py-8 px-4 text-center space-y-2">
               <span className="material-symbols-outlined text-primary text-3xl" aria-hidden="true">bar_chart</span>
               <p className="font-semibold">Belum ada transaksi selesai pada periode ini.</p>
-              <Button onClick={()=>{const range={startDate:"",endDate:""};setPeriodForm(range);setDates(range);}}>Lihat seluruh riwayat</Button>
+              <Button onClick={()=>{const range={startDate:"",endDate:""};applyPeriod("all",range);}}>Lihat seluruh riwayat</Button>
             </div>:<>
             <Table
               headers={[
@@ -380,7 +394,7 @@ export default function ServicesPage({
                     </Cell>
                     <Cell className="font-mono">{s.serviceCode}</Cell>
                     <Cell className="font-bold text-primary">
-                      {money(s.price)}
+                      {servicePriceLabel(s)}
                     </Cell>
                     <Cell>{numberText(s.totalTransactions)}</Cell>
                     <Cell>
@@ -450,7 +464,7 @@ export default function ServicesPage({
                     </h3>
                     <p>{detail.data.service.serviceCode}</p>
                     <p className="font-bold text-primary">
-                      {money(detail.data.service.price)}
+                      {servicePriceLabel(detail.data.service)}
                     </p>
                     <Status
                       value={

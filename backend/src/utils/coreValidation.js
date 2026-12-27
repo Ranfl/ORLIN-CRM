@@ -52,8 +52,10 @@ function customerBody(body) {
   return { name: text(body.name, 150, "Nama pelanggan"), whatsapp: phone(body.whatsapp), email: email(body.email) };
 }
 function serviceBody(body) {
-  checkBody(body, ["serviceName", "price"], ["serviceName", "price"]);
-  return { serviceName: text(body.serviceName, 150, "Nama layanan"), price: decimal(cents(body.price)) };
+  checkBody(body, ["serviceName", "price", "priceMax"], ["serviceName", "price"]);
+  const min = cents(body.price), max = cents(body.priceMax === undefined ? body.price : body.priceMax);
+  if (max < min) throw httpError(400, "Harga maksimum tidak boleh lebih rendah dari harga minimum.");
+  return { serviceName: text(body.serviceName, 150, "Nama layanan"), price: decimal(min), priceMax: decimal(max) };
 }
 function transactionBody(body, isUpdate = false) {
   const fields = ["customerId", "transactionDate", "items"];
@@ -63,9 +65,10 @@ function transactionBody(body, isUpdate = false) {
     throw httpError(400, "Transaksi harus berisi 1-100 jenis layanan.");
   }
   const items = body.items.map((item) => {
-    checkBody(item, ["serviceId", "quantity"], ["serviceId"]);
+    checkBody(item, ["serviceId", "quantity", "unitPrice"], ["serviceId"]);
     return { serviceId: id(item.serviceId),
-      quantity: integer(item.quantity === undefined ? 1 : item.quantity, 1, 1000, "Quantity") };
+      quantity: integer(item.quantity === undefined ? 1 : item.quantity, 1, 1000, "Quantity"),
+      ...(Object.hasOwn(item,"unitPrice") ? { unitPrice: decimal(cents(item.unitPrice)) } : {}) };
   });
   if (new Set(items.map((x) => x.serviceId)).size !== items.length) throw httpError(400, "Layanan tidak boleh duplikat.");
   const voucherCode=body.voucherCode==null?null:typeof body.voucherCode==="string"?body.voucherCode.trim().toUpperCase():"";
